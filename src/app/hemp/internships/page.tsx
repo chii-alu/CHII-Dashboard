@@ -516,7 +516,7 @@ export default function HEMPInternships() {
                   </div>
                 </div>
               </Panel>
-              <Panel title="Participant Trend" subtitle="Participants per internship window" info="Internship participants in each placement window, in date order. A window counts in the half-year it starts in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
+              <Panel title="Participant Trend" subtitle="Interns per internship window" info="Interns in each placement window, in date order. A window counts in the half-year it starts in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
                 <ChartWithPlaceholder data={participantTrendData?.length ? participantTrendData : null} height={250}><ResponsiveContainer width="100%" height={250}>
                   <LineChart data={participantTrendData ?? []} margin={{ top: 16, right: 14, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
@@ -524,7 +524,7 @@ export default function HEMPInternships() {
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} />
                     <Legend wrapperStyle={{ fontSize: 10 }} iconType="plainline" />
-                    <Line type="monotone" dataKey="students" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Participants">
+                    <Line type="monotone" dataKey="students" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Interns">
                       <LabelList dataKey="students" position="top" fontSize={9} fill={BRAND_DK} fontWeight={700} />
                     </Line>
                   </LineChart>
