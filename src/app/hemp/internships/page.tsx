@@ -151,6 +151,13 @@ export default function HEMPInternships() {
   // Participants by academic programme, from the Internships breakdown rows (all years).
   const academicProgrammeRows: { programme: string; count: number }[] | null =
     interventionData?.breakdowns?.["Participants By Academic Programmes"]?.map((r: any) => ({ programme: r.name, count: r.count })) ?? null;
+  // Workbook row "Participants By Health Interests" (matched loosely, the name can change), largest first.
+  const healthInterestKey = Object.keys(interventionData?.breakdowns ?? {}).find(k => /health\s*interest/i.test(k));
+  const healthInterestRows: { area: string; count: number }[] | null = healthInterestKey
+    ? [...interventionData!.breakdowns[healthInterestKey]]
+        .map((r: any) => ({ area: r.name, count: r.count }))
+        .sort((a, b) => b.count - a.count)
+    : null;
   // Inclusion Reach counts by segment (all years), from the Internships segment rows.
   const inclusionSegments = (interventionData?.segments ?? []).filter((r: any) => r.metric === "Inclusion Reach" && r.year == null);
   const segmentValue = (segment: string): number | null => inclusionSegments.find((r: any) => r.segment === segment)?.value ?? null;
@@ -461,8 +468,8 @@ export default function HEMPInternships() {
               </Panel>
               <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Internship participants by health interest" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={hasData ? true : null} height={300}><ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={[]} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 180 }}>
+                  <ChartWithPlaceholder data={healthInterestRows} height={300}><ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={healthInterestRows ?? []} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                       <YAxis dataKey="area" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={170} />
