@@ -336,7 +336,7 @@ export default function ProgrammeTemplate({ dashboard, intervention, title, subt
               icon: Users,
               displayFmt: (n) => n + "%",
               sub: "In coming data",
-              tip: "Percentage of students with disabilities and refugee background",
+              tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once.",
             },
             {
               label: "Employer Rating",

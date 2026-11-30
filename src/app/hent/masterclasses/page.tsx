@@ -386,7 +386,7 @@ export default function MasterclassesPage() {
             { label: "Ventures Represented", num: headline("Ventures Represented"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: TrendingUp, tip: "Unique ventures with founder/team attendance." },
             { label: "Female Participants", num: headline("Female Participants"), displayFmt: (n) => `${Math.round(n)}%`, icon: WomanIcon, tip: "Share of female attendees." },
             { label: "Alumni Participants", num: headline("Alumni Participants"), displayFmt: (n) => `${Math.round(n)}%`, icon: CheckCircle2, tip: "Share of alumni attendees." },
-            { label: "Inclusion Reach", num: headline("Inclusion Reach"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: Users, tip: "Share of participants with disabilities or refugee background." },
+            { label: "Inclusion Reach", num: headline("Inclusion Reach"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: Users, tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once." },
             { label: "Attendance Rate", num: headline("Attendance Rate"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: TrendingUp, tip: "Share of registered attendees who attended." },
           ]}
         />

@@ -370,7 +370,7 @@ export default function CareerWorkshopsPage() {
               icon: Users,
               displayFmt: (n) => n + "%",
               sub: totalPWD === null ? "In coming data" : `PWD: ${totalPWD} | Refugee: ${totalRefugees}`,
-              tip: "Percentage of participants with disabilities and refugee background",
+              tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once.",
             },
             {
               label: "Quality Score",

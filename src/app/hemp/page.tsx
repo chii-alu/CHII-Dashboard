@@ -527,7 +527,7 @@ export default function HEMPPage() {
       }))
     : [{ title: "In coming data", figure: null, detail: "", copy: "", accentColor: "#9CA3AF" }];
 
-  const totalStudents = headlineValue("Total Enrolled");
+  const totalStudents = headlineValue("Total Students Reached");
   const femaleStudentsPct = headlineValue("Female %");
   const maleStudentsPct = headlineValue("Male %");
   const inclusionReachValue = headlineValue("Inclusion Reach");
@@ -651,7 +651,7 @@ export default function HEMPPage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, justifyContent: "space-between" }}>
               <KPICard
                 label="Total Students Reached"
-                insight={progressInsight(progressFor(progressRows, "Total Enrolled"))}
+                insight={progressInsight(progressFor(progressRows, "Total Students Reached"))}
                 value={totalStudents ?? "In coming data"}
                 info="Active health professions students."
                 Icon={Users}
@@ -688,7 +688,7 @@ export default function HEMPPage() {
                 label="Inclusion Reach"
                 insight={progressInsight(progressFor(progressRows, "Inclusion Reach"))}
                 value={(() => { const v = headlineValue("Inclusion Reach"); return v === null ? "In coming data" : `${Math.round(v * 10) / 10}%`; })()}
-                info="PWD and Refugee students. Deliberate focus on underrepresented populations."
+                info="Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once."
                 Icon={Accessibility}
               />
             </div>

@@ -174,7 +174,7 @@ export function computeHempInsights(rows: HempRow[], periodValue: string | null)
       key: "inclusion",
       title: "Inclusion Reach",
       figure: share === null ? null : fmtPct(share),
-      detail: "Students with a disability or refugee / IDP status",
+      detail: "Participants with a disability or humanitarian status (each counted once)",
       copy: [about, status].filter(Boolean).join(" · "),
     });
   }

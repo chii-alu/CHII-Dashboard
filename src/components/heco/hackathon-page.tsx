@@ -22,7 +22,7 @@ const CARDS: { label: string; icon: LucideIcon; format?: "percent" | "currency";
   { label: "Problem Statements", icon: Lightbulb, tip: "Problem statements taken from the PSF fellows" },
   { label: "Seed Funding Awarded", icon: HandCoins, format: "currency", tip: "Total seed funding awarded to teams" },
   { label: "Female Participation (%)", icon: Users, format: "percent", tip: "Share of female participants" },
-  { label: "Inclusion Reach", icon: Accessibility, format: "percent", tip: "Share of participants reached across inclusion groups" },
+  { label: "Inclusion Reach", icon: Accessibility, format: "percent", tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once." },
 ];
 
 type Programme = {
