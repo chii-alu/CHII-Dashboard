@@ -1,7 +1,7 @@
 "use client";
 import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
 import { downloadChart } from "@/lib/download-chart";
-import { FILTER_YEARS, periodQuery, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
+import { FILTER_YEARS, periodQuery, ALL_PERIODS, PERIOD_FILTER_OPTIONS, PERIOD_LABELS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import { ChartTip, HeaderStatsPanel, FilterButton, FilterDropdown } from "@/components/ui/hemp";
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
@@ -104,7 +104,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
                 minWidth: 140,
                 overflow: "hidden",
               }}>
-                {isPeriodOptions(filterOptions) && <PeriodPicker value={String(filterValue)} onChange={v => onFilterChange(v)} accent={BRAND} dark={BRAND_DK} border={LIGHT_BORDER} padding={12} />}{!isPeriodOptions(filterOptions) && filterOptions.map(opt => (
+                {isPeriodOptions(filterOptions) && <PeriodPicker value={String(filterValue)} onChange={v => onFilterChange(v)} accent={BRAND} dark={BRAND_DK} border={LIGHT_BORDER} padding={12} options={filterOptions} />}{!isPeriodOptions(filterOptions) && filterOptions.map(opt => (
                   <button
                     key={opt}
                     onClick={() => {
@@ -183,13 +183,29 @@ export default function HEMPInternships() {
   const [filterIDP, setFilterIDP] = useState("All");
   const [filterPLWD, setFilterPLWD] = useState("All");
   const [filterOutcomeYear, setFilterOutcomeYear] = useState(ALL_PERIODS);
-  // Participant Trend: one point per year in the database (Internships section), narrowed by the year filter.
-  const participantTrendRows = (interventionData?.segments ?? []).filter((r: any) => r.metric === "Participant Trend" && r.segment === "all" && r.year != null);
-  const participantTrendData = participantTrendRows.length > 0
-    ? participantTrendRows
-        .filter((r: any) => inPeriod(filterOutcomeYear, r.year))
-        .sort((a: any, b: any) => a.year - b.year)
-        .map((r: any) => ({ year: String(r.year), students: r.value }))
+  // Participant Trend: one point per time window in the workbook (e.g. "Aug–Nov 2026"), in date order.
+  // Each window is stored under its year and the half it starts in, so the chart filter can pick a year or a half.
+  const [filterTrend, setFilterTrend] = useState(ALL_PERIODS);
+  const MONTH_INDEX: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const windowStart = (name: string, year: number) => year * 100 + (MONTH_INDEX[name.trim().slice(0, 3).toLowerCase()] ?? 0);
+  const windowEnd = (name: string, year: number) => {
+    const m = name.match(/[-–—]\s*([A-Za-z]{3})/);
+    return year * 100 + (m ? MONTH_INDEX[m[1].toLowerCase()] ?? 0 : 0);
+  };
+  const trendWindows: { name: string; year: number; half: string | null; value: number }[] =
+    (interventionData?.segments ?? [])
+      .filter((r: any) => r.metric === "Participant Trend" && r.segment === "all" && r.year != null && r.breakdown && r.value !== null)
+      .map((r: any) => ({ name: String(r.breakdown), year: Number(r.year), half: r.period ?? null, value: Number(r.value) }))
+      .sort((a: any, b: any) => windowStart(a.name, a.year) - windowStart(b.name, b.year) || windowEnd(a.name, a.year) - windowEnd(b.name, b.year));
+  const inTrendPeriod = (w: { year: number; half: string | null }, value: string) => {
+    const p = parsePeriod(value);
+    if (p.year === null) return true;
+    return w.year === p.year && (!p.half || w.half === p.half);
+  };
+  // Filter choices: Cumulative Total plus only the years / halves that have a window.
+  const trendFilterOptions = [ALL_PERIODS, ...PERIOD_LABELS.filter(label => trendWindows.some(w => inTrendPeriod(w, label)))];
+  const participantTrendData = trendWindows.length > 0
+    ? trendWindows.filter(w => inTrendPeriod(w, filterTrend)).map(w => ({ window: w.name, students: w.value }))
     : null;
   const [filterSectorYear, setFilterSectorYear] = useState(ALL_PERIODS);
   // Host organisations and their per-host rows, read from the database (see /api/internships-hosts).
@@ -203,6 +219,19 @@ export default function HEMPInternships() {
   const hostYear = filterSectorYear;
   const placementBars = topWithOther(hostBars(hostMetrics, { Placements: "Placement By Organization" }, hostYear, hosts), "Placements", 8);
   const departmentData = departmentBars(hostMetrics, "Departments By Organization", hostYear, hosts);
+  // The workbook can give either a department count per organisation (no department names) or one row per department.
+  const departmentCountBars = hostBars(hostMetrics, { Departments: "Departments By Organization" }, hostYear, hosts);
+  const departmentsByName = departmentData.departments.length > 0;
+  // Same colour for an organisation as in Placements by Organization.
+  const orgColor = (name: unknown, i: number) => { const at = placementBars.findIndex(p => p.name === name); return hostColor(at >= 0 ? at : i); };
+  // Roles per organisation: one bar per organisation, split into its roles (largest organisation first).
+  const roleRows = departmentData.data
+    .map(row => {
+      const roles = departmentData.departments.filter(d => row[d] !== null && row[d] !== undefined);
+      const total = roles.reduce((sum, d) => sum + Number(row[d]), 0);
+      return { ...row, __roles: roles, __total: total, __end: 0 } as Record<string, any>;
+    })
+    .sort((a, b) => b.__total - a.__total);
   const overallBars = hostBars(hostMetrics, { "Overall Rating": "Overall Employer Rating" }, hostYear, hosts);
   const skillsBars = hostBars(hostMetrics, { "Skills Rating": "Workplace Skills" }, hostYear, hosts);
   const healthBars = hostBars(hostMetrics, { "Systems Understanding": "Health Sector Readiness" }, hostYear, hosts);
@@ -487,15 +516,17 @@ export default function HEMPInternships() {
                   </div>
                 </div>
               </Panel>
-              <Panel title="Participant Trend" subtitle="Participation growth over time" info="Annual trend of students placed in internships" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
-                <ChartWithPlaceholder data={participantTrendData} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <LineChart data={participantTrendData ?? []} margin={{ top: 6, right: 14, bottom: 0, left: -12 }}>
+              <Panel title="Participant Trend" subtitle="Participants per internship window" info="Internship participants in each placement window, in date order. A window counts in the half-year it starts in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
+                <ChartWithPlaceholder data={participantTrendData?.length ? participantTrendData : null} height={250}><ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={participantTrendData ?? []} margin={{ top: 16, right: 14, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="window" tick={{ fontSize: 9, fill: "#6B7280" }} axisLine={false} tickLine={false} interval={0} angle={-35} textAnchor="end" height={52} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} />
                     <Legend wrapperStyle={{ fontSize: 10 }} iconType="plainline" />
-                    <Line type="monotone" dataKey="students" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Participants" />
+                    <Line type="monotone" dataKey="students" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Participants">
+                      <LabelList dataKey="students" position="top" fontSize={9} fill={BRAND_DK} fontWeight={700} />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
               </Panel>
@@ -556,21 +587,83 @@ export default function HEMPInternships() {
                   ))}
                 </div>
               </Panel>
-              <Panel title="Departments by Organization" subtitle="Department distribution across partner organizations" info="Number of internship placements by department within each organization" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={departmentData.data} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={departmentData.data} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="organization" type="category" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(20, 48, 107, 0.04)" }} />
-                    {departmentData.departments.map((dept, idx) => (
-                      <Bar key={dept} dataKey={dept} stackId="a" fill={BRAND_DK} opacity={0.6 + (idx * 0.05)} radius={idx === departmentData.departments.length - 1 ? [0, 4, 4, 0] : [0, 0, 0, 0]} />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: BRAND_DK }} /> Departments</span>
-                </div>
+              <Panel title="Departments by Organization" subtitle="Interns per role at each partner organization" info="Each bar is one partner organization, split into the roles (departments) that hosted interns. Bar length is the number of interns; hover to see every role." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
+                {departmentsByName ? (
+                  <>
+                    <ChartWithPlaceholder data={roleRows} height={300}><ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={roleRows} layout="vertical" margin={{ top: 6, right: 40, bottom: 0, left: 0 }} barCategoryGap="22%">
+                        <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
+                        <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="organization" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={120} />
+                        <Tooltip
+                          cursor={{ fill: "rgba(16, 44, 94, 0.04)" }}
+                          content={({ active, payload }: any) => {
+                            if (!active || !payload?.length) return null;
+                            const row = payload[0].payload;
+                            return (
+                              <div style={{ backgroundColor: "white", border: `1px solid ${LIGHT_BORDER}`, borderRadius: 8, padding: "8px 10px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", fontSize: 11, maxWidth: 300 }}>
+                                <div style={{ fontWeight: 800, color: BRAND_DK, marginBottom: 4 }}>{row.organization} · {row.__roles.length} {row.__roles.length === 1 ? "role" : "roles"}, {row.__total} interns</div>
+                                {row.__roles.map((d: string) => (
+                                  <div key={d} style={{ display: "flex", justifyContent: "space-between", gap: 12, color: "#374151", lineHeight: 1.6 }}>
+                                    <span>{d}</span><span style={{ fontWeight: 700, color: BRAND_DK }}>{row[d]}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          }}
+                        />
+                        {departmentData.departments.map(dept => (
+                          <Bar key={dept} dataKey={dept} stackId="roles" isAnimationActive={false}>
+                            {roleRows.map((row, i) => (
+                              <Cell
+                                key={String(row.organization)}
+                                fill={orgColor(row.organization, i)}
+                                // alternate shades so each role reads as its own block
+                                fillOpacity={row.__roles.indexOf(dept) % 2 === 0 ? 1 : 0.65}
+                                stroke="white"
+                                strokeWidth={1}
+                              />
+                            ))}
+                          </Bar>
+                        ))}
+                        <Bar dataKey="__end" stackId="roles" fill="transparent" isAnimationActive={false}>
+                          <LabelList dataKey="__total" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer></ChartWithPlaceholder>
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
+                      {roleRows.map((row, i) => (
+                        <div key={String(row.organization)} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <div style={{ width: 12, height: 12, backgroundColor: orgColor(row.organization, i), borderRadius: 2 }} />
+                          <span style={{ fontSize: 10, color: "#6B7280" }}>{row.organization} · {row.__roles.length} {row.__roles.length === 1 ? "role" : "roles"}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <ChartWithPlaceholder data={departmentCountBars.length ? departmentCountBars : null} height={300}><ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={departmentCountBars} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
+                        <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={170} />
+                        <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                        <Bar dataKey="Departments" fill={BRAND_DK} radius={[0, 4, 4, 0]}>
+                          {departmentCountBars.map((d, i) => <Cell key={String(d.name)} fill={orgColor(d.name, i)} />)}
+                          <LabelList dataKey="Departments" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer></ChartWithPlaceholder>
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
+                      {departmentCountBars.map((d, i) => (
+                        <div key={String(d.name)} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <div style={{ width: 12, height: 12, backgroundColor: orgColor(d.name, i), borderRadius: 2 }} />
+                          <span style={{ fontSize: 10, color: "#6B7280" }}>{d.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </Panel>
             </div>
           </section>

@@ -37,7 +37,8 @@ export async function GET(request: Request) {
         (breakdowns[row.metric] ??= []).push({ name: row.label, count: row.value });
       });
     // Segments keep every year (trend charts and per-chart filters pick their own period).
-    const segments = yearly.map((row: any) => ({ metric: row.metric, segment: row.segment, year: row.year, period: row.period ?? null, value: row.value }));
+    // breakdown carries a time window's name (e.g. "Aug–Nov 2026") for trend tables headed by windows.
+    const segments = yearly.map((row: any) => ({ metric: row.metric, segment: row.segment, year: row.year, period: row.period ?? null, breakdown: row.breakdown ?? null, value: row.value }));
     return NextResponse.json({ headlines, breakdowns, segments });
   } catch (error: any) {
     console.error("[API] Error fetching HEMP intervention:", error);

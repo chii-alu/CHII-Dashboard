@@ -18,7 +18,7 @@ export function periodLabelFor(year: number, half: Half | null): string {
 
 export function PeriodPicker({
   value, onChange, allValue = ALL_PERIODS, accent = "#14306B", dark = accent, border = "rgba(0,33,71,0.12)",
-  variant = "pills", padding, hideYearHeading = false,
+  variant = "pills", padding, hideYearHeading = false, options,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -32,9 +32,16 @@ export function PeriodPicker({
   padding?: number | string;
   /** Leave out the "Year" heading when the renderer already shows the filter's label. */
   hideYearHeading?: boolean;
+  /** Only offer these periods (labels such as "2025", "H1 2026", "2026 (Full Year)"). Omit to offer every year and half. */
+  options?: readonly string[];
 }) {
   const { year, half } = parsePeriod(value === allValue ? null : value);
-  const hasHalves = year !== null && HALF_YEARS.includes(year);
+  // Periods on offer: every year and half, or only those named in `options`.
+  const offered = options ? options.map(o => parsePeriod(o === allValue ? null : o)).filter(p => p.year !== null) : null;
+  const years = offered ? FILTER_YEARS.filter(y => offered.some(p => p.year === y)) : FILTER_YEARS;
+  const halfOffered = (y: number, h: Half | null) => !offered || offered.some(p => p.year === y && p.half === h);
+  const halfChoices = year === null ? [] : ([null, "H1", "H2"] as (Half | null)[]).filter(h => halfOffered(year, h));
+  const hasHalves = year !== null && HALF_YEARS.includes(year) && halfChoices.some(h => h !== null);
 
   const chip = (selected: boolean) => ({
     fontSize: 10, fontWeight: selected ? 700 : 500, padding: "5px 10px", borderRadius: 6, cursor: "pointer",
@@ -50,7 +57,7 @@ export function PeriodPicker({
         {variant === "pills" ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             <button type="button" style={chip(year === null)} onClick={() => onChange(allValue)}>{ALL_PERIODS}</button>
-            {FILTER_YEARS.map(y => (
+            {years.map(y => (
               <button key={y} type="button" style={chip(year === y)} onClick={() => onChange(periodLabelFor(y, null))}>{y}</button>
             ))}
           </div>
@@ -63,7 +70,7 @@ export function PeriodPicker({
               style={{ width: "100%", fontSize: 12, border: `1px solid ${accent}26`, borderRadius: 6, padding: "7px 9px", color: accent, backgroundColor: "var(--bg-surface)", cursor: "pointer" }}
             >
               <option value="all">{ALL_PERIODS}</option>
-              {FILTER_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+              {years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
         )}
@@ -73,7 +80,7 @@ export function PeriodPicker({
         <div>
           <p style={heading}>Period in {year}</p>
           <div style={{ display: "flex", gap: 6 }}>
-            {([null, "H1", "H2"] as (Half | null)[]).map(h => (
+            {halfChoices.map(h => (
               <button key={h ?? "full"} type="button" style={{ ...chip(half === h), flex: variant === "select" ? 1 : undefined }}
                 onClick={() => onChange(periodLabelFor(year!, h))}>
                 {h === null ? "Full Year" : h === "H1" ? "H1 (Jan–Jun)" : "H2 (Jul–Dec)"}
