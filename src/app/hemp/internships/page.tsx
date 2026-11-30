@@ -40,6 +40,113 @@ const BRAND_DK = "#0C447C";
 const LIGHT_BORDER = "rgba(16, 44, 94, 0.12)";
 const LIGHT_BG = "#F8F9FA";
 
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthOf = (s: string) => MONTH_ABBR.findIndex(m => m.toLowerCase() === s.trim().slice(0, 3).toLowerCase());
+
+/** Internship windows on a month timeline: one bar per window from its first to its last month,
+ *  labelled with its interns. Overlapping windows and their lengths stay visible. */
+function WindowTimeline({ windows }: { windows: { name: string; year: number; value: number }[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const rows = windows.map(w => {
+    const [from, to] = w.name.split(/\s*[-–—]\s*/);
+    const sm = monthOf(from ?? ""), emRaw = monthOf((to ?? "").replace(/\d{4}/, ""));
+    const em = emRaw < 0 ? sm : emRaw;
+    const start = w.year * 12 + sm;
+    const end = (em < sm ? w.year + 1 : w.year) * 12 + em; // a window like Nov–Feb runs into the next year
+    return { ...w, start, end, months: end - start + 1 };
+  }).filter(r => r.start >= 0).sort((a, b) => a.start - b.start || a.end - b.end);
+  if (rows.length === 0) return null;
+  const min = Math.min(...rows.map(r => r.start));
+  const max = Math.max(...rows.map(r => r.end));
+  const span = max - min + 1;
+  const top = Math.max(...rows.map(r => r.value));
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  const busiest = rows.reduce((a, r) => (r.value > a.value ? r : a), rows[0]);
+  const months = Array.from({ length: span }, (_, i) => min + i);
+  const pos = (m: number) => `${((m - min) / span) * 100}%`;
+  const LABEL_W = 92;
+
+  return (
+    <div>
+      <p style={{ margin: "0 0 12px", fontSize: 11, color: "#374151" }}>
+        <b style={{ color: BRAND_DK }}>{total.toLocaleString()}</b> interns across <b style={{ color: BRAND_DK }}>{rows.length}</b> {rows.length === 1 ? "window" : "windows"}
+        {rows.length > 1 && <> · Busiest: <b style={{ color: BRAND_DK }}>{busiest.name}</b> ({busiest.value})</>}
+      </p>
+      <div style={{ display: "flex" }}>
+        <div style={{ width: LABEL_W, flexShrink: 0 }} />
+        {/* Month scale; the year is shown under January and under the first month */}
+        <div style={{ position: "relative", flex: 1, height: 26, borderBottom: `1px solid ${LIGHT_BORDER}` }}>
+          {months.map((m, i) => (
+            <div key={m} style={{ position: "absolute", left: pos(m), width: `${100 / span}%`, textAlign: "center", fontSize: 9, color: "#6B7280", lineHeight: 1.2 }}>
+              {MONTH_ABBR[m % 12].charAt(0)}
+              {(i === 0 || m % 12 === 0) && <div style={{ fontWeight: 700, color: BRAND_DK }}>{Math.floor(m / 12)}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ position: "relative" }}>
+        {/* month gridlines, with a stronger line at each new year */}
+        <div style={{ position: "absolute", left: LABEL_W, right: 0, top: 0, bottom: 0, pointerEvents: "none" }}>
+          {months.map(m => (
+            <div key={m} style={{ position: "absolute", left: pos(m), top: 0, bottom: 0, borderLeft: `1px ${m % 12 === 0 ? "solid" : "dashed"} ${m % 12 === 0 ? "rgba(16,44,94,0.25)" : LIGHT_BORDER}` }} />
+          ))}
+        </div>
+        {rows.map((r, i) => {
+          const left = ((r.start - min) / span) * 100;
+          const width = (r.months / span) * 100;
+          const inside = left + width > 82;
+          return (
+            <div key={r.name} style={{ display: "flex", alignItems: "center", height: 20, cursor: "default", backgroundColor: hover === i ? "rgba(16, 44, 94, 0.04)" : undefined }}
+              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <div style={{ width: LABEL_W, flexShrink: 0, fontSize: 9.5, color: "#374151", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 6 }}>{r.name}</div>
+              <div style={{ position: "relative", flex: 1, height: "100%" }}>
+                <div style={{
+                  position: "absolute", left: `${left}%`, width: `${width}%`, top: 3, bottom: 3, borderRadius: 4,
+                  backgroundColor: "#479BD6", opacity: 0.35 + 0.65 * (r.value / top),
+                  boxShadow: hover === i ? `0 0 0 2px ${BRAND_DK}` : undefined,
+                }} />
+                <span style={{
+                  position: "absolute", top: "50%", transform: "translateY(-50%)", fontSize: 9.5, fontWeight: 700,
+                  // inside the bar near the right edge: white on dark bars, navy on pale ones
+                  ...(inside ? { right: `calc(${100 - left - width}% + 5px)`, color: r.value / top > 0.5 ? "white" : BRAND_DK } : { left: `calc(${left + width}% + 4px)`, color: BRAND_DK }),
+                }}>{r.value}</span>
+              </div>
+            </div>
+          );
+        })}
+        {/* Hover card for the window under the pointer */}
+        {hover !== null && rows[hover] && (() => {
+          const r = rows[hover];
+          const mid = ((r.start - min + r.months / 2) / span) * 100;
+          const fmt = (m: number) => `${MONTH_ABBR[m % 12]} ${Math.floor(m / 12)}`;
+          return (
+            <div style={{
+              position: "absolute", zIndex: 20, pointerEvents: "none", whiteSpace: "nowrap",
+              // lower half of the rows: open upward, so the card is never cut off at the bottom
+              ...(hover >= rows.length / 2 ? { bottom: (rows.length - hover) * 20 + 4 } : { top: hover * 20 + 24 }),
+              // bars on the right half: open to the left, so the card stays inside the chart
+              left: `calc(${LABEL_W}px + (100% - ${LABEL_W}px) * ${mid / 100})`,
+              transform: mid > 50 ? "translateX(-100%)" : undefined,
+            }}>
+              {/* the same tooltip card as every other chart */}
+              <ChartTip
+                active
+                label={r.name}
+                payload={[
+                  { name: "Interns", value: r.value, color: "#479BD6" },
+                  { name: "Share of shown", value: `${Math.round((r.value / total) * 100)}%`, color: "#479BD6" },
+                  { name: "Runs", value: `${fmt(r.start)} – ${fmt(r.end)} (${r.months} ${r.months === 1 ? "month" : "months"})`, color: "#479BD6" },
+                ]}
+              />
+            </div>
+          );
+        })()}
+      </div>
+      <p style={{ margin: "10px 0 0", fontSize: 9.5, color: "#9CA3AF", textAlign: "center" }}>Bars run from the first to the last month of each window · darker = more interns</p>
+    </div>
+  );
+}
+
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -204,9 +311,7 @@ export default function HEMPInternships() {
   };
   // Filter choices: Cumulative Total plus only the years / halves that have a window.
   const trendFilterOptions = [ALL_PERIODS, ...PERIOD_LABELS.filter(label => trendWindows.some(w => inTrendPeriod(w, label)))];
-  const participantTrendData = trendWindows.length > 0
-    ? trendWindows.filter(w => inTrendPeriod(w, filterTrend)).map(w => ({ window: w.name, students: w.value }))
-    : null;
+  const trendTimeline = trendWindows.filter(w => inTrendPeriod(w, filterTrend));
   const [filterSectorYear, setFilterSectorYear] = useState(ALL_PERIODS);
   // Host organisations and their per-host rows, read from the database (see /api/internships-hosts).
   const { data: hostData } = useDashboardData<{ hosts: string[]; metrics: HostMetrics }>(
@@ -516,19 +621,10 @@ export default function HEMPInternships() {
                   </div>
                 </div>
               </Panel>
-              <Panel title="Participant Trend" subtitle="Interns per internship window" info="Interns in each placement window, in date order. A window counts in the half-year it starts in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
-                <ChartWithPlaceholder data={participantTrendData?.length ? participantTrendData : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <LineChart data={participantTrendData ?? []} margin={{ top: 16, right: 14, bottom: 0, left: -12 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="window" tick={{ fontSize: 9, fill: "#6B7280" }} axisLine={false} tickLine={false} interval={0} angle={-35} textAnchor="end" height={52} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} />
-                    <Legend wrapperStyle={{ fontSize: 10 }} iconType="plainline" />
-                    <Line type="monotone" dataKey="students" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Interns">
-                      <LabelList dataKey="students" position="top" fontSize={9} fill={BRAND_DK} fontWeight={700} />
-                    </Line>
-                  </LineChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
+              <Panel title="Participant Trend" subtitle="Interns per internship window, on a timeline" info="Each bar is one internship window, from its first to its last month, with its number of interns. Overlapping bars ran at the same time. The filter picks windows by the half-year they start in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
+                <ChartWithPlaceholder data={trendTimeline.length ? trendTimeline : null} height={250}>
+                  <WindowTimeline windows={trendTimeline} />
+                </ChartWithPlaceholder>
               </Panel>
               <Panel title="Inclusion Reach" subtitle="Participant diversity" info="Breakdown across disability and refugee status" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
                 <ChartWithPlaceholder data={inclusionBars} height={250}><ResponsiveContainer width="100%" height={250}>
