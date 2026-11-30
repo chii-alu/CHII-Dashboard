@@ -5,15 +5,14 @@ import { Users, Briefcase, GraduationCap, FileText, Info } from "lucide-react";
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import { useProgress } from "@/hooks/useProgress";
 import { progressFor } from "@/lib/progressLabels";
-import { progressInsight, type ProgressInsight, type ProgressStatus } from "@/lib/progressInsight";
+import { progressInsight, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import HeaderDesign from "@/components/layout/header-design";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import { HECO_NAVY, formatPercent, useHecoHeadlines, useHecoInsights } from "@/components/heco/heco-shared";
 import HecoMap from "@/components/heco/heco-map";
 
-const PROGRESS_COLOR: Record<ProgressStatus, string> = {
-  met: "#16A34A", close: HECO_NAVY, behind: "#F59E0B", "no-data": "#9CA3AF", "no-target": "#9CA3AF",
-};
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 const INSIGHT_ACCENTS = ["#042C53", "#16A34A", "#3B82F6", "#9333EA"];
 
 type CardSpec = { label: string; icon: any; format: "count" | "percent"; info: string; href?: string };

@@ -1,15 +1,10 @@
 "use client";
 import { useState, useEffect, type ComponentType } from "react";
 import { benchColor } from "@/theme/tokens";
-import { isHiddenProgress, type ProgressInsight, type ProgressStatus } from "@/lib/progressInsight";
+import { isHiddenProgress, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 
-const PROGRESS_COLOR: Record<ProgressStatus, string> = {
-  met: "#16A34A",
-  close: "#B5D4F4",
-  behind: "#F59E0B",
-  "no-data": "#9CA3AF",
-  "no-target": "#9CA3AF",
-};
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 
 export function useCountUp(target: number, duration = 1000): number {
   const [val, setVal] = useState(0);

@@ -14,10 +14,33 @@ export const NO_TARGET_ROW: ProgressRow = { metric: "", unit: "count", actual: n
 export const HIDDEN_PROGRESS = { barPct: null, caption: "", status: "no-target" } as const;
 /** True when a card should show no progress at all. */
 export const isHiddenProgress = (p?: ProgressInsight | null) => !!p && p.barPct == null && p.caption === "";
-export type ProgressStatus = "met" | "close" | "behind" | "no-data" | "no-target";
+export type ProgressStatus = "met" | "close" | "behind" | "far" | "no-data" | "no-target";
+
+/** Progress bar colours, the same on every dashboard (never a dashboard's brand colour):
+ *   0–50%    well behind    red
+ *   50–80%   getting close  amber
+ *   80–99%   nearly there   green
+ *   100%+    target hit     darker green, and the caption starts with ✓
+ *   grey     no data yet / no target */
+export const PROGRESS_COLORS: Record<ProgressStatus, string> = {
+  far: "#DC2626",
+  behind: "#D97706",
+  close: "#16A34A",
+  met: "#15803D",
+  "no-data": "#9CA3AF",
+  "no-target": "#9CA3AF",
+};
 export type ProgressInsight = { barPct: number | null; caption: string; status: ProgressStatus };
 
-const CLOSE_FROM = 75; // 75% of target or more counts as "close"
+/** Status for a % of target: 100+ met, 80–99 close, 50–79 behind, under 50 far. */
+export function statusForPct(pct: number): ProgressStatus {
+  if (pct >= 100) return "met";
+  if (pct >= 80) return "close";
+  if (pct >= 50) return "behind";
+  return "far";
+}
+/** Mark shown before a caption when the target is hit. */
+export const MET_MARK = "✓ ";
 
 export function formatValue(value: number, unit: string): string {
   switch (unit) {
@@ -49,12 +72,12 @@ export function progressInsight(row?: ProgressRow | null): ProgressInsight {
   const pct = row.progress_pct ?? (row.target ? (100 * row.actual) / row.target : 0);
   const barPct = Math.max(0, Math.min(100, pct));
   if (pct >= 100) {
-    return { barPct, caption: `Target met · ${formatValue(row.actual, row.unit)} vs ${target} target`, status: "met" };
+    return { barPct, caption: `${MET_MARK}Target met · ${formatValue(row.actual, row.unit)} vs ${target} target`, status: "met" };
   }
   const gap = row.target - row.actual;
   return {
     barPct,
     caption: `${Math.round(pct)}% of target · ${gapText(gap, row.target, row.unit)}`,
-    status: pct >= CLOSE_FROM ? "close" : "behind",
+    status: statusForPct(pct),
   };
 }

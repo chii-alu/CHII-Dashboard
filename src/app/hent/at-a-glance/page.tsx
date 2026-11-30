@@ -1,5 +1,5 @@
 "use client";
-import { progressInsight, type ProgressInsight, type ProgressStatus } from "@/lib/progressInsight";
+import { progressInsight, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import { progressFor } from "@/lib/progressLabels";
 import { useProgress } from "@/hooks/useProgress";
 import { useEffect, useRef, useState } from "react";
@@ -35,9 +35,8 @@ const initMapboxToken = async () => {
 const fetchSection = (section: string) =>
   fetch(`/api/hent-section/${encodeURIComponent(section)}`).then(r => r.json());
 
-const PROGRESS_COLOR: Record<ProgressStatus, string> = {
-  met: "#16A34A", close: "#2D6A4F", behind: "#F59E0B", "no-data": "#9CA3AF", "no-target": "#9CA3AF",
-};
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 
 function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
   label: string;

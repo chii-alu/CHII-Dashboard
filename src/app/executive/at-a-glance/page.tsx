@@ -18,7 +18,7 @@ import { FilterSelect } from "@/components/ui/executive";
 import { FILTER_YEARS, PERIOD_SELECT_OPTIONS, inPeriod, periodQuery, periodText, periodHasTargets } from "@/lib/filter-years";
 import { useProgress } from "@/hooks/useProgress";
 import { isMetric } from "@/lib/progressLabels";
-import { progressInsight, type ProgressInsight, type ProgressStatus } from "@/lib/progressInsight";
+import { progressInsight, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import { Users, BookOpen, Briefcase, TrendingUp, Zap, Target, Award, MessageCircle } from "lucide-react";
 
 let mapboxTokenReady = false;
@@ -370,7 +370,8 @@ function MapContainer({
 const KpiLoadingContext = createContext(false);
 // The chosen year's progress for each card, keyed by At a Glance metric. Null when Cumulative Total is selected (no bars).
 const YearProgressContext = createContext<Record<string, ProgressInsight> | null>(null);
-const PROGRESS_COLOR: Record<ProgressStatus, string> = { met: "#16A34A", close: "#479BD6", behind: "#F59E0B", "no-data": "#D1D5DB", "no-target": "#D1D5DB" };
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 
 function KPICard({
   label,

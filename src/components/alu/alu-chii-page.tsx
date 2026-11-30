@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { AluChartView, BacklogChart, PaceChart, PriorityDumbbell, PriorityPace, RateChart, monthsDone, rateTarget } from "@/components/alu/alu-charts";
 import { downloadChart } from "@/lib/download-chart";
-import type { ProgressInsight } from "@/lib/progressInsight";
+import { statusForPct, MET_MARK, type ProgressInsight } from "@/lib/progressInsight";
 import { FILTER_YEARS, PERIOD_SELECT_OPTIONS, inPeriod, periodText } from "@/lib/filter-years";
 import { FilterSelect } from "@/components/ui/executive";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
@@ -193,14 +193,14 @@ function kpiProgress(label: string, d: ReturnType<typeof dummyKpi>, year: string
   if (d.unit === "percent") {
     const target = rateTarget(label);
     const gap = target - d.num;
-    return { barPct: d.num, caption: gap > 0 ? `Target ${target}% · ${gap} pts below` : `Target ${target}% · met`, status: gap <= 0 ? "met" : gap <= 10 ? "close" : "behind" };
+    return { barPct: d.num, caption: gap > 0 ? `Target ${target}% · ${gap} pts below` : `${MET_MARK}Target ${target}% · met`, status: statusForPct((d.num / target) * 100) };
   }
   const expected = Math.round((d.target * monthsDone(year)) / 12);
   const ratio = d.num / expected;
   return {
     barPct: Math.min(100, (d.num / d.target) * 100),
-    caption: `${ratio >= 1 ? "Ahead of pace" : "Behind pace"} · ${d.display(expected)} expected by now`,
-    status: ratio >= 1 ? "met" : ratio >= 0.9 ? "close" : "behind",
+    caption: `${ratio >= 1 ? `${MET_MARK}Ahead of pace` : "Behind pace"} · ${d.display(expected)} expected by now`,
+    status: statusForPct(ratio * 100),
   };
 }
 

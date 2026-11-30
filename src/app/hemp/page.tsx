@@ -11,7 +11,7 @@ import HeaderDesign from "@/components/layout/header-design";
 import { getHeadlines } from "@/lib/dashboardData";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { COUNTRY_COORDS } from "@/lib/country-coords";
-import { progressInsight, type ProgressInsight, type ProgressStatus } from "@/lib/progressInsight";
+import { progressInsight, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import { progressFor } from "@/lib/progressLabels";
 import { useProgress } from "@/hooks/useProgress";
 import { FilterButton, FilterDropdown } from "@/components/ui/hemp";
@@ -77,13 +77,8 @@ function calculatePace(current: number | null, target: number | null): { status:
 }
 
 
-const PROGRESS_COLOR: Record<ProgressStatus, string> = {
-  met: "#16A34A",
-  close: HEADER_NAVY,
-  behind: "#F59E0B",
-  "no-data": "#9CA3AF",
-  "no-target": "#9CA3AF",
-};
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 
 function KPICard({
   label,

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Info, type LucideIcon } from "lucide-react";
-import { progressInsight, type ProgressInsight, type ProgressRow, type ProgressStatus } from "@/lib/progressInsight";
+import { progressInsight, type ProgressInsight, type ProgressRow, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import { progressFor } from "@/lib/progressLabels";
 
 // Color palette - HEMP blue
@@ -31,13 +31,8 @@ export interface HeaderStatsPanelProps {
   progressRows?: Record<string, ProgressRow>;
 }
 
-const PROGRESS_COLOR: Record<ProgressStatus, string> = {
-  met: "#16A34A",
-  close: BRAND_DK,
-  behind: "#F59E0B",
-  "no-data": "#9CA3AF",
-  "no-target": "#9CA3AF",
-};
+// Shared progress colours (same on every dashboard).
+const PROGRESS_COLOR = PROGRESS_COLORS;
 
 /**
  * HeaderStatsPanel - Standardized header statistics cards for HEMP pages
