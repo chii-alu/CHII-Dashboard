@@ -407,7 +407,7 @@ function MapContainer({
 
           <div style={{ marginBottom: 10 }}>
             <div style={{ fontSize: 9, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", marginBottom: 2 }}>Mission Students</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: HEADER_NAVY }}>{selectedCountry.missionStudents ?? "In coming data"}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: HEADER_NAVY }}>{selectedCountry.missionStudents ?? ""}</div>
           </div>
 
           <div style={{ overflowX: "auto" }}>
@@ -427,18 +427,18 @@ function MapContainer({
                   <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }}>Participants</td>
                   {MAP_PROGRAMMES.map(p => (
                     <td key={p} style={{ padding: "4px 6px", color: HEADER_NAVY, fontWeight: 500, fontSize: 11 }}>
-                      {selectedCountry.interventions[p] ?? "In coming data"}
+                      {selectedCountry.interventions[p] ?? ""}
                     </td>
                   ))}
                 </tr>
                 <tr>
                   <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }} title="Participants from this country as a share of its mission students">% of Mission Students</td>
                   {MAP_PROGRAMMES.map(p => {
-                    // Calculated by /api/hemp-map: participants ÷ the country's mission students.
+                    // Calculated by /api/hemp-map: participants ÷ the country's mission students. No data leaves the cell empty.
                     const share = selectedCountry.shares?.[p];
                     return (
                       <td key={p} style={{ padding: "4px 6px", color: HEADER_NAVY, fontWeight: 600, fontSize: 11 }}>
-                        {share === undefined || share === null ? "In coming data" : `${share.toFixed(1)}%`}
+                        {share === undefined || share === null ? "" : `${share.toFixed(1)}%`}
                       </td>
                     );
                   })}
