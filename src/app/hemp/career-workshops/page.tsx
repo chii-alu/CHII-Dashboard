@@ -185,13 +185,7 @@ function CustomBar(props: any) {
 }
 
 // Mock Career Workshops data
-const SESSIONS_DATA: any[] = [];
-
 const SESSION_TYPES: any[] = [];
-
-const PARTNERS_BY_TYPE: any[] = [];
-
-const PARTNERS: any[] = [];
 
 const QUALITY_BY_TYPE: any[] = [];
 
@@ -203,14 +197,12 @@ export default function CareerWorkshopsPage() {
   const progressRows = useProgress("HEMP", "Career Workshops", undefined, undefined, filterYear);
   const dataSource = useDataSource("HEMP");
   const syncedAt = useSyncedAt("HEMP");
-  const categories = ["Reach & Engagement", "Quality & Experience", "Partners"];
+  const categories = ["Reach & Engagement", "Quality & Experience"];
   const [activeCategory, setActiveCategory] = useState(categories[0]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterSessionType, setFilterSessionType] = useState("All Types");
-  const [filterPartner, setFilterPartner] = useState("All Partners");
   const [filterHealthInterestYear, setFilterHealthInterestYear] = useState(ALL_PERIODS);
-  const [partnerSearch, setPartnerSearch] = useState("");
 
   // TODO: Fetch real data from Supabase using getHeadlines('HEMP', 'Intervention', { intervention: 'Career Workshops' })
   const { data: headlineData, loading, error } = useDashboardData(
@@ -219,7 +211,7 @@ export default function CareerWorkshopsPage() {
   );
 
   const show = (category: string) => activeCategory === category;
-  const activeFilterCount = [filterYear !== ALL_PERIODS, filterSessionType !== "All Types", filterPartner !== "All Partners"].filter(Boolean).length;
+  const activeFilterCount = [filterYear !== ALL_PERIODS, filterSessionType !== "All Types"].filter(Boolean).length;
 
   const { data: inclusionRaw } = useDashboardData(
     () => fetch(`/api/hemp-intervention?intervention=Career%20Workshops${periodQuery(filterYear, "&")}`).then(r => r.json()).then(result => ({
@@ -268,13 +260,6 @@ export default function CareerWorkshopsPage() {
     return [];
   }, [filterHealthInterestYear]);
 
-  const filteredPartners = useMemo(() => {
-    return PARTNERS.filter(p => {
-      const matchPartner = filterPartner === "All Partners" || p.name === filterPartner;
-      const matchSearch = p.name.toLowerCase().includes(partnerSearch.toLowerCase());
-      return matchPartner && matchSearch;
-    });
-  }, [filterPartner, partnerSearch]);
 
   const headlineValue = (metric: string): number | null => headlineData?.find((h: any) => h.metric === metric)?.value ?? null;
   const totalParticipants = headlineData?.find((h: any) => h.metric === "Total Participants")?.value ?? null;
@@ -331,14 +316,6 @@ export default function CareerWorkshopsPage() {
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
               tip: "Total participants in career workshops",
-            },
-            {
-              label: "Sessions Held",
-              num: headlineValue("Sessions Held"),
-              icon: Briefcase,
-              displayFmt: (n) => n.toString(),
-              sub: ``,
-              tip: "Number of sessions held to date",
             },
             {
               label: "Female Participation",
@@ -424,9 +401,8 @@ export default function CareerWorkshopsPage() {
               period={filterYear}
               onPeriodChange={setFilterYear}
               extraFilters={[
-                { label: "Partner", value: filterPartner, setValue: setFilterPartner, options: ["All Partners", ...PARTNERS.map(p => p.name)] },
               ]}
-              onReset={() => { setFilterYear(ALL_PERIODS); setFilterSessionType("All Types"); setFilterPartner("All Partners"); }}
+              onReset={() => { setFilterYear(ALL_PERIODS); setFilterSessionType("All Types"); }}
             />
           </div>
         </div>
@@ -440,7 +416,7 @@ export default function CareerWorkshopsPage() {
                   <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: BRAND_DK, lineHeight: 1.2, margin: 0 }}>
                     Reach & Engagement
                   </p>
-                  <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, margin: 0 }}>Cumulative growth and demographic breakdown</p>
+                  <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, margin: 0 }}>Participation and demographic breakdown</p>
                 </div>
               </div>
             </div>
@@ -495,39 +471,6 @@ export default function CareerWorkshopsPage() {
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16, marginTop: 16 }}>
-              <Panel title="Cumulative Growth" subtitle="Participants vs 2030 goal & Session trends" info="Total participants growth trajectory and session count over time" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={SESSIONS_DATA} height={250}>
-                  <ResponsiveContainer width="100%" height={250}>
-                    <LineChart data={SESSIONS_DATA} margin={{ top: 6, right: 60, bottom: 0, left: -12 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
-                      <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <YAxis yAxisId="left" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                      <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                      <Tooltip content={<ChartTip />} />
-                      <Line yAxisId="left" type="monotone" dataKey="students" stroke="#479BD6" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Students" />
-                      <Line yAxisId="left" type="monotone" dataKey="goal" stroke="#10B981" strokeWidth={2.5} strokeDasharray="5 5" dot={{ r: 3 }} activeDot={{ r: 5 }} name="2030 Goal" />
-                      <Line yAxisId="right" type="monotone" dataKey="sessions" stroke={BRAND} strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Sessions" />
-                    </LineChart>
-                  </ResponsiveContainer>
-                  </ChartWithPlaceholder>
-                  <div style={{ display: "flex", gap: 16, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 12, height: 2, backgroundColor: "#479BD6", borderRadius: 1 }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>Students</span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 12, height: 2, backgroundColor: "#10B981", borderRadius: 1, backgroundImage: "repeating-linear-gradient(90deg, #10B981 0px, #10B981 5px, transparent 5px, transparent 10px)" }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>2030 Goal</span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 12, height: 2, backgroundColor: BRAND, borderRadius: 1 }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>Sessions</span>
-                    </div>
-                  </div>
-                </div>
-              </Panel>
-
               <Panel title="Inclusion Reach" subtitle="Participant diversity" info="Breakdown across disability and refugee status" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <ChartWithPlaceholder data={inclusionReachBars} height={250}>
@@ -620,74 +563,6 @@ export default function CareerWorkshopsPage() {
           </section>
         )}
 
-        {show("Partners") && (
-          <section style={{ marginBottom: 48 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ width: 3, height: 16, borderRadius: 999, backgroundColor: BRAND, flexShrink: 0 }} />
-                <div>
-                  <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: BRAND_DK, lineHeight: 1.2, margin: 0 }}>
-                    Partners
-                  </p>
-                  <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, margin: 0 }}>Organisation diversity and engagement</p>
-                </div>
-              </div>
-            </div>
-            <div style={{ marginBottom: 24 }} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <Panel title="Partner by Type" subtitle="By organisation type" info="Distribution across partner types" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={null} height={280}><ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={PARTNERS_BY_TYPE} layout="vertical" margin={{ top: 6, right: 14, bottom: 0, left: 130 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} vertical={false} />
-                      <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <YAxis dataKey="type" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={120} />
-                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                      <Bar dataKey="count" fill="#479BD6" radius={[0, 4, 4, 0]} name="Partners">
-                        <LabelList dataKey="count" position="right" offset={5} fontSize={10} fill={BRAND_DK} fontWeight={700} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer></ChartWithPlaceholder>
-                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 12, height: 12, backgroundColor: "#479BD6", borderRadius: 2 }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>Partners</span>
-                    </div>
-                  </div>
-                </div>
-              </Panel>
-
-              <Panel title="Partner Directory" subtitle="Complete list of organisations" info="Partner organisations">
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ position: "relative" }}>
-                    <Search size={16} style={{ position: "absolute", left: 12, top: 10, color: "#9CA3AF", pointerEvents: "none" }} />
-                    <input
-                      type="text"
-                      placeholder="Search partners"
-                      value={partnerSearch}
-                      onChange={(e) => setPartnerSearch(e.target.value)}
-                      style={{ width: "100%", padding: "8px 12px 8px 36px", fontSize: 12, border: `1px solid ${LIGHT_BORDER}`, borderRadius: 6, outline: "none" }}
-                    />
-                  </div>
-                  <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                    {filteredPartners.map((p, idx) => (
-                      <div key={idx} style={{ padding: "10px 12px", backgroundColor: LIGHT_BG, borderRadius: 8, borderLeft: `3px solid ${BRAND}` }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 6 }}>
-                          <p style={{ fontWeight: 600, color: BRAND, margin: 0, fontSize: 12 }}>{p.name}</p>
-                          <span style={{ fontSize: 9, fontWeight: 600, color: "white", backgroundColor: BRAND, padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>{p.type}</span>
-                        </div>
-                        <div style={{ display: "flex", gap: 10, color: "#6B7280", fontSize: 10 }}>
-                          <span>📅 {p.year}</span>
-                          <span>🎯 {p.sessions} sessions</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </Panel>
-            </div>
-          </section>
-        )}
       </div>
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
