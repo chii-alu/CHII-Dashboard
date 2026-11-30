@@ -283,6 +283,8 @@ const MAP_PROGRAMMES = ["Career Workshops", "Exposure Events", "Internships", "S
 const markerCount = (c: MapCountry) =>
   c.missionStudents ?? Object.values(c.interventions).reduce((sum, v) => sum + v, 0);
 
+const POPUP_W = 330;
+
 function MapContainer({
   countries,
   totals,
@@ -336,7 +338,12 @@ function MapContainer({
         const point = map.current!.project([coords[1], coords[0]]);
         map.current!.flyTo({ center: [coords[1], coords[0]], zoom: 4, duration: 1000 });
         setSelectedCountry(c);
-        setPopupPos({ top: point.y + 20, left: point.x + 20 });
+        // Keep the pop-up inside the map so it never slides under the cards beside it.
+        const box = mapContainer.current!.getBoundingClientRect();
+        setPopupPos({
+          top: Math.max(10, Math.min(point.y + 20, box.height - 230)),
+          left: Math.max(10, Math.min(point.x + 20, box.width - POPUP_W - 10)),
+        });
       });
 
       el.addEventListener("mouseenter", () => {
@@ -398,56 +405,70 @@ function MapContainer({
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <div ref={mapContainer} style={{ width: "100%", height: "100%", borderRadius: 10, border: "1px solid #E5E7EB", overflow: "hidden" }} />
 
-      {selectedCountry && popupPos && (
-        <div style={{ position: "absolute", top: popupPos.top, left: popupPos.left, backgroundColor: "#fff", borderRadius: 10, padding: 10, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", border: "1px solid #E5E7EB", width: 420, zIndex: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: HEADER_NAVY }}>{selectedCountry.country}</h2>
-            <button onClick={() => { setSelectedCountry(null); setPopupPos(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#9CA3AF", padding: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
-          </div>
+      {selectedCountry && popupPos && (() => {
+        const c = selectedCountry as MapCountry;
+        // Only programmes with a number for this country get a row; the rest are named once below.
+        const withData = MAP_PROGRAMMES.filter(p => c.interventions[p] !== undefined && c.interventions[p] !== null);
+        const missing = MAP_PROGRAMMES.filter(p => !withData.includes(p));
+        return (
+          <div style={{ position: "absolute", top: popupPos.top, left: popupPos.left, backgroundColor: "#fff", borderRadius: 10, padding: 12, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", border: "1px solid #E5E7EB", width: POPUP_W, maxWidth: "calc(100% - 20px)", boxSizing: "border-box", zIndex: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: HEADER_NAVY }}>{c.country}</h2>
+                <div style={{ marginTop: 4, display: "flex", alignItems: "baseline", gap: 6 }}>
+                  {c.missionStudents === null
+                    ? <span style={{ fontSize: 11, fontStyle: "italic", color: "#9CA3AF" }}>No mission student data yet</span>
+                    : <>
+                        <span style={{ fontSize: 20, fontWeight: 800, color: HEADER_NAVY, lineHeight: 1 }}>{c.missionStudents.toLocaleString()}</span>
+                        <span style={{ fontSize: 10, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", letterSpacing: "0.04em" }}>mission students</span>
+                      </>}
+                </div>
+              </div>
+              <button onClick={() => { setSelectedCountry(null); setPopupPos(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#9CA3AF", padding: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
+            </div>
 
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 9, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", marginBottom: 2 }}>Mission Students</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: HEADER_NAVY }}>{selectedCountry.missionStudents ?? ""}</div>
-          </div>
-
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
-              <thead>
-                <tr style={{ borderBottom: "2px solid #E5E7EB" }}>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}></th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}>Career Workshops</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}>Exposure Events</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}>Internships</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}>SIE</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "#6B7280", fontSize: 11 }}>Courses</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid #E5E7EB" }}>
-                  <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }}>Participants</td>
-                  {MAP_PROGRAMMES.map(p => (
-                    <td key={p} style={{ padding: "4px 6px", color: HEADER_NAVY, fontWeight: 500, fontSize: 11 }}>
-                      {selectedCountry.interventions[p] ?? ""}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }} title="Participants from this country as a share of its mission students">% of Mission Students</td>
-                  {MAP_PROGRAMMES.map(p => {
-                    // Calculated by /api/hemp-map: participants ÷ the country's mission students. No data leaves the cell empty.
-                    const share = selectedCountry.shares?.[p];
+            {withData.length > 0 ? (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #E5E7EB" }}>
+                    <th style={{ textAlign: "left", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Programme</th>
+                    <th style={{ textAlign: "right", padding: "4px 6px", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Participants</th>
+                    <th style={{ textAlign: "right", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }} title="Participants from this country as a share of its mission students">% of mission students</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {withData.map(p => {
+                    // Calculated by /api/hemp-map: participants ÷ the country's mission students.
+                    const share = c.shares?.[p];
                     return (
-                      <td key={p} style={{ padding: "4px 6px", color: HEADER_NAVY, fontWeight: 600, fontSize: 11 }}>
-                        {share === undefined || share === null ? "" : `${share.toFixed(1)}%`}
-                      </td>
+                      <tr key={p} style={{ borderBottom: "1px solid #F3F4F6" }}>
+                        <td style={{ padding: "6px 0", color: HEADER_NAVY, fontWeight: 600 }}>{p}</td>
+                        <td style={{ padding: "6px 6px", color: HEADER_NAVY, fontWeight: 500, textAlign: "right" }}>{c.interventions[p].toLocaleString()}</td>
+                        <td style={{ padding: "6px 0", textAlign: "right" }}>
+                          {share === undefined || share === null
+                            ? <span style={{ color: "#9CA3AF", fontStyle: "italic" }}>n/a</span>
+                            : <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+                                <div style={{ width: 50, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", overflow: "hidden" }}>
+                                  <div style={{ width: `${Math.min(share, 100)}%`, height: "100%", backgroundColor: "#479BD6" }} />
+                                </div>
+                                <span style={{ color: HEADER_NAVY, fontWeight: 700, minWidth: 38 }}>{share.toFixed(1)}%</span>
+                              </div>}
+                        </td>
+                      </tr>
                     );
                   })}
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            ) : (
+              <p style={{ margin: 0, fontSize: 11, fontStyle: "italic", color: "#9CA3AF" }}>No programme participants recorded for this country yet.</p>
+            )}
+
+            {withData.length > 0 && missing.length > 0 && (
+              <p style={{ margin: "8px 0 0", fontSize: 10, color: "#9CA3AF" }}>No data yet for {missing.join(", ")}.</p>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       <button
         onClick={() => {
