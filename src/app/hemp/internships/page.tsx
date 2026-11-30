@@ -40,6 +40,9 @@ const BRAND_DK = "#0C447C";
 const LIGHT_BORDER = "rgba(16, 44, 94, 0.12)";
 const LIGHT_BG = "#F8F9FA";
 
+const ROW_H = 20;
+// SVG text in the PNG download can't use the page's web font, so name a matching system stack.
+const SVG_FONT = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthOf = (s: string) => MONTH_ABBR.findIndex(m => m.toLowerCase() === s.trim().slice(0, 3).toLowerCase());
 
@@ -85,35 +88,39 @@ function WindowTimeline({ windows }: { windows: { name: string; year: number; va
         </div>
       </div>
       <div style={{ position: "relative" }}>
-        {/* month gridlines, with a stronger line at each new year */}
-        <div style={{ position: "absolute", left: LABEL_W, right: 0, top: 0, bottom: 0, pointerEvents: "none" }}>
-          {months.map(m => (
-            <div key={m} style={{ position: "absolute", left: pos(m), top: 0, bottom: 0, borderLeft: `1px ${m % 12 === 0 ? "solid" : "dashed"} ${m % 12 === 0 ? "rgba(16,44,94,0.25)" : LIGHT_BORDER}` }} />
-          ))}
+        {/* Rows are drawn as SVG so the PNG download (html2canvas) matches the page exactly. */}
+        <div style={{ display: "flex" }}>
+          <svg width={LABEL_W} height={rows.length * ROW_H} style={{ flexShrink: 0, display: "block", overflow: "visible" }} fontFamily={SVG_FONT}>
+            {rows.map((r, i) => (
+              <text key={r.name} x={0} y={i * ROW_H + ROW_H / 2} dominantBaseline="central" fontSize={9.5} fontWeight={500} fill="#374151">{r.name}</text>
+            ))}
+          </svg>
+          <svg width="100%" height={rows.length * ROW_H} style={{ flex: 1, display: "block", overflow: "visible" }} fontFamily={SVG_FONT}>
+            {/* month gridlines, with a stronger line at each new year */}
+            {months.map(m => (
+              <line key={m} x1={pos(m)} x2={pos(m)} y1={0} y2={rows.length * ROW_H}
+                stroke={m % 12 === 0 ? "rgba(16,44,94,0.25)" : LIGHT_BORDER} strokeDasharray={m % 12 === 0 ? undefined : "3 3"} />
+            ))}
+            {rows.map((r, i) => {
+              const left = ((r.start - min) / span) * 100;
+              const width = (r.months / span) * 100;
+              const inside = left + width > 82;
+              const y = i * ROW_H;
+              return (
+                <g key={r.name} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+                  <rect x={0} y={y} width="100%" height={ROW_H} fill={hover === i ? "rgba(16, 44, 94, 0.04)" : "transparent"} />
+                  <rect x={`${left}%`} y={y + 3} width={`${width}%`} height={ROW_H - 6} rx={4}
+                    fill="#479BD6" fillOpacity={0.35 + 0.65 * (r.value / top)}
+                    stroke={hover === i ? BRAND_DK : "none"} strokeWidth={2} />
+                  <text x={`${left + width}%`} dx={inside ? -5 : 4} y={y + ROW_H / 2} dominantBaseline="central"
+                    textAnchor={inside ? "end" : "start"} fontSize={9.5} fontWeight={700}
+                    // inside the bar near the right edge: white on dark bars, navy on pale ones
+                    fill={inside && r.value / top > 0.5 ? "white" : BRAND_DK}>{r.value}</text>
+                </g>
+              );
+            })}
+          </svg>
         </div>
-        {rows.map((r, i) => {
-          const left = ((r.start - min) / span) * 100;
-          const width = (r.months / span) * 100;
-          const inside = left + width > 82;
-          return (
-            <div key={r.name} style={{ display: "flex", alignItems: "center", height: 20, cursor: "default", backgroundColor: hover === i ? "rgba(16, 44, 94, 0.04)" : undefined }}
-              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <div style={{ width: LABEL_W, flexShrink: 0, fontSize: 9.5, color: "#374151", fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 6 }}>{r.name}</div>
-              <div style={{ position: "relative", flex: 1, height: "100%" }}>
-                <div style={{
-                  position: "absolute", left: `${left}%`, width: `${width}%`, top: 3, bottom: 3, borderRadius: 4,
-                  backgroundColor: "#479BD6", opacity: 0.35 + 0.65 * (r.value / top),
-                  boxShadow: hover === i ? `0 0 0 2px ${BRAND_DK}` : undefined,
-                }} />
-                <span style={{
-                  position: "absolute", top: "50%", transform: "translateY(-50%)", fontSize: 9.5, fontWeight: 700,
-                  // inside the bar near the right edge: white on dark bars, navy on pale ones
-                  ...(inside ? { right: `calc(${100 - left - width}% + 5px)`, color: r.value / top > 0.5 ? "white" : BRAND_DK } : { left: `calc(${left + width}% + 4px)`, color: BRAND_DK }),
-                }}>{r.value}</span>
-              </div>
-            </div>
-          );
-        })}
         {/* Hover card for the window under the pointer */}
         {hover !== null && rows[hover] && (() => {
           const r = rows[hover];
@@ -147,11 +154,13 @@ function WindowTimeline({ windows }: { windows: { name: string; year: number; va
   );
 }
 
-function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void }) {
+function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, center }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void;
+  /** Centre the chart vertically when the card is stretched taller by a neighbour in the same row. */
+  center?: boolean }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
+    <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden", ...(center ? { display: "flex", flexDirection: "column" } : {}) }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2.5, minWidth: 0, flex: 1 }}>
           <div style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: "#479BD6", flexShrink: 0 }} />
@@ -240,7 +249,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       )}
-      <div onClick={(e) => downloadChart(e.currentTarget, title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px" }}>
+      <div onClick={(e) => downloadChart(e.currentTarget, title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px", ...(center ? { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" } : {}) }}>
         {children}
       </div>
     </div>
@@ -626,7 +635,7 @@ export default function HEMPInternships() {
                   <WindowTimeline windows={trendTimeline} />
                 </ChartWithPlaceholder>
               </Panel>
-              <Panel title="Inclusion Reach" subtitle="Participant diversity" info="Breakdown across disability and refugee status" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
+              <Panel center title="Inclusion Reach" subtitle="Participant diversity" info="Breakdown across disability and refugee status" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
                 <ChartWithPlaceholder data={inclusionBars} height={250}><ResponsiveContainer width="100%" height={250}>
                   <BarChart data={inclusionBars ?? []} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
