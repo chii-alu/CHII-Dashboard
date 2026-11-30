@@ -6,6 +6,7 @@ export const LANDING: Record<Role, string> = {
   HEMP: "/hemp",
   HENT: "/hent/at-a-glance",
   HECO: "/heco",
+  HM: "/hm",
 };
 
 export const PORTAL_NAME: Record<Role, string> = {
@@ -13,6 +14,7 @@ export const PORTAL_NAME: Record<Role, string> = {
   HEMP: "HEMP",
   HENT: "HENT",
   HECO: "HECO",
+  HM: "HM",
 };
 
 /** ALU-CHII opens for any signed-in ALU staff or intern email. */

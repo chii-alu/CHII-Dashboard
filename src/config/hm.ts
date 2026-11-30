@@ -62,7 +62,8 @@ export const HM_PAGES: Record<string, HMPageConfig> = {
     kpis: [
       { label: "Health Mission Students", icon: GraduationCap, unit: "count", tip: "Students enrolled on a Health Mission (latest termly census)", range: [180, 420] },
       { label: "Missions in Implementation", icon: Route, unit: "count", tip: "Student missions past planning and being implemented", range: [60, 200] },
-      { label: "Masterclass & Course Enrolments", icon: BookOpen, unit: "count", tip: "Enrolments across masterclasses and elective courses", range: [250, 800] },
+      { label: "Masterclass Enrolments", icon: Mic, unit: "count", tip: "Enrolments in Health Missions masterclasses", range: [100, 350] },
+      { label: "Course Enrolments", icon: BookOpen, unit: "count", tip: "Enrolments in elective courses", range: [150, 450] },
       { label: "Mentorship Sessions", icon: HeartHandshake, unit: "count", tip: "One-on-one and group mentorship sessions held", range: [300, 900] },
       { label: "Exposure Participants", icon: Plane, unit: "count", tip: "Students who joined a field visit, conference or summit", range: [60, 220] },
       { label: "Capstone Research Projects", icon: FlaskConical, unit: "count", tip: "Capstone research projects supported", range: [10, 45] },

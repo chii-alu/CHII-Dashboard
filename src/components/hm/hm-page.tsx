@@ -213,7 +213,7 @@ export default function HMPage({ page }: { page: keyof typeof HM_PAGES }) {
       />
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-7">
-        <HeaderStatsPanel title="Programme Overview" nowrap={false} cards={cards} />
+        <HeaderStatsPanel title="Programme Overview" nowrap={false} columns={config.slug === "glance" ? cards.length : undefined} cards={cards} />
 
         {/* Section pills (left) and the Filters button (right), as on the HEMP pages */}
         <div style={{ marginBottom: 32, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>

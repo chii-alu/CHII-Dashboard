@@ -5,9 +5,10 @@
 //   HEMP   -> HEMP only
 //   HENT   -> HENT only
 //   HECO   -> HECO only
+//   HM     -> HM (Health Missions) only
 // A signed-in user with no profile, or a role not listed here, has no access.
 
-export const ROLES = ["admin", "HEMP", "HENT", "HECO"] as const;
+export const ROLES = ["admin", "HEMP", "HENT", "HECO", "HM"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type DashboardCode = "HEMP" | "HM" | "HENT" | "HECO" | "EXEC";
@@ -18,6 +19,7 @@ const ROLE_DASHBOARDS: Record<Role, DashboardCode[]> = {
   HEMP: ["HEMP"],
   HENT: ["HENT"],
   HECO: ["HECO"],
+  HM: ["HM"],
 };
 
 export function isRole(value: unknown): value is Role {

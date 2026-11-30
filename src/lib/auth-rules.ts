@@ -34,4 +34,5 @@ export const DEMO_ACCOUNTS = [
   { email: "amarieishimwe@alueducation.com", name: "amarieishimwe@alueducation.com", initials: "AI", label: "HENT", scope: "HENT only", role: "HENT" },
   { email: "dkithome@alueducation.com", name: "dkithome@alueducation.com", initials: "DK", label: "HECO", scope: "HECO only", role: "HECO" },
   { email: "lmugambi@alueducation.com", name: "lmugambi@alueducation.com", initials: "LM", label: "HEMP", scope: "HEMP only", role: "HEMP" },
+  { email: "hm.demo@alueducation.com", name: "hm.demo@alueducation.com", initials: "HM", label: "HM", scope: "HM only", role: "HM" },
 ] as const;

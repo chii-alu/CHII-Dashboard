@@ -26,8 +26,17 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isApi = pathname.startsWith("/api/");
+  // ALU-CHII stays open to any ALU email (checked on the page); only the HM role is kept out, below.
+  const isAluChii = pathname.startsWith("/alu-chii");
 
   const { data: { user } } = await supabase.auth.getUser();
+
+  if (isAluChii) {
+    if (!user) return response;
+    const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (p?.role === "HM") return toHm(request);
+    return response;
+  }
 
   if (!user) {
     if (isApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
@@ -62,6 +71,8 @@ export async function middleware(request: NextRequest) {
 
   const dashboard = dashboardForPage(pathname);
   if (dashboard && !canOpen(role, dashboard)) {
+    // HM accounts only ever see the HM dashboard.
+    if (role === "HM") return toHm(request);
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("error", "no-access");
@@ -70,6 +81,13 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+function toHm(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/hm";
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
 export const config = {
-  matcher: ["/hent/:path*", "/hemp/:path*", "/hm/:path*", "/heco/:path*", "/executive/:path*", "/api/:path*"],
+  matcher: ["/hent/:path*", "/hemp/:path*", "/hm/:path*", "/heco/:path*", "/executive/:path*", "/alu-chii/:path*", "/api/:path*"],
 };

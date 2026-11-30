@@ -103,6 +103,9 @@ export function HeaderStatsPanel({
               style={{
                 backgroundColor: "var(--bg-surface, white)",
                 borderRadius: 10,
+                // In a grid row, every card takes the height of the tallest one.
+                height: columns ? "100%" : undefined,
+                boxSizing: "border-box",
                 padding: "14px 16px",
                 textAlign: "center",
                 border: `1px solid ${LIGHT_BORDER}`,
