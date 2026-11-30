@@ -652,7 +652,7 @@ export default function HEMPPage() {
             <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "center" }}>Mission Students</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, justifyContent: "space-between" }}>
               <KPICard
-                label="Total Enrolled"
+                label="Total Students Reached"
                 insight={progressInsight(progressFor(progressRows, "Total Enrolled"))}
                 value={totalStudents ?? "In coming data"}
                 info="Active health professions students."
