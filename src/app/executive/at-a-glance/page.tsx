@@ -64,6 +64,7 @@ const femalePctOf = (row: any): number | null => {
 };
 
 /* ─ Map Container Component ─ */
+const POPUP_W = 340;
 function MapContainer({
   mapContainer,
   map,
@@ -228,9 +229,11 @@ function MapContainer({
               lat
             });
 
+            // Keep the pop-up inside the map so it never slides under the cards beside it.
+            const box = mapContainer.current!.getBoundingClientRect();
             setPopupPos({
-              top: point.y + 20,
-              left: point.x + 20
+              top: Math.max(10, Math.min(point.y + 20, box.height - 250)),
+              left: Math.max(10, Math.min(point.x + 20, box.width - POPUP_W - 10))
             });
           });
 
@@ -266,52 +269,70 @@ function MapContainer({
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <div ref={mapContainer} style={{ width: "100%", height: "100%", borderRadius: 10, border: "1px solid var(--border-subtle)", overflow: "hidden", backgroundColor: "var(--bg-surface-raised)" }} />
 
-      {selectedCountry && popupPos && (
-        <div style={{ position: "absolute", top: popupPos.top, left: popupPos.left, backgroundColor: "var(--bg-surface)", borderRadius: 10, padding: 10, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", border: "1px solid var(--border-subtle)", width: 420, zIndex: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "var(--brand-secondary)" }}>{selectedCountry.name}</h2>
-            <button onClick={() => { setSelectedCountry(null); setPopupPos(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "var(--text-tertiary)", padding: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
-          </div>
+      {selectedCountry && popupPos && (() => {
+        const c = selectedCountry;
+        const outcomes = [
+          { label: "Outreach", value: c.outreach, female: c.outreachPct },
+          { label: "Youth in Work", value: c.youthInWork, female: c.youthPct },
+          { label: "Wage Employment", value: c.wageEmployment, female: c.wagePct },
+          { label: "Enterprises", value: c.entrepreneurs, female: c.entrepreneurPct },
+          { label: "Further Education", value: c.furtherEducation, female: c.educationPct },
+        ];
+        // Only outcomes with a number for this country get a row; the rest are named once below.
+        const withData = outcomes.filter(o => o.value !== null && o.value !== undefined);
+        const missing = outcomes.filter(o => o.value === null || o.value === undefined).map(o => o.label);
+        const muted = { color: "var(--text-muted, #9CA3AF)" };
+        return (
+          <div style={{ position: "absolute", top: popupPos.top, left: popupPos.left, backgroundColor: "var(--bg-surface)", borderRadius: 10, padding: 12, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", border: "1px solid var(--border-subtle)", width: POPUP_W, maxWidth: "calc(100% - 20px)", boxSizing: "border-box", zIndex: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "var(--brand-secondary)" }}>{c.name}</h2>
+                <div style={{ marginTop: 4, display: "flex", alignItems: "baseline", gap: 6 }}>
+                  <span style={{ fontSize: 20, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1 }}>{c.count.toLocaleString()}</span>
+                  <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>beneficiaries</span>
+                </div>
+              </div>
+              <button onClick={() => { setSelectedCountry(null); setPopupPos(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "var(--text-muted, #9CA3AF)", padding: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
+            </div>
 
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 9, fontWeight: 600, color: "var(--text-secondary)", textTransform: "uppercase", marginBottom: 2 }}>Total</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: "var(--brand-secondary)" }}>{selectedCountry.count}</div>
-          </div>
+            {withData.length > 0 ? (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                    <th style={{ textAlign: "left", padding: "4px 0", fontWeight: 600, color: "var(--text-secondary)", fontSize: 10 }}>Outcome</th>
+                    <th style={{ textAlign: "center", padding: "4px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 10 }}>Beneficiaries</th>
+                    <th style={{ textAlign: "center", padding: "4px 0", fontWeight: 600, color: "var(--text-secondary)", fontSize: 10 }}>Female %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {withData.map(o => (
+                    <tr key={o.label} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                      <td style={{ padding: "6px 0", color: "var(--brand-secondary)", fontWeight: 600 }}>{o.label}</td>
+                      <td style={{ padding: "6px 6px", color: "var(--text-primary)", fontWeight: 500, textAlign: "center" }}>{o.value!.toLocaleString()}</td>
+                      <td style={{ padding: "6px 0", textAlign: "center" }}>
+                        {o.female === null
+                          ? <span style={{ ...muted, fontStyle: "italic" }}>n/a</span>
+                          : <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                              <div style={{ width: 50, height: 4, borderRadius: 2, backgroundColor: "var(--border-subtle)", overflow: "hidden" }}>
+                                <div style={{ width: `${Math.min(o.female, 100)}%`, height: "100%", backgroundColor: RED_FEMALE }} />
+                              </div>
+                              <span style={{ color: "var(--brand-secondary)", fontWeight: 700, minWidth: 38, textAlign: "left" }}>{o.female}%</span>
+                            </div>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p style={{ margin: 0, fontSize: 11, fontStyle: "italic", ...muted }}>No outcome data recorded for this country yet.</p>
+            )}
 
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
-              <thead>
-                <tr style={{ borderBottom: "2px solid var(--border-subtle)" }}>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}></th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}>Outreach</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}>Youth in Work</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}>Wage Employment</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}>Enterprises</th>
-                  <th style={{ textAlign: "left", padding: "5px 6px", fontWeight: 600, color: "var(--text-secondary)", fontSize: 11 }}>Further Education</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                  <td style={{ padding: "4px 6px", color: "var(--text-secondary)", fontWeight: 600, fontSize: 11 }}>Beneficiaries</td>
-                  <td style={{ padding: "4px 6px", color: "var(--text-primary)", fontWeight: 500, fontSize: 11 }}>{shownValue(selectedCountry.outreach)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--text-primary)", fontWeight: 500, fontSize: 11 }}>{shownValue(selectedCountry.youthInWork)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--text-primary)", fontWeight: 500, fontSize: 11 }}>{shownValue(selectedCountry.wageEmployment)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--text-primary)", fontWeight: 500, fontSize: 11 }}>{shownValue(selectedCountry.entrepreneurs)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--text-primary)", fontWeight: 500, fontSize: 11 }}>{shownValue(selectedCountry.furtherEducation)}</td>
-                </tr>
-                <tr>
-                  <td style={{ padding: "4px 6px", color: "var(--text-secondary)", fontWeight: 600, fontSize: 11 }}>Female %</td>
-                  <td style={{ padding: "4px 6px", color: "var(--brand-secondary)", fontWeight: 600, fontSize: 11 }}>{shownPct(selectedCountry.outreachPct)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--brand-secondary)", fontWeight: 600, fontSize: 11 }}>{shownPct(selectedCountry.youthPct)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--brand-secondary)", fontWeight: 600, fontSize: 11 }}>{shownPct(selectedCountry.wagePct)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--brand-secondary)", fontWeight: 600, fontSize: 11 }}>{shownPct(selectedCountry.entrepreneurPct)}</td>
-                  <td style={{ padding: "4px 6px", color: "var(--brand-secondary)", fontWeight: 600, fontSize: 11 }}>{shownPct(selectedCountry.educationPct)}</td>
-                </tr>
-              </tbody>
-            </table>
+            {withData.length > 0 && missing.length > 0 && (
+              <p style={{ margin: "8px 0 0", fontSize: 10, ...muted }}>No data yet for {missing.join(", ")}.</p>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       <button
         onClick={handleReset}

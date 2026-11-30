@@ -432,8 +432,8 @@ function MapContainer({
                 <thead>
                   <tr style={{ borderBottom: "1px solid #E5E7EB" }}>
                     <th style={{ textAlign: "left", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Programme</th>
-                    <th style={{ textAlign: "right", padding: "4px 6px", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Participants</th>
-                    <th style={{ textAlign: "right", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }} title="Participants from this country as a share of its mission students">% of mission students</th>
+                    <th style={{ textAlign: "center", padding: "4px 6px", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Participants</th>
+                    <th style={{ textAlign: "center", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }} title="Participants from this country as a share of its mission students">% of mission students</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -443,15 +443,15 @@ function MapContainer({
                     return (
                       <tr key={p} style={{ borderBottom: "1px solid #F3F4F6" }}>
                         <td style={{ padding: "6px 0", color: HEADER_NAVY, fontWeight: 600 }}>{p}</td>
-                        <td style={{ padding: "6px 6px", color: HEADER_NAVY, fontWeight: 500, textAlign: "right" }}>{c.interventions[p].toLocaleString()}</td>
-                        <td style={{ padding: "6px 0", textAlign: "right" }}>
+                        <td style={{ padding: "6px 6px", color: HEADER_NAVY, fontWeight: 500, textAlign: "center" }}>{c.interventions[p].toLocaleString()}</td>
+                        <td style={{ padding: "6px 0", textAlign: "center" }}>
                           {share === undefined || share === null
                             ? <span style={{ color: "#9CA3AF", fontStyle: "italic" }}>n/a</span>
-                            : <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+                            : <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                                 <div style={{ width: 50, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", overflow: "hidden" }}>
                                   <div style={{ width: `${Math.min(share, 100)}%`, height: "100%", backgroundColor: "#479BD6" }} />
                                 </div>
-                                <span style={{ color: HEADER_NAVY, fontWeight: 700, minWidth: 38 }}>{share.toFixed(1)}%</span>
+                                <span style={{ color: HEADER_NAVY, fontWeight: 700, minWidth: 38, textAlign: "left" }}>{share.toFixed(1)}%</span>
                               </div>}
                         </td>
                       </tr>
