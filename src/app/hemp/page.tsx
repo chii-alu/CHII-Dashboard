@@ -203,7 +203,6 @@ function KPICard({
       {insight ? (
         <div style={{ marginBottom: 4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2, alignItems: "center" }}>
-            <span style={{ fontSize: 9, fontWeight: 600, color: "#9CA3AF", flex: 1 }}>{insight.barPct != null ? "Progress to 2030" : ""}</span>
             <span style={{ fontSize: 9, fontWeight: 700, color: HEADER_NAVY, textAlign: "right" }}>{insight.caption}</span>
           </div>
           {insight.barPct != null && (
@@ -217,7 +216,6 @@ function KPICard({
         return (
           <div style={{ marginBottom: 4 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2, alignItems: "center" }}>
-              <span style={{ fontSize: 9, fontWeight: 600, color: "#9CA3AF", flex: 1 }}>Progress to 2030</span>
               <span style={{ fontSize: 9, fontWeight: 700, color: HEADER_NAVY, textAlign: "right" }}>
                 {progressLabel ? progressLabel : hasProgress ? `${Math.round((progress / progressTarget) * 100)}% of ${progressTarget.toLocaleString()}` : "In coming data"}
               </span>
@@ -506,14 +504,14 @@ export default function HEMPPage() {
     [period]
   );
   const workshopParticipants = workshopResult?.headlines?.find((h: any) => h.metric === "Total Participants")?.value ?? null;
-  // At a Glance insight cards come from the workbook (v_insights), in the order set there.
   const { data: mapData } = useDashboardData<MapData>(
     () => fetch('/api/hemp-map').then(r => r.json()),
     []
   );
+  // Insight cards are calculated from the synced data for the chosen period (src/lib/hemp-insights.ts).
   const { data: insightResult } = useDashboardData(
-    () => fetch('/api/insights?dashboard=HEMP').then(r => r.json()),
-    []
+    () => fetch(`/api/hemp-insights${periodQuery(period)}`).then(r => r.json()),
+    [period]
   );
   // Live progress against target for the stat cards, from v_progress (At a Glance rows).
   const progressRows = useProgress("HEMP", undefined, undefined, undefined, period);
@@ -522,9 +520,9 @@ export default function HEMPPage() {
   const insights = insightRows.length > 0
     ? insightRows.map((row: any, i: number) => ({
         title: row.title,
-        figure: row.value_display ?? null,
-        detail: row.description,
-        copy: row.detail,
+        figure: row.figure ?? null,
+        detail: row.detail,
+        copy: row.copy,
         accentColor: INSIGHT_ACCENTS[i % INSIGHT_ACCENTS.length],
       }))
     : [{ title: "In coming data", figure: null, detail: "", copy: "", accentColor: "#9CA3AF" }];
