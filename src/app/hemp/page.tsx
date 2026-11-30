@@ -267,6 +267,7 @@ type MapCountry = {
   country: string;
   missionStudents: number | null;
   interventions: Record<string, number>;
+  shares: Record<string, number | null>;
 };
 
 type MapData = {
@@ -431,13 +432,13 @@ function MapContainer({
                   ))}
                 </tr>
                 <tr>
-                  <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }}>% of Total</td>
+                  <td style={{ padding: "4px 6px", color: "#6B7280", fontWeight: 600, fontSize: 11 }} title="Participants from this country as a share of its mission students">% of Mission Students</td>
                   {MAP_PROGRAMMES.map(p => {
-                    const value = selectedCountry.interventions[p];
-                    const total = totals[p];
+                    // Calculated by /api/hemp-map: participants ÷ the country's mission students.
+                    const share = selectedCountry.shares?.[p];
                     return (
                       <td key={p} style={{ padding: "4px 6px", color: HEADER_NAVY, fontWeight: 600, fontSize: 11 }}>
-                        {value === undefined || !total ? "In coming data" : `${((value / total) * 100).toFixed(1)}%`}
+                        {share === undefined || share === null ? "In coming data" : `${share.toFixed(1)}%`}
                       </td>
                     );
                   })}

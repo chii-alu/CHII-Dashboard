@@ -118,8 +118,10 @@ export function computeHempInsights(rows: HempRow[], periodValue: string | null)
   {
     const want = slotValue(now);
     const byCountry = new Map<string, number>();
+    // Only the mission-students row per country (the other breakdowns are programme participants).
+    const isMissionRow = (r: HempRow) => !r.breakdown || /^mission students( participants)?$/i.test(r.breakdown.trim());
     rows.filter(r => r.value_type === "actual" && r.section === "Map" && !r.intervention && isName(r.metric, NAMES.mapCountry)
-      && r.country && r.value !== null && Number(r.value) > 0 && rowInPeriod(want, r))
+      && isMissionRow(r) && r.country && r.value !== null && Number(r.value) > 0 && rowInPeriod(want, r))
       .forEach(r => byCountry.set(String(r.country), (byCountry.get(String(r.country)) ?? 0) + Number(r.value)));
     const countries = glance(NAMES.countries) ?? (byCountry.size ? byCountry.size : null);
     const mapTotal = Array.from(byCountry.values()).reduce((a, b) => a + b, 0);
