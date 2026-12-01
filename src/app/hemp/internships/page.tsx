@@ -14,7 +14,8 @@ import { useProgress } from "@/hooks/useProgress";
 import { useState, useMemo } from "react";
 import {
   BarChart, Bar, LineChart, Line,
-  XAxis, YAxis, CartesianGrid, Legend, Tooltip, ResponsiveContainer, LabelList,
+  XAxis, YAxis, CartesianGrid, Legend, Tooltip, ResponsiveContainer, LabelList, ReferenceLine,
+  PieChart, Pie, PolarAngleAxis, RadialBarChart, RadialBar,
 } from "recharts";
 import { Cell } from "recharts";
 import { hostNameList, hostBars, hostColor, hasMetric, topWithOther, departmentBars, type HostMetrics } from "@/lib/hostChart";
@@ -187,6 +188,192 @@ function ValueBars({ data, max, unit = "", color, legend, labelWidth = 130 }: {
         <span>{legend}</span>
       </div>
     </>
+  );
+}
+
+type NamedValue = { name: string; value: number };
+const fmt2 = (v: number) => String(Math.round(v * 100) / 100);
+
+/** Lollipop: a thin stem and a dot per row on a 0–5 scale. `color` per row; `emphasis` greys every row but the top one. */
+function Lollipop({ data, color, emphasis = false, labelWidth = 130 }: { data: NamedValue[] | null; color: (name: string, i: number) => string; emphasis?: boolean; labelWidth?: number }) {
+  const height = Math.max(140, (data?.length ?? 0) * 36 + 30);
+  const top = data && data.length ? Math.max(...data.map(d => d.value)) : 0;
+  const fill = (d: NamedValue, i: number) => (emphasis ? (d.value === top ? BRAND : "#B8C2D1") : color(d.name, i));
+  return (
+    <ChartWithPlaceholder data={data && data.length ? data : null} height={height}><ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data ?? []} layout="vertical" margin={{ top: 6, right: 44, bottom: 0, left: 0 }}>
+        <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
+        <XAxis type="number" domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+        <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={labelWidth} />
+        <Tooltip content={({ active, payload }: any) => active && payload?.length
+          ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Average rating", value: `${fmt2(payload[0].value)} / 5`, color: fill(payload[0].payload, data!.indexOf(payload[0].payload)) }]} />
+          : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+        <Bar dataKey="value" isAnimationActive={false}
+          shape={(p: any) => {
+            const c = fill(p.payload, data!.indexOf(p.payload));
+            const cy = p.y + p.height / 2;
+            return <g><rect x={p.x} y={cy - 1} width={Math.max(0, p.width)} height={2} fill={c} /><circle cx={p.x + p.width} cy={cy} r={6} fill={c} stroke="white" strokeWidth={2} /></g>;
+          }}>
+          <LabelList dataKey="value" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={12} formatter={(v: any) => fmt2(Number(v))} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer></ChartWithPlaceholder>
+  );
+}
+
+/** Radial rings: one ring per % measure (0–100), labelled with its name and figure. */
+function RadialRings({ data }: { data: NamedValue[] | null }) {
+  const colors = ["#14306B", "#479BD6", "#7FB3E3"];
+  const rings = (data ?? []).map((d, i) => ({ ...d, fill: colors[i % colors.length] }));
+  return (
+    <ChartWithPlaceholder data={rings.length ? rings : null} height={240}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ flex: "0 0 56%", height: 240 }}>
+          <ResponsiveContainer width="100%" height={240}>
+            <RadialBarChart data={[...rings].reverse()} innerRadius="38%" outerRadius="100%" startAngle={90} endAngle={-270} barSize={16}>
+              <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
+              <RadialBar dataKey="value" background={{ fill: "#EEF2F8" }} cornerRadius={8} isAnimationActive={false} />
+              <Tooltip content={({ active, payload }: any) => active && payload?.length
+                ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Share of interns", value: `${fmt2(payload[0].payload.value)}%`, color: payload[0].payload.fill }]} />
+                : null} />
+            </RadialBarChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 14 }}>
+          {rings.map(r => (
+            <div key={r.name}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "#6B7280", fontWeight: 600 }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: r.fill }} />{r.name}
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: BRAND_DK, marginLeft: 16 }}>{fmt2(r.value)}%</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </ChartWithPlaceholder>
+  );
+}
+
+/** Donut of the scores 1–5 (share of interns), with the average score in the centre. */
+function ScoreDonut({ data }: { data: NamedValue[] | null }) {
+  const shades = ["#DCEAF7", "#B5D3EF", "#7FB3E3", "#479BD6", "#14306B"];
+  const total = (data ?? []).reduce((s, d) => s + d.value, 0);
+  const mean = total ? (data ?? []).reduce((s, d) => s + Number(d.name) * d.value, 0) / total : null;
+  const slices = (data ?? []).filter(d => d.value > 0).map(d => ({ ...d, fill: shades[Number(d.name) - 1] }));
+  return (
+    <ChartWithPlaceholder data={total ? slices : null} height={240}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ position: "relative", flex: "0 0 56%", height: 240 }}>
+          <ResponsiveContainer width="100%" height={240}>
+            <PieChart>
+              <Pie data={slices} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" startAngle={90} endAngle={-270} paddingAngle={1.5} stroke="white" strokeWidth={2} isAnimationActive={false}>
+                {slices.map(s => <Cell key={s.name} fill={s.fill} />)}
+              </Pie>
+              <Tooltip content={({ active, payload }: any) => active && payload?.length
+                ? <ChartTip active label={`Score ${payload[0].payload.name}`} payload={[
+                    { name: "Interns", value: payload[0].payload.value, color: payload[0].payload.fill },
+                    { name: "Share", value: `${Math.round((payload[0].payload.value / total) * 100)}%`, color: payload[0].payload.fill },
+                  ]} />
+                : null} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <span style={{ fontSize: 28, fontWeight: 800, color: BRAND_DK, lineHeight: 1 }}>{mean !== null ? mean.toFixed(2) : "–"}</span>
+            <span style={{ fontSize: 10, color: "#6B7280", marginTop: 4 }}>average of 5</span>
+          </div>
+        </div>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+          {[...(data ?? [])].reverse().map(d => (
+            <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#374151" }}>
+              <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: shades[Number(d.name) - 1], border: "1px solid rgba(16,44,94,0.1)" }} />
+              <span style={{ flex: 1 }}>Score {d.name}</span>
+              <b style={{ color: BRAND_DK }}>{d.value}</b>
+              <span style={{ color: "#9CA3AF", width: 34, textAlign: "right" }}>{total ? `${Math.round((d.value / total) * 100)}%` : ""}</span>
+            </div>
+          ))}
+          <span style={{ fontSize: 10, color: "#9CA3AF", marginTop: 4 }}>{total} responses</span>
+        </div>
+      </div>
+    </ChartWithPlaceholder>
+  );
+}
+
+/** Vertical lollipop on a 0–5 scale: a thin stem and a dot per organisation, figure above the dot. */
+function StemColumns({ data, color }: { data: NamedValue[] | null; color: (name: string, i: number) => string }) {
+  return (
+    <ChartWithPlaceholder data={data && data.length ? data : null} height={260}>
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={data ?? []} margin={{ top: 26, right: 12, bottom: 0, left: -18 }}>
+          <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
+          <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} interval={0} />
+          <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Average rating", value: `${fmt2(payload[0].value)} / 5`, color: color(payload[0].payload.name, data!.indexOf(payload[0].payload)) }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" isAnimationActive={false}
+            shape={(p: any) => {
+              const c = color(p.payload.name, data!.indexOf(p.payload));
+              const cx = p.x + p.width / 2;
+              return <g><rect x={cx - 1.5} y={p.y} width={3} height={Math.max(0, p.height)} rx={1.5} fill={c} /><circle cx={cx} cy={p.y} r={9} fill={c} stroke="white" strokeWidth={2.5} /></g>;
+            }}>
+            <LabelList dataKey="value" position="top" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={14} formatter={(v: any) => fmt2(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="flex items-center justify-center text-[10px] text-gray-400 mt-2"><span>Average rating (1–5)</span></div>
+    </ChartWithPlaceholder>
+  );
+}
+
+/** Vertical columns on a 0–5 scale, one per organisation in its colour. */
+function RatingColumns({ data, color }: { data: NamedValue[] | null; color: (name: string, i: number) => string }) {
+  return (
+    <ChartWithPlaceholder data={data && data.length ? data : null} height={260}>
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={data ?? []} margin={{ top: 20, right: 12, bottom: 0, left: -18 }} barCategoryGap="30%">
+          <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
+          <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} interval={0} />
+          <YAxis domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Average rating", value: `${fmt2(payload[0].value)} / 5`, color: color(payload[0].payload.name, data!.indexOf(payload[0].payload)) }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={48}>
+            {(data ?? []).map((d, i) => <Cell key={d.name} fill={color(d.name, i)} />)}
+            <LabelList dataKey="value" position="top" fontSize={10} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => fmt2(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="flex items-center justify-center text-[10px] text-gray-400 mt-2"><span>Average rating (1–5)</span></div>
+    </ChartWithPlaceholder>
+  );
+}
+
+/** Dot on a 1–5 track per organisation; the figure sits at the end of the row. */
+function DotTrack({ data, color }: { data: NamedValue[] | null; color: (name: string, i: number) => string }) {
+  const pos = (v: number) => `${((Math.max(1, Math.min(5, v)) - 1) / 4) * 100}%`;
+  return (
+    <ChartWithPlaceholder data={data && data.length ? data : null} height={200}>
+      <div style={{ padding: "6px 4px" }}>
+        {(data ?? []).map((d, i) => (
+          <div key={d.name} title={`${d.name}: ${fmt2(d.value)} / 5`} style={{ display: "flex", alignItems: "center", gap: 12, height: 36 }}>
+            <span style={{ width: 110, flexShrink: 0, fontSize: 10.5, fontWeight: 600, color: "#374151", textAlign: "right" }}>{d.name}</span>
+            <div style={{ position: "relative", flex: 1, height: 14 }}>
+              <div style={{ position: "absolute", left: 0, right: 0, top: 6, height: 2, backgroundColor: "#E5E9F0", borderRadius: 1 }} />
+              {[1, 2, 3, 4, 5].map(t => <div key={t} style={{ position: "absolute", left: pos(t), top: 3, width: 1, height: 8, backgroundColor: "#D1D5DB" }} />)}
+              <div style={{ position: "absolute", left: pos(d.value), top: 0, width: 14, height: 14, marginLeft: -7, borderRadius: "50%", backgroundColor: color(d.name, i), border: "2px solid white", boxShadow: "0 0 0 1px rgba(16,44,94,0.15)" }} />
+            </div>
+            <span style={{ width: 34, flexShrink: 0, fontSize: 11, fontWeight: 800, color: BRAND_DK }}>{fmt2(d.value)}</span>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+          <span style={{ width: 110, flexShrink: 0 }} />
+          <div style={{ position: "relative", flex: 1, height: 12 }}>
+            {[1, 2, 3, 4, 5].map(t => <span key={t} style={{ position: "absolute", left: pos(t), transform: "translateX(-50%)", fontSize: 9.5, color: "#9CA3AF" }}>{t}</span>)}
+          </div>
+          <span style={{ width: 34, flexShrink: 0 }} />
+        </div>
+      </div>
+    </ChartWithPlaceholder>
   );
 }
 
@@ -479,7 +666,6 @@ export default function HEMPInternships() {
   const satisfactionBars = satisfaction.bars
     ? ["1", "2", "3", "4", "5"].map(s => ({ name: s, value: satisfaction.bars!.find(b => b.name === s)?.value ?? 0 }))
     : null;
-  const satisfactionTotal = satisfactionBars?.reduce((s, b) => s + b.value, 0) ?? 0;
   // Intern Outcomes: rows of the key-metrics kind (no label), each a %.
   const outcomeMetrics = ["Placement Rate", "Intern Satisfaction", "More Job Ready"];
   const outcomesPeriod = chartPeriod("outcomes", allRows.filter(r => outcomeMetrics.includes(r.metric) && !r.label));
@@ -965,47 +1151,31 @@ export default function HEMPInternships() {
             <div style={{ marginBottom: 32 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
               <Panel center title="Intern Outcomes" subtitle="Share of interns, in %" info="Placement Rate: interns placed in a job. Intern Satisfaction: interns rating the internship positively. More Job Ready: interns who say they are more job ready." {...outcomesPeriod.panel}>
-                <ValueBars data={outcomeBars.length ? outcomeBars : null} max={100} unit="%" color={() => "#479BD6"} legend="% of interns" />
+                <RadialRings data={outcomeBars.length ? outcomeBars : null} />
               </Panel>
-              <Panel center title="Satisfaction Scores" subtitle="How many interns gave each score" info="Number of interns who rated their internship 1 (lowest) to 5 (highest)" {...satisfaction.panel}>
-                <ChartWithPlaceholder data={satisfactionBars} height={220}><ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={satisfactionBars ?? []} margin={{ top: 18, right: 10, bottom: 0, left: -16 }} barCategoryGap="24%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={({ active, payload }: any) => active && payload?.length
-                      ? <ChartTip active label={`Score ${payload[0].payload.name}`} payload={[{ name: "Interns", value: payload[0].value, color: "#479BD6" }, { name: "Share", value: `${satisfactionTotal ? Math.round((payload[0].value / satisfactionTotal) * 100) : 0}%`, color: "#479BD6" }]} />
-                      : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={46}>
-                      {(satisfactionBars ?? []).map(b => <Cell key={b.name} fill="#479BD6" fillOpacity={0.35 + (Number(b.name) - 1) * 0.1625} />)}
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-3 pt-2">
-                  <span>{satisfactionTotal ? `${satisfactionTotal} responses · score 1 (lowest) to 5 (highest)` : "Score 1 (lowest) to 5 (highest)"}</span>
-                </div>
+              <Panel center title="Satisfaction Scores" subtitle="Average score and the share giving each score" info="Average satisfaction score (centre), and the share of interns who rated their internship 1 (lowest) to 5 (highest)" {...satisfaction.panel}>
+                <ScoreDonut data={satisfactionBars} />
               </Panel>
-              <Panel title="Internship Quality & Relevance" subtitle="Student perception of internship experience" info="Average student ratings for relevance, quality, clarity of role, support and usefulness (1–5 scale)" {...qualityRelevance.panel}>
-                <ValueBars data={qualityRelevance.bars} max={5} color={() => "#7FA5D6"} legend="Average rating (1–5)" labelWidth={190} />
+              <Panel center title="Internship Quality & Relevance" subtitle="Student perception of internship experience" info="Average student ratings for relevance, quality, clarity of role, support and usefulness (1–5 scale)" {...qualityRelevance.panel}>
+                <RatingColumns data={qualityRelevance.bars} color={() => "#479BD6"} />
               </Panel>
-              <Panel title="Self-Rated Competencies" subtitle="Interns' rating of their own skills" info="Average rating interns gave themselves on each competency (1–5 scale)" {...competencies.panel}>
-                <ValueBars data={competencies.bars} max={5} color={() => "#14306B"} legend="Average rating (1–5)" labelWidth={190} />
+              <Panel center title="Self-Rated Competencies" subtitle="Interns' rating of their own skills · strongest highlighted" info="Average rating interns gave themselves on each competency (1–5 scale). The highest-rated competency is highlighted." {...competencies.panel}>
+                <Lollipop data={competencies.bars} color={() => BRAND} emphasis labelWidth={180} />
               </Panel>
               <Panel title="Student Rating by Organization" subtitle="Interns' overall rating of their host" info="Average overall rating interns gave each host organization (1–5 scale)" {...studentRatingByOrg.panel}>
                 <ValueBars data={studentRatingByOrg.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Objective Achievement" subtitle="How well internship objectives were met" info="Average rating of how far each internship's objectives were achieved, by host organization (1–5 scale)" {...objectiveAchievement.panel}>
-                <ValueBars data={objectiveAchievement.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              <Panel title="Objective Achievement" subtitle="How well internship objectives were met, by organization" info="Average rating of how far each internship's objectives were achieved, by host organization (1–5 scale)" {...objectiveAchievement.panel}>
+                <RatingColumns data={objectiveAchievement.bars} color={ratingColor} />
               </Panel>
-              <Panel title="Supervisor Relationship" subtitle="Interns' rating of their supervisor" info="Average rating interns gave their relationship with their supervisor, by host organization (1–5 scale)" {...supervisorRelationship.panel}>
-                <ValueBars data={supervisorRelationship.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              <Panel center title="Supervisor Relationship" subtitle="Interns' rating of their supervisor, on the 1–5 scale" info="Average rating interns gave their relationship with their supervisor, by host organization (1–5 scale)" {...supervisorRelationship.panel}>
+                <DotTrack data={supervisorRelationship.bars} color={ratingColor} />
               </Panel>
-              <Panel title="Department Support" subtitle="Interns' rating of support from their department" info="Average rating interns gave the support from their host department, by organization (1–5 scale)" {...departmentSupport.panel}>
-                <ValueBars data={departmentSupport.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              <Panel center title="Department Support" subtitle="Interns' rating of support from their department" info="Average rating interns gave the support from their host department, by organization (1–5 scale)." {...departmentSupport.panel}>
+                <StemColumns data={departmentSupport.bars} color={ratingColor} />
               </Panel>
               <Panel title="Workplace Skills" subtitle="Interns' workplace skills, by host organization" info="Average rating of interns' workplace skills at each host organization (1 = Never, 5 = Consistently). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...workplaceSkills.panel}>
-                <ValueBars data={workplaceSkills.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+                <Lollipop data={workplaceSkills.bars} color={ratingColor} />
               </Panel>
               <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average rating of interns' health-systems understanding and its practical application at each host organization (1 = Not at all, 5 = Extremely). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...healthReadiness.panel}>
                 <ValueBars data={healthReadiness.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />

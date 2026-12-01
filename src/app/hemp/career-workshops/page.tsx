@@ -189,7 +189,6 @@ const SESSION_TYPES: any[] = [];
 
 const QUALITY_BY_TYPE: any[] = [];
 
-const RATING_DIST: any[] = [];
 
 export default function CareerWorkshopsPage() {
   // Page period filter: Cumulative Total, a year, or a half. Drives the stat cards, their targets and the header period.
@@ -254,6 +253,26 @@ export default function CareerWorkshopsPage() {
     }),
     [filterYear]
   );
+
+  // Breakdown tables for the Quality & Experience charts (page period).
+  const { data: breakdownData } = useDashboardData(
+    () => fetch(`/api/hemp-intervention?intervention=Career%20Workshops${periodQuery(filterYear, "&")}`).then(r => r.json()).then(result => result.breakdowns || {}),
+    [filterYear]
+  );
+  // Satisfaction Scores: number of participants giving each score 1–5, shown as each score's share.
+  const satisfactionRows: { name: string; count: number | null }[] = breakdownData?.["Satisfaction Scores"] ?? [];
+  const satisfactionTotal = satisfactionRows.reduce((s, r) => s + Number(r.count ?? 0), 0);
+  const RATING_DIST = satisfactionTotal
+    ? ["1", "2", "3", "4", "5"].map(score => {
+        const count = Number(satisfactionRows.find(r => String(r.name) === score)?.count ?? 0);
+        return { rating: `Score ${score}`, count, percent: Math.round((count / satisfactionTotal) * 1000) / 10 };
+      })
+    : null;
+  // Quality Dimensions & Recommendations: one average rating (1–5) per dimension, in sheet order.
+  const qualityRows: { name: string; count: number | null }[] = breakdownData?.["Quality Dimensions & Recommendations"] ?? [];
+  const QUALITY_DIMS = qualityRows.length
+    ? qualityRows.filter(r => r.count !== null).map(r => ({ metric: String(r.name).replace(/Employement/i, "Employment"), rating: Number(r.count) }))
+    : null;
 
   const filteredSessionsForHealthInterest = useMemo(() => {
     // TODO: Use real data from Supabase
@@ -335,7 +354,7 @@ export default function CareerWorkshopsPage() {
             },
             {
               label: "Partner Organizations",
-              num: null,
+              num: headlineValue("Partner Organizations"),
               icon: TrendingUp,
               displayFmt: (n) => n.toString(),
               sub: ``,
@@ -351,9 +370,9 @@ export default function CareerWorkshopsPage() {
             },
             {
               label: "Quality Score",
-              num: null,
+              num: headlineValue("Quality Score"),
               icon: Briefcase,
-              displayFmt: (n) => n.toFixed(1),
+              displayFmt: (n) => n.toFixed(2),
               sub: `Out of 5`,
               tip: "Average participant satisfaction rating",
             },
@@ -510,16 +529,18 @@ export default function CareerWorkshopsPage() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Satisfaction Score" subtitle="Participant satisfaction scores" info="Average participant rating" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+              <Panel title="Satisfaction Score" subtitle="Participant satisfaction scores" info="Share of participants who gave each satisfaction score, from 1 (lowest) to 5 (highest)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <ChartWithPlaceholder data={RATING_DIST} height={250}>
                   <ResponsiveContainer width="100%" height={250}>
-                    <BarChart data={RATING_DIST} margin={{ top: 6, right: 10, bottom: 0, left: -16 }}>
+                    <BarChart data={RATING_DIST ?? []} margin={{ top: 18, right: 10, bottom: 0, left: -16 }}>
                       <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                       <XAxis dataKey="rating" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} formatter={(v) => `${v}%`} />
-                      <Bar dataKey="percent" fill="#479BD6" radius={[4, 4, 0, 0]} name="Percentage">
+                      <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
+                      <Tooltip content={({ active, payload }: any) => active && payload?.length
+                        ? <ChartTip active label={payload[0].payload.rating} payload={[{ name: "Participants", value: payload[0].payload.count, color: "#479BD6" }, { name: "Share", value: `${payload[0].payload.percent}%`, color: "#479BD6" }]} />
+                        : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                      <Bar dataKey="percent" fill="#479BD6" radius={[4, 4, 0, 0]} name="Share of participants" maxBarSize={52}>
                         <LabelList dataKey="percent" position="top" fontSize={10} fill={BRAND_DK} fontWeight={700} formatter={(v: number) => `${v}%`} />
                       </Bar>
                     </BarChart>
@@ -528,19 +549,21 @@ export default function CareerWorkshopsPage() {
                   <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <div style={{ width: 12, height: 12, backgroundColor: "#479BD6", borderRadius: 2 }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>Satisfaction %</span>
+                      <span style={{ fontSize: 10, color: "#6B7280" }}>Share of participants{satisfactionTotal ? ` · ${satisfactionTotal} responses` : ""}</span>
                     </div>
                   </div>
                 </div>
               </Panel>
-              <Panel title="Quality Dimensions & Recommendation" subtitle="Comprehensive feedback assessment" info="Multi-dimensional ratings and NPS/confidence scores (0-5 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
-                <ChartWithPlaceholder data={null} height={300}>
+              <Panel title="Quality Dimensions & Recommendation" subtitle="Comprehensive feedback assessment" info="Average participant rating for each quality dimension (1–5 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+                <ChartWithPlaceholder data={QUALITY_DIMS} height={300}>
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={[]} margin={{ top: 24, right: 10, bottom: 0, left: -16 }} barCategoryGap="20%">
+                  <BarChart data={QUALITY_DIMS ?? []} margin={{ top: 24, right: 10, bottom: 0, left: -16 }} barCategoryGap="20%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                     <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} formatter={(v) => typeof v === 'number' ? v.toFixed(2) : v} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} axisLine={false} tickLine={false} />
+                    <Tooltip content={({ active, payload }: any) => active && payload?.length
+                      ? <ChartTip active label={payload[0].payload.metric} payload={[{ name: "Average rating", value: `${payload[0].payload.rating.toFixed(2)} / 5`, color: "#479BD6" }]} />
+                      : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
                     <Bar dataKey="rating" fill="#479BD6" barSize={36} radius={[4, 4, 0, 0]} name="Score">
                       <LabelList dataKey="rating" position="top" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} formatter={(v: number) => v.toFixed(2)} />
                     </Bar>
@@ -548,7 +571,7 @@ export default function CareerWorkshopsPage() {
                 </ResponsiveContainer>
                 </ChartWithPlaceholder>
                 <div style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 10, color: "#6B7280", marginTop: 12, paddingTop: 12, flexWrap: "wrap" }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 8, backgroundColor: "#479BD6", borderRadius: 2 }} />Score (0-5)</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 8, backgroundColor: "#479BD6", borderRadius: 2 }} />Average rating (1–5)</span>
                 </div>
               </Panel>
             </div>
