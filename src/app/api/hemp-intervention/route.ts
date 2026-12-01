@@ -39,7 +39,11 @@ export async function GET(request: Request) {
     // Segments keep every year (trend charts and per-chart filters pick their own period).
     // breakdown carries a time window's name (e.g. "Aug–Nov 2026") for trend tables headed by windows.
     const segments = yearly.map((row: any) => ({ metric: row.metric, segment: row.segment, year: row.year, period: row.period ?? null, breakdown: row.breakdown ?? null, value: row.value }));
-    return NextResponse.json({ headlines, breakdowns, segments });
+    // Every 'all' row in every period (headlines and breakdowns), so a chart can offer only the periods it has data for.
+    const rows = (data ?? [])
+      .filter((row: any) => row.value_type === "actual" && row.segment === "all" && row.value !== null)
+      .map((row: any) => ({ metric: row.metric, label: row.label ?? null, organization: row.organization ?? null, breakdown: row.breakdown ?? null, year: row.year ?? null, period: row.period ?? null, value: Number(row.value) }));
+    return NextResponse.json({ headlines, breakdowns, segments, rows });
   } catch (error: any) {
     console.error("[API] Error fetching HEMP intervention:", error);
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });

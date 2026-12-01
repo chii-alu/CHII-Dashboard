@@ -154,6 +154,42 @@ function WindowTimeline({ windows }: { windows: { name: string; year: number; va
   );
 }
 
+/** Horizontal bars for ratings and percentages: one row per organisation or item, value at the end of the bar.
+ *  `color` gives each row its colour (organisation colours), `max` fixes the scale (5 for 1–5 ratings, 100 for %). */
+function ValueBars({ data, max, unit = "", color, legend, labelWidth = 130 }: {
+  data: { name: string; value: number }[] | null;
+  max: number;
+  unit?: string;
+  color: (name: string, i: number) => string;
+  legend: string;
+  labelWidth?: number;
+}) {
+  const height = Math.max(120, (data?.length ?? 0) * 34 + 30);
+  const fmt = (v: number) => `${Math.round(v * 100) / 100}${unit}`;
+  return (
+    <>
+      <ChartWithPlaceholder data={data && data.length ? data : null} height={height}><ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data ?? []} layout="vertical" margin={{ top: 6, right: 44, bottom: 0, left: 0 }} barCategoryGap="22%">
+          <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
+          <XAxis type="number" domain={[0, max]} ticks={max === 5 ? [0, 1, 2, 3, 4, 5] : max === 100 ? [0, 25, 50, 75, 100] : undefined} allowDecimals={false}
+            tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}${unit}`} />
+          <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={labelWidth} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: legend, value: fmt(payload[0].value), color: color(payload[0].payload.name, data!.indexOf(payload[0].payload)) }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={26}>
+            {(data ?? []).map((d, i) => <Cell key={d.name} fill={color(d.name, i)} />)}
+            <LabelList dataKey="value" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} formatter={(v: any) => fmt(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer></ChartWithPlaceholder>
+      <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-3 pt-2">
+        <span>{legend}</span>
+      </div>
+    </>
+  );
+}
+
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, center }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void;
   /** Centre the chart vertically when the card is stretched taller by a neighbour in the same row. */
   center?: boolean }) {
@@ -264,28 +300,80 @@ export default function HEMPInternships() {
     () => fetch(`/api/hemp-intervention?intervention=Internships${periodQuery(filterYear, "&")}`).then(r => r.json()),
     [filterYear]
   );
-  // Participants by academic programme, from the Internships breakdown rows (all years).
-  const academicProgrammeRows: { programme: string; count: number }[] | null =
-    interventionData?.breakdowns?.["Participants By Academic Programmes"]?.map((r: any) => ({ programme: r.name, count: r.count })) ?? null;
-  // Workbook row "Participants By Health Interests" (matched loosely, the name can change), largest first.
-  const healthInterestKey = Object.keys(interventionData?.breakdowns ?? {}).find(k => /health\s*interest/i.test(k));
-  const healthInterestRows: { area: string; count: number }[] | null = healthInterestKey
-    ? [...interventionData!.breakdowns[healthInterestKey]]
-        .map((r: any) => ({ area: r.name, count: r.count }))
-        .sort((a, b) => b.count - a.count)
-    : null;
-  // Inclusion Reach counts by segment (all years), from the Internships segment rows.
-  const inclusionSegments = (interventionData?.segments ?? []).filter((r: any) => r.metric === "Inclusion Reach" && r.year == null);
-  const segmentValue = (segment: string): number | null => inclusionSegments.find((r: any) => r.segment === segment)?.value ?? null;
-  const inclusionBars = inclusionSegments.length > 0
+  // Every Internships row in every period (see /api/hemp-intervention).
+  type DataRow = { metric: string; label: string | null; organization: string | null; breakdown: string | null; year: number | null; period: string | null; value: number };
+  const allRows: DataRow[] = interventionData?.rows ?? [];
+  const rowsOf = (metric: string | RegExp) => allRows.filter(r => (typeof metric === "string" ? r.metric === metric : metric.test(r.metric)) && r.label && !r.breakdown);
+
+  // Each chart has its own period. It offers only the periods it has data for; when the chosen period has none
+  // (e.g. Cumulative Total for a table only filled for H1 2026), it shows the latest period that has data.
+  const [chartPeriods, setChartPeriods] = useState<Record<string, string>>({});
+  function chartPeriod<R extends { year?: number | null; period?: string | null }>(key: string, rows: R[]) {
+    const choices = PERIOD_FILTER_OPTIONS.filter(p => rows.some(r => rowInPeriod(p, r)));
+    const chosen = chartPeriods[key] ?? ALL_PERIODS;
+    const value = choices.includes(chosen) ? chosen : (choices[choices.length - 1] ?? chosen);
+    return {
+      value,
+      rows: rows.filter(r => rowInPeriod(value, r)),
+      panel: {
+        filterOptions: [ALL_PERIODS, ...choices.filter(c => c !== ALL_PERIODS)],
+        filterValue: value,
+        onFilterChange: (v: string) => setChartPeriods(p => ({ ...p, [key]: v })),
+      },
+    };
+  }
+  // Rows for one period as { name, value } bars, largest first (or in sheet order).
+  const toBars = (rows: DataRow[], sort = true) => {
+    const bars = rows.map(r => ({ name: String(r.label), value: r.value }));
+    return sort ? bars.sort((a, b) => b.value - a.value) : bars;
+  };
+
+  const academicPeriod = chartPeriod("academic", rowsOf("Participants By Academic Programmes"));
+  const academicProgrammeRows = toBars(academicPeriod.rows).map(b => ({ programme: b.name, count: b.value }));
+  // Workbook table "Participants By Health Interests" (matched loosely, the name can change), largest first.
+  const healthPeriod = chartPeriod("health", rowsOf(/health\s*interest/i));
+  const healthInterestRows = toBars(healthPeriod.rows).map(b => ({ area: b.name, count: b.value }));
+  // Inclusion Reach: % of interns who are refugees, female or living with a disability (sheet order).
+  const inclusionAll = (interventionData?.segments ?? []).filter((r: any) => r.metric === "Inclusion Reach" && r.segment !== "all");
+  const inclusionPeriod = chartPeriod("inclusion", inclusionAll as { year: number | null; period: string | null; segment: string; value: number }[]);
+  const segmentValue = (segment: string): number | null => {
+    const v = inclusionPeriod.rows.find(r => r.segment === segment)?.value;
+    return v == null ? null : Number(v);
+  };
+  const inclusionBars = inclusionPeriod.rows.length > 0
     ? [
+        { name: "Refugee/IDP", value: segmentValue("refugee_idp") },
         { name: "Female", value: segmentValue("female") },
         { name: "PWD", value: segmentValue("pwd") },
-        { name: "Refugee/IDP", value: segmentValue("refugee_idp") },
-      ]
+      ].filter((b): b is { name: string; value: number } => b.value !== null)
     : null;
   const actualOf = (metric: string): number | null => interventionData?.headlines?.find((h: any) => h.metric === metric)?.value ?? null;
   const pctOf = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
+
+  // A headline for the page period from the per-period rows; a full year with no full-year row adds up its halves.
+  const headlineFor = (metric: string): number | null => {
+    const p = parsePeriod(filterYear);
+    if (p.year === null) return actualOf(metric);
+    const rs = allRows.filter(r => r.metric === metric && !r.label && !r.breakdown && r.year === p.year);
+    if (p.half) return rs.find(r => r.period === p.half)?.value ?? null;
+    const full = rs.find(r => !r.period);
+    if (full) return full.value;
+    const halves = rs.filter(r => r.period);
+    return halves.length ? halves.reduce((s, r) => s + r.value, 0) : null;
+  };
+  const cumulative = parsePeriod(filterYear).year === null;
+  const uniqueParticipants = headlineFor("Unique Participants");
+  // The sheet holds the female % in Cumulative Total and the number of female interns in each period column.
+  const femaleCount = cumulative ? null : headlineFor("Female Participation");
+  const femalePctCard: number | null = cumulative
+    ? actualOf("Female Participation")
+    : femaleCount !== null && uniqueParticipants ? (femaleCount / uniqueParticipants) * 100 : null;
+  const femaleSub = femalePctCard === null || !uniqueParticipants ? ""
+    : `${cumulative ? Math.round((femalePctCard / 100) * uniqueParticipants) : femaleCount} of ${uniqueParticipants} interns`;
+  const inclusionCardSegs = inclusionAll.filter((r: any) => rowInPeriod(filterYear, r));
+  const inclusionSegPct = (segment: string) => { const v = inclusionCardSegs.find((r: any) => r.segment === segment)?.value; return v == null ? null : `${pctOf(Number(v))}%`; };
+  const inclusionSub = [["Refugee", inclusionSegPct("refugee_idp")], ["PWD", inclusionSegPct("pwd")]]
+    .filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`).join(" · ");
   const dataSource = useDataSource("HEMP");
   const syncedAt = useSyncedAt("HEMP");
   const categories = ["Reach & Engagement", "Partner Organizations", "Employer Feedback", "Student Feedback"];
@@ -298,7 +386,6 @@ export default function HEMPInternships() {
   const [filterFemale, setFilterFemale] = useState("All");
   const [filterIDP, setFilterIDP] = useState("All");
   const [filterPLWD, setFilterPLWD] = useState("All");
-  const [filterOutcomeYear, setFilterOutcomeYear] = useState(ALL_PERIODS);
   // Participant Trend: one point per time window in the workbook (e.g. "Aug–Nov 2026"), in date order.
   // Each window is stored under its year and the half it starts in, so the chart filter can pick a year or a half.
   const [filterTrend, setFilterTrend] = useState(ALL_PERIODS);
@@ -321,7 +408,6 @@ export default function HEMPInternships() {
   // Filter choices: Cumulative Total plus only the years / halves that have a window.
   const trendFilterOptions = [ALL_PERIODS, ...PERIOD_LABELS.filter(label => trendWindows.some(w => inTrendPeriod(w, label)))];
   const trendTimeline = trendWindows.filter(w => inTrendPeriod(w, filterTrend));
-  const [filterSectorYear, setFilterSectorYear] = useState(ALL_PERIODS);
   // Host organisations and their per-host rows, read from the database (see /api/internships-hosts).
   const { data: hostData } = useDashboardData<{ hosts: string[]; metrics: HostMetrics }>(
     () => fetch('/api/internships-hosts').then(r => r.json()),
@@ -329,12 +415,12 @@ export default function HEMPInternships() {
   );
   const hostMetrics: HostMetrics = hostData?.metrics ?? {};
   const hosts = hostNameList(hostData?.hosts ?? [], hostMetrics);
-  const yearOf = (filter: string) => parsePeriod(filter).year;
-  const hostYear = filterSectorYear;
-  const placementBars = topWithOther(hostBars(hostMetrics, { Placements: "Placement By Organization" }, hostYear, hosts), "Placements", 8);
-  const departmentData = departmentBars(hostMetrics, "Departments By Organization", hostYear, hosts);
+  const placementPeriod = chartPeriod("placements", hostMetrics["Placement By Organization"] ?? []);
+  const placementBars = topWithOther(hostBars(hostMetrics, { Placements: "Placement By Organization" }, placementPeriod.value, hosts), "Placements", 8);
+  const departmentPeriod = chartPeriod("departments", hostMetrics["Departments By Organization"] ?? []);
+  const departmentData = departmentBars(hostMetrics, "Departments By Organization", departmentPeriod.value, hosts);
   // The workbook can give either a department count per organisation (no department names) or one row per department.
-  const departmentCountBars = hostBars(hostMetrics, { Departments: "Departments By Organization" }, hostYear, hosts);
+  const departmentCountBars = hostBars(hostMetrics, { Departments: "Departments By Organization" }, departmentPeriod.value, hosts);
   const departmentsByName = departmentData.departments.length > 0;
   // Same colour for an organisation as in Placements by Organization.
   const orgColor = (name: unknown, i: number) => { const at = placementBars.findIndex(p => p.name === name); return hostColor(at >= 0 ? at : i); };
@@ -346,13 +432,46 @@ export default function HEMPInternships() {
       return { ...row, __roles: roles, __total: total, __end: 0 } as Record<string, any>;
     })
     .sort((a, b) => b.__total - a.__total);
-  const overallBars = hostBars(hostMetrics, { "Overall Rating": "Overall Employer Rating" }, hostYear, hosts);
-  const skillsBars = hostBars(hostMetrics, { "Skills Rating": "Workplace Skills" }, hostYear, hosts);
-  const healthBars = hostBars(hostMetrics, { "Systems Understanding": "Health Sector Readiness" }, hostYear, hosts);
-  const recommendBars = hostBars(hostMetrics, { "Recommend ALU": "Employer Recommendation & Hiring" }, hostYear, hosts);
-  const placementAfterBars = hostBars(hostMetrics, { Placements: "Placement After Internship" }, hostYear, hosts);
-  const learningBars = hostBars(hostMetrics, { "Real-World Application": "Learning & Skill Application" }, hostYear, hosts);
-  const internRecBars = hostBars(hostMetrics, { Recommendation: "Intern Recommendation" }, hostYear, hosts);
+  // Per-organisation tables (one value per organisation): rating charts and Placement After Internship.
+  const orgChart = (key: string, metric: string) => {
+    const cp = chartPeriod(key, hostMetrics[metric] ?? []);
+    const bars = cp.rows
+      .filter(r => r.item == null)
+      .map(r => ({ name: r.organization, value: r.value }))
+      .sort((a, b) => b.value - a.value);
+    return { ...cp, bars: bars.length ? bars : null };
+  };
+  const overallRating = orgChart("overallEmployer", "Overall Employer Rating");
+  const workplaceSkills = orgChart("workplaceSkills", "Workplace Skills");
+  const healthReadiness = orgChart("healthReadiness", "Health Sector Readiness");
+  const placementAfter = orgChart("placementAfter", "Placement After Internship");
+  const studentRatingByOrg = orgChart("studentRatingOrg", "Student Rating By Organization");
+  const objectiveAchievement = orgChart("objective", "Objective Achievement");
+  const supervisorRelationship = orgChart("supervisor", "Supervisor Relationship");
+  const departmentSupport = orgChart("deptSupport", "Department Support");
+  const recommendPeriod = chartPeriod("recommend", hostMetrics["Employer Recommendation & Hiring"] ?? []);
+  const recommendBars = hostBars(hostMetrics, { "Recommend ALU": "Employer Recommendation & Hiring" }, recommendPeriod.value, hosts);
+  // Item tables (one value per row label).
+  const itemChart = (key: string, metric: string, sort = true) => {
+    const cp = chartPeriod(key, rowsOf(metric));
+    const bars = toBars(cp.rows, sort);
+    return { ...cp, bars: bars.length ? bars : null };
+  };
+  const qualityRelevance = itemChart("quality", "Internship Quality & Relevance", false);
+  const competencies = itemChart("competencies", "Self-Rated Competencies", false);
+  // Satisfaction Scores: number of interns giving each score 1–5, always shown 1 to 5.
+  const satisfaction = itemChart("satisfaction", "Satisfaction Scores", false);
+  const satisfactionBars = satisfaction.bars
+    ? ["1", "2", "3", "4", "5"].map(s => ({ name: s, value: satisfaction.bars!.find(b => b.name === s)?.value ?? 0 }))
+    : null;
+  const satisfactionTotal = satisfactionBars?.reduce((s, b) => s + b.value, 0) ?? 0;
+  // Intern Outcomes: rows of the key-metrics kind (no label), each a %.
+  const outcomeMetrics = ["Placement Rate", "Intern Satisfaction", "More Job Ready"];
+  const outcomesPeriod = chartPeriod("outcomes", allRows.filter(r => outcomeMetrics.includes(r.metric) && !r.label));
+  const outcomeBars = outcomeMetrics
+    .map(m => ({ name: m, value: outcomesPeriod.rows.find(r => r.metric === m)?.value ?? null }))
+    .filter((b): b is { name: string; value: number } => b.value !== null);
+  const ratingColor = (name: string, i: number) => orgColor(name, i);
   const [filterHealthInterestYear, setFilterHealthInterestYear] = useState(ALL_PERIODS);
 
   const show = (category: string) => activeCategory === category;
@@ -463,7 +582,7 @@ export default function HEMPInternships() {
           cards={[
             {
               label: "Total Applicants",
-              num: actualOf("Total Applicants"),
+              num: headlineFor("Total Applicants"),
               icon: Users,
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
@@ -471,7 +590,7 @@ export default function HEMPInternships() {
             },
             {
               label: "Unique Participants",
-              num: actualOf("Unique Participants"),
+              num: uniqueParticipants,
               icon: Briefcase,
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
@@ -479,47 +598,47 @@ export default function HEMPInternships() {
             },
             {
               label: "Female Participation",
-              num: pctOf(actualOf("Female Participation")),
+              num: pctOf(femalePctCard),
               icon: WomanIcon,
               displayFmt: (n) => n + "%",
-              sub: msFemalePct === null ? "In coming data" : `${msFemalePct}% mission students`,
-              tip: "Percentage of female participants",
+              sub: femaleSub,
+              tip: "Share of interns who are female. For a single period it is that period's female interns divided by its unique participants.",
             },
             {
               label: "Inclusion Reach",
-              num: pctOf(actualOf("Inclusion Reach")),
+              num: pctOf(headlineFor("Inclusion Reach")),
               icon: Users,
               displayFmt: (n) => n + "%",
-              sub: "In coming data",
+              sub: inclusionSub,
               tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once.",
             },
             {
               label: "Employment Conversions",
-              num: pctOf(actualOf("Employment Conversions")),
+              num: pctOf(headlineFor("Employment Conversions")),
               icon: Briefcase,
               displayFmt: (n) => n + "%",
-              sub: "In coming data",
+              sub: ``,
               tip: "Percentage securing employment after internship",
             },
             {
               label: "Employer Rating",
-              num: actualOf("Employer Rating"),
+              num: pctOf(headlineFor("Employer Rating")),
               icon: TrendingUp,
-              displayFmt: (n) => n.toFixed(1),
-              sub: `Out of 10 | Based on employer feedback`,
+              displayFmt: (n) => n + "%",
+              sub: `Based on employer feedback`,
               tip: "Average employer satisfaction rating",
             },
             {
               label: "Student Rating",
-              num: actualOf("Student Rating"),
+              num: headlineFor("Student Rating"),
               icon: TrendingUp,
-              displayFmt: (n) => n.toFixed(1),
-              sub: ``,
+              displayFmt: (n) => n.toFixed(2),
+              sub: `Out of 5`,
               tip: "Average rating given by students who completed an internship",
             },
             {
               label: "Partners",
-              num: actualOf("Partners"),
+              num: headlineFor("Partners"),
               icon: Briefcase,
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
@@ -588,9 +707,9 @@ export default function HEMPInternships() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Participants by Academic Programmes" subtitle="Participant distribution across programmes" info="Internship participants by primary academic programme" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
+              <Panel title="Participants by Academic Programmes" subtitle="Participant distribution across programmes" info="Internship participants by primary academic programme" {...academicPeriod.panel}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={academicProgrammeRows} height={300}><ResponsiveContainer width="100%" height={300}>
+                  <ChartWithPlaceholder data={academicProgrammeRows.length ? academicProgrammeRows : null} height={300}><ResponsiveContainer width="100%" height={300}>
                     <BarChart data={academicProgrammeRows ?? []} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
@@ -609,9 +728,9 @@ export default function HEMPInternships() {
                   </div>
                 </div>
               </Panel>
-              <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Internship participants by health interest" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
+              <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Internship participants by health interest" {...healthPeriod.panel}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={healthInterestRows} height={300}><ResponsiveContainer width="100%" height={300}>
+                  <ChartWithPlaceholder data={healthInterestRows.length ? healthInterestRows : null} height={300}><ResponsiveContainer width="100%" height={300}>
                     <BarChart data={healthInterestRows ?? []} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
                       <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
@@ -635,20 +754,22 @@ export default function HEMPInternships() {
                   <WindowTimeline windows={trendTimeline} />
                 </ChartWithPlaceholder>
               </Panel>
-              <Panel center title="Inclusion Reach" subtitle="Participant diversity" info="Breakdown across disability and refugee status" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
-                <ChartWithPlaceholder data={inclusionBars} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={inclusionBars ?? []} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
+              <Panel center title="Inclusion Reach" subtitle="Share of interns by group" info="Percentage of interns who are refugees / IDPs, female, or persons with a disability (PWD)" {...inclusionPeriod.panel}>
+                <ChartWithPlaceholder data={inclusionBars && inclusionBars.length ? inclusionBars : null} height={250}><ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={inclusionBars ?? []} margin={{ top: 18, right: 10, bottom: 0, left: -10 }} barCategoryGap="28%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, (dataMax: number) => Math.min(100, Math.ceil(dataMax / 10) * 10 + 10)]} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
+                    <Tooltip content={({ active, payload }: any) => active && payload?.length
+                      ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Share of interns", value: `${Math.round(payload[0].value * 100) / 100}%`, color: BRAND }]} />
+                      : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
                     <Bar dataKey="value" fill={BRAND} barSize={46} radius={[4, 4, 0, 0]}>
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
+                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => `${Math.round(Number(v) * 100) / 100}%`} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
                 <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: BRAND }} /> Count</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: BRAND }} /> % of interns</span>
                 </div>
               </Panel>
             </div>
@@ -670,7 +791,7 @@ export default function HEMPInternships() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Placements by Organization" subtitle="Distribution across partner organizations" info="Number of placements across different organizations" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
+              <Panel title="Placements by Organization" subtitle="Distribution across partner organizations" info="Number of placements across different organizations" {...placementPeriod.panel}>
                 <ChartWithPlaceholder data={placementBars} height={300}><ResponsiveContainer width="100%" height={300}>
                   <BarChart data={placementBars} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
@@ -692,7 +813,11 @@ export default function HEMPInternships() {
                   ))}
                 </div>
               </Panel>
-              <Panel title="Departments by Organization" subtitle="Interns per role at each partner organization" info="Each bar is one partner organization, split into the roles (departments) that hosted interns. Bar length is the number of interns; hover to see every role." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
+              <Panel title="Placement After Internship" subtitle="Interns hired after their internship, by organization" info="Number of interns who secured positions following internship completion" {...placementAfter.panel}>
+                <ValueBars data={placementAfter.bars} max={Math.max(1, ...(placementAfter.bars ?? []).map(b => b.value))} color={ratingColor} legend="Interns placed" />
+              </Panel>
+              <div style={{ gridColumn: "1 / -1" }}>
+              <Panel title="Departments by Organization" subtitle="Interns per role at each partner organization" info="Each bar is one partner organization, split into the roles (departments) that hosted interns. Bar length is the number of interns; hover to see every role." {...departmentPeriod.panel}>
                 {departmentsByName ? (
                   <>
                     <ChartWithPlaceholder data={roleRows} height={300}><ResponsiveContainer width="100%" height={300}>
@@ -770,6 +895,7 @@ export default function HEMPInternships() {
                   </>
                 )}
               </Panel>
+              </div>
             </div>
           </section>
         )}
@@ -789,63 +915,24 @@ export default function HEMPInternships() {
             </div>
             <div style={{ marginBottom: 32 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Overall Employer Rating" subtitle="Composite employer satisfaction score" info="Average rating across all employer assessment dimensions (0-10 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={overallBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={overallBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 10]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="Overall Rating" fill="#479BD6" radius={[0, 4, 4, 0]}>
-                      {overallBars.map((d, i) => <Cell key={d.name} fill={hostColor(i)} />)}
-                      <LabelList dataKey="Overall Rating" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Score (0-10)</span>
-                </div>
+              <Panel title="Overall Employer Rating" subtitle="Employer rating of interns, by organization" info="Average overall rating employers gave their interns" {...overallRating.panel}>
+                <ValueBars data={overallRating.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Workplace Skills" subtitle="Employer assessment of core competencies" info="Average employer ratings for student workplace skills (1=Never, 5=Consistently)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={skillsBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={skillsBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 10]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="Skills Rating" fill="#14306B" radius={[0, 4, 4, 0]}>
-                      {skillsBars.map((d, i) => <Cell key={d.name} fill={hostColor(i)} />)}
-                      <LabelList dataKey="Skills Rating" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#14306B" }} /> Score (0-10)</span>
-                </div>
+              <Panel title="Workplace Skills" subtitle="Employer assessment of core competencies" info="Average employer rating of interns' workplace skills (1 = Never, 5 = Consistently)" {...workplaceSkills.panel}>
+                <ValueBars data={workplaceSkills.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average employer ratings on health systems understanding and practical application (1=Not at all, 5=Extremely)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={healthBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={healthBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%" barGap={2}>
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Legend wrapperStyle={{ fontSize: 9, paddingTop: 12 }} />
-                    <Bar dataKey="Systems Understanding" fill="#0F6E56" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="Practical Application" fill="#6BBE9C" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
+              <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average employer rating of interns' health-systems understanding and its practical application (1 = Not at all, 5 = Extremely)" {...healthReadiness.panel}>
+                <ValueBars data={healthReadiness.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Employer Recommendation & Hiring" subtitle="Likelihood to recommend ALU and hire graduates" info="Employer likelihood to recommend ALU students (0-10 scale) and hire graduates" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={recommendBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={recommendBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%" barGap={2}>
+              <Panel title="Employer Recommendation & Hiring" subtitle="Likelihood to recommend ALU and hire graduates" info="Employer likelihood to recommend ALU students and to hire graduates" {...recommendPeriod.panel}>
+                <ChartWithPlaceholder data={recommendBars.length ? recommendBars : null} height={280}><ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={recommendBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 0 }} barCategoryGap="12%" barGap={2}>
                     <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 10]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={130} />
+                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
                     <Legend wrapperStyle={{ fontSize: 9, paddingTop: 12 }} />
                     <Bar dataKey="Recommend ALU" fill="#D45F2C" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="Likely to Hire" fill="#F5A76D" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
               </Panel>
@@ -862,78 +949,51 @@ export default function HEMPInternships() {
                   <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: BRAND_DK, lineHeight: 1.2, margin: 0 }}>
                     Student Feedback
                   </p>
-                  <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, margin: 0 }}>Student perception and placement outcomes</p>
+                  <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, margin: 0 }}>How interns rated their internship, host and own growth</p>
                 </div>
               </div>
             </div>
             <div style={{ marginBottom: 32 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Internship Quality & Relevance" subtitle="Student perception of internship experience" info="Average student ratings for quality, relevance, clarity, support, and usefulness (1-5 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={null} height={240}><ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={[]} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 190 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="dimension" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={180} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="score" fill="#7FA5D6" radius={[0, 4, 4, 0]}>
-                      <LabelList dataKey="score" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} />
+              <Panel center title="Intern Outcomes" subtitle="Share of interns, in %" info="Placement Rate: interns placed in a job. Intern Satisfaction: interns rating the internship positively. More Job Ready: interns who say they are more job ready." {...outcomesPeriod.panel}>
+                <ValueBars data={outcomeBars.length ? outcomeBars : null} max={100} unit="%" color={() => "#479BD6"} legend="% of interns" />
+              </Panel>
+              <Panel center title="Satisfaction Scores" subtitle="How many interns gave each score" info="Number of interns who rated their internship 1 (lowest) to 5 (highest)" {...satisfaction.panel}>
+                <ChartWithPlaceholder data={satisfactionBars} height={220}><ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={satisfactionBars ?? []} margin={{ top: 18, right: 10, bottom: 0, left: -16 }} barCategoryGap="24%">
+                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
+                    <Tooltip content={({ active, payload }: any) => active && payload?.length
+                      ? <ChartTip active label={`Score ${payload[0].payload.name}`} payload={[{ name: "Interns", value: payload[0].value, color: "#479BD6" }, { name: "Share", value: `${satisfactionTotal ? Math.round((payload[0].value / satisfactionTotal) * 100) : 0}%`, color: "#479BD6" }]} />
+                      : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                    <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={46}>
+                      {(satisfactionBars ?? []).map(b => <Cell key={b.name} fill="#479BD6" fillOpacity={0.35 + (Number(b.name) - 1) * 0.1625} />)}
+                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#7FA5D6" }} /> Score</span>
+                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-3 pt-2">
+                  <span>{satisfactionTotal ? `${satisfactionTotal} responses · score 1 (lowest) to 5 (highest)` : "Score 1 (lowest) to 5 (highest)"}</span>
                 </div>
               </Panel>
-              <Panel title="Placement After Internship" subtitle="Job placement outcomes by organization" info="Number of interns who secured positions following internship completion" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={placementAfterBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={placementAfterBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%" barGap={2}>
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Legend wrapperStyle={{ fontSize: 9, paddingTop: 12 }} />
-                    <Bar dataKey="Placements" fill="#10B981" radius={[0, 4, 4, 0]}>
-                      <LabelList dataKey="Placements" position="right" fontSize={9} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                    <Bar dataKey="Placement %" fill="#6EE7B7" radius={[0, 4, 4, 0]}>
-                      <LabelList dataKey="Placement %" position="right" fontSize={9} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
+              <Panel title="Internship Quality & Relevance" subtitle="Student perception of internship experience" info="Average student ratings for relevance, quality, clarity of role, support and usefulness (1–5 scale)" {...qualityRelevance.panel}>
+                <ValueBars data={qualityRelevance.bars} max={5} color={() => "#7FA5D6"} legend="Average rating (1–5)" labelWidth={190} />
               </Panel>
-              <Panel title="Learning & Skill Application" subtitle="Student-perceived capability growth" info="Average student rating of ability to apply skills to real-world health challenges (1-5 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={learningBars} height={200}><ResponsiveContainer width="100%" height={200}>
-                  <BarChart data={learningBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="Real-World Application" fill="#1D9E75" radius={[0, 4, 4, 0]}>
-                      {learningBars.map((d, i) => <Cell key={d.name} fill={hostColor(i)} />)}
-                      <LabelList dataKey="Real-World Application" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#1D9E75" }} /> Real-World Application</span>
-                </div>
+              <Panel title="Self-Rated Competencies" subtitle="Interns' rating of their own skills" info="Average rating interns gave themselves on each competency (1–5 scale)" {...competencies.panel}>
+                <ValueBars data={competencies.bars} max={5} color={() => "#14306B"} legend="Average rating (1–5)" labelWidth={190} />
               </Panel>
-              <Panel title="Intern Recommendation" subtitle="Student recommendation likelihood" info="Average student recommendation score (0-10 scale)" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterSectorYear} onFilterChange={setFilterSectorYear}>
-                <ChartWithPlaceholder data={internRecBars} height={280}><ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={internRecBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                    <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 10]} axisLine={false} tickLine={false} />
-                    <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} width={110} />
-                    <Tooltip content={<ChartTip hideLabel />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="Recommendation" fill="#479BD6" radius={[0, 4, 4, 0]}>
-                      {internRecBars.map((d, i) => <Cell key={d.name} fill={hostColor(i)} />)}
-                      <LabelList dataKey="Recommendation" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Score (0-10)</span>
-                </div>
+              <Panel title="Student Rating by Organization" subtitle="Interns' overall rating of their host" info="Average overall rating interns gave each host organization (1–5 scale)" {...studentRatingByOrg.panel}>
+                <ValueBars data={studentRatingByOrg.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              </Panel>
+              <Panel title="Objective Achievement" subtitle="How well internship objectives were met" info="Average rating of how far each internship's objectives were achieved, by host organization (1–5 scale)" {...objectiveAchievement.panel}>
+                <ValueBars data={objectiveAchievement.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              </Panel>
+              <Panel title="Supervisor Relationship" subtitle="Interns' rating of their supervisor" info="Average rating interns gave their relationship with their supervisor, by host organization (1–5 scale)" {...supervisorRelationship.panel}>
+                <ValueBars data={supervisorRelationship.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              </Panel>
+              <Panel title="Department Support" subtitle="Interns' rating of support from their department" info="Average rating interns gave the support from their host department, by organization (1–5 scale)" {...departmentSupport.panel}>
+                <ValueBars data={departmentSupport.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
             </div>
           </section>
