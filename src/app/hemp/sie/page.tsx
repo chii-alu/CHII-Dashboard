@@ -53,6 +53,77 @@ const BRAND_DK = "#0C447C";
 const LIGHT_BORDER = "rgba(16, 44, 94, 0.12)";
 const LIGHT_BG = "#F8F9FA";
 
+type NamedValue = { name: string; value: number };
+const fmt2 = (v: number) => String(Math.round(v * 100) / 100);
+
+/** Horizontal bars, value at the end of each bar. unit "%" fixes the scale at 0–100; max fixes it otherwise. */
+function SieHBars({ data, unit = "", max, color = "#479BD6", legend, labelWidth = 200 }: { data: NamedValue[] | null; unit?: string; max?: number; color?: string; legend: string; labelWidth?: number }) {
+  const height = Math.max(160, (data?.length ?? 0) * 32 + 30);
+  const fmt = (v: number) => `${fmt2(v)}${unit}`;
+  const domain: [number, number | "auto"] = unit === "%" ? [0, 100] : [0, max ?? "auto"];
+  return (
+    <>
+      <ChartWithPlaceholder data={data && data.length ? data : null} height={height}><ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data ?? []} layout="vertical" margin={{ top: 6, right: 48, bottom: 0, left: 0 }} barCategoryGap="22%">
+          <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
+          <XAxis type="number" domain={domain} allowDecimals={false} tick={{ fontSize: 10, fill: "#9CA3AF" }} tickFormatter={(v) => `${v}${unit}`} axisLine={false} tickLine={false} />
+          <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={labelWidth} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: legend, value: fmt(payload[0].value), color }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} maxBarSize={24}>
+            <LabelList dataKey="value" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => fmt(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer></ChartWithPlaceholder>
+      <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center", fontSize: 10, color: "#6B7280", marginTop: 8 }}>
+        <span style={{ width: 10, height: 8, backgroundColor: color, borderRadius: 2 }} />{legend}
+      </div>
+    </>
+  );
+}
+
+/** X-axis label that wraps long names onto up to three lines (about 16 characters each). */
+function WrappedTick({ x, y, payload }: any) {
+  const words = String(payload?.value ?? "").split(/\s+/);
+  const lines: string[] = [];
+  for (const w of words) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && (last + " " + w).length <= 16) lines[lines.length - 1] = last + " " + w;
+    else lines.push(w);
+  }
+  const shown = lines.length > 3 ? [...lines.slice(0, 2), lines.slice(2).join(" ").slice(0, 15) + "…"] : lines;
+  return (
+    <text x={x} y={y + 12} textAnchor="middle" fontSize={10} fontWeight={600} fill="#374151">
+      {shown.map((l, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : 12}>{l}</tspan>)}
+    </text>
+  );
+}
+
+/** Columns; max 5 gives a 0–5 rating scale with whole-number ticks. */
+function SieColumns({ data, max, color = "#479BD6", legend, height = 250 }: { data: NamedValue[] | null; max?: number; color?: string; legend: string; height?: number }) {
+  return (
+    <>
+      <ChartWithPlaceholder data={data && data.length ? data : null} height={height}><ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data ?? []} margin={{ top: 20, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
+          <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
+          <XAxis dataKey="name" axisLine={false} tickLine={false} interval={0} height={48} tick={(p: any) => <WrappedTick {...p} />} />
+          <YAxis domain={[0, max ?? "auto"]} ticks={max === 5 ? [0, 1, 2, 3, 4, 5] : undefined} allowDecimals={false} tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: legend, value: max === 5 ? `${fmt2(payload[0].value)} / 5` : fmt2(payload[0].value), color }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={52}>
+            <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => fmt2(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer></ChartWithPlaceholder>
+      <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center", fontSize: 10, color: "#6B7280", marginTop: 8 }}>
+        <span style={{ width: 10, height: 8, backgroundColor: color, borderRadius: 2 }} />{legend}
+      </div>
+    </>
+  );
+}
+
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -262,6 +333,69 @@ export default function HEMPSie() {
         return { ...s, kept: prev && s.value !== null ? Math.round((s.value / prev) * 100) : null };
       })
     : null;
+  // ── Sheet rows (every period) behind the cards and charts ──
+  const rowsOf = (metric: string | RegExp) => sieRows.filter(r => (typeof metric === "string" ? r.metric === metric : metric.test(r.metric)) && r.label && !(r as any).breakdown);
+  // Each chart has its own period, offering only periods with data; when the chosen one has none
+  // (e.g. Cumulative Total for a table only filled for H2 2026) it shows the latest period that has data.
+  const [chartPeriods, setChartPeriods] = useState<Record<string, string>>({});
+  function chartPeriod<R extends { year?: number | null; period?: string | null }>(key: string, rows: R[]) {
+    const choices = PERIOD_FILTER_OPTIONS.filter(p => rows.some(r => rowInPeriod(p, r)));
+    const chosen = chartPeriods[key] ?? ALL_PERIODS;
+    const value = choices.includes(chosen) ? chosen : (choices[choices.length - 1] ?? chosen);
+    return {
+      value,
+      rows: rows.filter(r => rowInPeriod(value, r)),
+      panel: {
+        filterOptions: [ALL_PERIODS, ...choices.filter(c => c !== ALL_PERIODS)],
+        filterValue: value,
+        onFilterChange: (v: string) => setChartPeriods(prev => ({ ...prev, [key]: v })),
+      },
+    };
+  }
+  const toBars = (rows: { label: string | null; value: number }[], sort = true): NamedValue[] | null => {
+    const bars = rows.map(r => ({ name: String(r.label), value: Number(r.value) }));
+    if (sort) bars.sort((a, b) => b.value - a.value);
+    return bars.length ? bars : null;
+  };
+  const healthPeriod = chartPeriod("health", rowsOf(/health\s*interest/i));
+  const academicPeriod = chartPeriod("academic", rowsOf("Participants By Academic Programmes"));
+  const countryPeriod = chartPeriod("country", rowsOf("Participants By Country"));
+  const exposurePeriod = chartPeriod("exposure", rowsOf("Exposure Areas Score"));
+  const placementPeriod = chartPeriod("placements", rowsOf("Employment & Internship Placements"));
+  const agreementPeriod = chartPeriod("agreement", rowsOf(/agreement/i));
+  const scoreBars = (rows: { label: string | null; value: number }[]) => rows.length
+    ? ["1", "2", "3", "4", "5"].map(sc => ({ name: `Score ${sc}`, value: Number(rows.find(r => String(r.label) === sc)?.value ?? 0) }))
+    : null;
+  const overallScoresPeriod = chartPeriod("overallScores", rowsOf("Overall Rating Scores"));
+  const directionScoresPeriod = chartPeriod("directionScores", rowsOf("Clarified Direction Scores"));
+  const RATING_METRICS = ["Overall Rating", "Clarified Future Direction"];
+  const ratingsPeriod = chartPeriod("ratings", sieRows.filter(r => RATING_METRICS.includes(r.metric) && !r.label));
+  const ratingBars: NamedValue[] | null = (() => {
+    const bars = RATING_METRICS.map(m => ({ name: m, value: ratingsPeriod.rows.find(r => r.metric === m)?.value ?? null }))
+      .filter((b): b is NamedValue => b.value !== null).map(b => ({ ...b, value: Number(b.value) }));
+    return bars.length ? bars : null;
+  })();
+
+  // Stat cards for the page period; a full year with no full-year row adds up its halves.
+  const headlineFor = (metric: string, combine: "sum" | "mean" = "sum"): number | null => {
+    const p = parsePeriod(filterYear);
+    if (p.year === null) return actualOf(metric);
+    const rs = sieRows.filter(r => r.metric === metric && !r.label && r.year === p.year);
+    if (p.half) { const v = rs.find(r => r.period === p.half)?.value; return v == null ? null : Number(v); }
+    const full = rs.find(r => !r.period);
+    if (full) return Number(full.value);
+    const halves = rs.filter(r => r.period).map(r => Number(r.value));
+    if (!halves.length) return null;
+    const total = halves.reduce((a, b) => a + b, 0);
+    return combine === "sum" ? total : total / halves.length;
+  };
+  const cumulativeView = parsePeriod(filterYear).year === null;
+  const selectedNow = headlineFor("Participants Selected");
+  // The sheet holds the female % in Cumulative Total and a count in period columns (larger than the participants = a %).
+  const femaleRaw = cumulativeView ? actualOf("Female Participation") : headlineFor("Female Participation");
+  const femalePctCard: number | null = femaleRaw === null ? null
+    : cumulativeView || !selectedNow || femaleRaw > selectedNow ? femaleRaw : (femaleRaw / selectedNow) * 100;
+
   const [filterExposureYear, setFilterExposureYear] = useState(ALL_PERIODS);
   const [filterGeoYear, setFilterGeoYear] = useState(ALL_PERIODS);
   const [filterFunnelYear, setFilterFunnelYear] = useState(ALL_PERIODS);
@@ -460,56 +594,73 @@ export default function HEMPSie() {
       <div className="max-w-[1440px] mx-auto px-6 py-7">
         <HeaderStatsPanel
         progressRows={progressRows}
+          columns={4}
           title="Programme Overview"
           nowrap={false}
           cards={[
             {
               label: "Total Applicants",
-              num: actualOf("Total Applicants"),
+              num: headlineFor("Total Applicants"),
               icon: Users,
               displayFmt: (n) => n.toLocaleString(),
-              sub: `Application volume | ${totalSelected} participants selected`,
+              sub: ``,
               tip: "Total students who applied for SIE",
             },
             {
               label: "Participants Selected",
-              num: actualOf("Participants Selected"),
+              num: selectedNow,
               icon: Users,
               displayFmt: (n) => n.toLocaleString(),
-              sub: msTotalEnrolled === null ? "In coming data" : `${msTotalEnrolled} mission students`,
-              tip: "Total participants selected toward 2030 target",
+              sub: ``,
+              tip: "Students selected to take part in SIE",
             },
             {
               label: "Female Participation",
-              num: pctOf(actualOf("Female Participation")),
+              num: pctOf(femalePctCard),
               icon: WomanIcon,
               displayFmt: (n) => n + "%",
-              sub: msFemalePct === null ? "In coming data" : `${msFemalePct}% mission students`,
-              tip: "Percentage of female participants across all students and mission cohort",
+              sub: ``,
+              tip: "Share of SIE participants who are female",
             },
             {
               label: "Inclusion Reach",
-              num: pctOf(actualOf("Inclusion Reach")),
+              num: pctOf(headlineFor("Inclusion Reach", "mean")),
               icon: Users,
               displayFmt: (n) => n + "%",
-              sub: totalPWD === null ? "In coming data" : `PWD: ${totalPWD} | Refugee: ${totalRefugees}`,
+              sub: ``,
               tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once.",
             },
             {
-              label: "NPS Score",
-              num: overallPerformanceScore,
+              label: "Overall Rating",
+              num: headlineFor("Overall Rating", "mean"),
               icon: TrendingUp,
-              displayFmt: (n) => n.toFixed(1),
-              sub: `Out of 10 | Based on satisfaction and inclusion`,
-              tip: "Composite score based on satisfaction, female participation, inclusion, and employment outcomes",
+              displayFmt: (n) => n.toFixed(2),
+              sub: `Out of 5`,
+              tip: "Average overall rating participants gave SIE",
             },
             {
-              label: "Satisfaction Score",
-              num: avgSatisfaction,
-              icon: Briefcase,
-              displayFmt: (n) => n.toFixed(1),
+              label: "Would Recommend",
+              num: pctOf(headlineFor("Would Recommend", "mean")),
+              icon: TrendingUp,
+              displayFmt: (n) => n + "%",
+              sub: ``,
+              tip: "Share of participants who would recommend SIE",
+            },
+            {
+              label: "Clarified Future Direction",
+              num: headlineFor("Clarified Future Direction", "mean"),
+              icon: Target,
+              displayFmt: (n) => n.toFixed(2),
               sub: `Out of 5`,
-              tip: "Average participant satisfaction rating",
+              tip: "Average rating of how much SIE clarified participants' future direction",
+            },
+            {
+              label: "Institutions Represented",
+              num: headlineFor("Institutions Represented"),
+              icon: Briefcase,
+              displayFmt: (n) => n.toLocaleString(),
+              sub: ``,
+              tip: "Number of institutions SIE participants came from",
             },
           ]}
         />
@@ -570,50 +721,11 @@ export default function HEMPSie() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Areas of health interest reported by SIE participants" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterHealthInterestYear} onFilterChange={setFilterHealthInterestYear}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <ChartWithPlaceholder data={hasData ? true : null} height={300}><ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={hasData && filteredCohortsForHealthInterest.length ? Object.entries(filteredCohortsForHealthInterest.reduce((acc: Record<string, number>, c: any) => {
-                      Object.entries(c.healthInterests || {}).forEach(([area, count]: any) => {
-                        acc[area] = (acc[area] || 0) + count;
-                      });
-                      return acc;
-                    }, {})).map(([area, count]: any) => ({ area, count })).sort((a, b: any) => b.count - a.count) : []} layout="vertical" margin={{ top: 6, right: 50, bottom: 0, left: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
-                      <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <YAxis dataKey="area" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={130} />
-                      <Tooltip content={<ChartTip />} />
-                      <Bar dataKey="count" fill="#479BD6" radius={[0, 4, 4, 0]}>
-                        <LabelList dataKey="count" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer></ChartWithPlaceholder>
-                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 12, height: 12, backgroundColor: "#479BD6", borderRadius: 2 }} />
-                      <span style={{ fontSize: 10, color: "#6B7280" }}>Participant Count</span>
-                    </div>
-                  </div>
-                </div>
+              <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Areas of health interest reported by SIE participants" {...healthPeriod.panel}>
+                <SieHBars data={toBars(healthPeriod.rows)} legend="Participants" labelWidth={210} />
               </Panel>
-              <Panel title="Participants by Academic Programmes" subtitle="Academic background distribution" info="Number of participants from each academic programme" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
-                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 300 }}>
-                  <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                    <BarChart data={SIE_DISCIPLINES.map(disc => ({
-                      name: disc,
-                      count: hasData && filteredCohorts.length ? filteredCohorts.reduce((s, c) => s + c.disciplines[disc], 0) : null,
-                    })).sort((a, b) => (b.count ?? 0) - (a.count ?? 0))} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 120 }} barCategoryGap="12%">
-                      <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                      <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 9, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                      <Legend wrapperStyle={{ fontSize: 10 }} />
-                      <Bar dataKey="count" fill={BRAND} radius={[0, 4, 4, 0]} name="Participants">
-                        <LabelList dataKey="count" position="right" offset={5} fontSize={10} fill={BRAND_DK} fontWeight={700} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer></ChartWithPlaceholder>
-                </div>
+              <Panel title="Participants by Academic Programmes" subtitle="Academic background distribution" info="Number of participants from each academic programme" {...academicPeriod.panel}>
+                <SieColumns data={toBars(academicPeriod.rows)} color={BRAND} legend="Participants" height={300} />
               </Panel>
               <Panel title="Recruitment Funnel" subtitle="From application to selection to feedback" info="Participants at each stage: Applied, Selected, and Feedback (participants who gave feedback). Hover a point to see the share kept from the stage before." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
                 <ChartWithPlaceholder data={funnelData} height={250}><ResponsiveContainer width="100%" height={250}>
@@ -637,24 +749,8 @@ export default function HEMPSie() {
                   <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 inline-block" style={{ backgroundColor: "#479BD6" }} /> Participants at each stage</span>
                 </div>
               </Panel>
-              <Panel title="Participants by Country" subtitle="Geographic distribution across African regions" info="Total participants per implementation country and region" filterOptions={["All Regions", ...regions]} filterValue={filterRegion} onFilterChange={setFilterRegion}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={countries.map(c => ({
-                    name: c,
-                    value: filteredCohorts.filter(co => co.country === c).reduce((s, co) => s + co.selected, 0),
-                  }))} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="value" fill="#479BD6" barSize={46} radius={[4, 4, 0, 0]} name="Participants">
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Participants</span>
-                </div>
+              <Panel title="Participants by Country" subtitle="Where SIE participants come from" info="Number of SIE participants from each country" {...countryPeriod.panel}>
+                <SieColumns data={toBars(countryPeriod.rows)} legend="Participants" />
               </Panel>
             </div>
           </section>
@@ -675,44 +771,11 @@ export default function HEMPSie() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Exposure Area Scores" subtitle="Self-reported learning outcomes (1-5)" info="Average exposure gain across three key learning areas" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterExposureYear} onFilterChange={setFilterExposureYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={SIE_EXPOSURE_AREAS.map(area => ({
-                    name: area,
-                    score: avgOf(filteredCohorts, c => c.exposure[area]),
-                  }))} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="score" fill="#479BD6" barSize={46} radius={[4, 4, 0, 0]} name="Exposure Score">
-                      <LabelList dataKey="score" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Exposure Score</span>
-                </div>
+              <Panel title="Exposure Area Scores" subtitle="Self-reported learning outcomes (1–5)" info="Average rating participants gave each exposure area (1–5 scale)" {...exposurePeriod.panel}>
+                <SieColumns data={toBars(exposurePeriod.rows, false)?.sort((x, y) => (SIE_EXPOSURE_AREAS as readonly string[]).indexOf(x.name) - (SIE_EXPOSURE_AREAS as readonly string[]).indexOf(y.name)) ?? null} max={5} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Employment & Internship Placements" subtitle="Post-SIE employment and internship outcomes" info="Number of participants securing employment or internship positions after SIE completion" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterPlacementYear} onFilterChange={setFilterPlacementYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={filteredCohortsForPlacement.map(c => ({
-                    name: c.name.substring(0, 18),
-                    employment: c.employmentPlacements,
-                    internship: c.internshipPlacements,
-                  }))} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="employment" fill="#1D9E75" barSize={30} name="Employment" />
-                    <Bar dataKey="internship" fill="#479BD6" barSize={30} name="Internship" />
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex flex-wrap justify-center gap-4 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#1D9E75" }} /> Employment</span>
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Internship</span>
-                </div>
+              <Panel title="Employment & Internship Placements" subtitle="Post-SIE employment and internship outcomes" info="Number of participants securing employment or internship positions after SIE" {...placementPeriod.panel}>
+                <SieColumns data={toBars(placementPeriod.rows, false)} color="#1D9E75" legend="Participants placed" />
               </Panel>
             </div>
           </section>
@@ -733,37 +796,17 @@ export default function HEMPSie() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Quality Ratings & Career Clarity" subtitle="Programme assessment and career outcome (1-5 scale)" info="Average ratings for relevance, quality, usefulness, and career direction clarity" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterQualityYear} onFilterChange={setFilterQualityYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={[]} margin={{ top: 24, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="rating" fill="#7FA5D6" barSize={46} radius={[4, 4, 0, 0]} name="Rating">
-                      <LabelList dataKey="rating" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} offset={5} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#7FA5D6" }} /> Rating (0-5 scale)</span>
-                </div>
+              <Panel title="Quality Ratings & Career Clarity" subtitle="Overall rating and clarified direction (1–5)" info="Average overall rating of SIE and average rating of how much it clarified participants' future direction (1–5 scale)" {...ratingsPeriod.panel}>
+                <SieColumns data={ratingBars} max={5} color="#7FA5D6" legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Skill Confidence & NPS" subtitle="Learning confidence and recommendation likelihood" info="5-point confidence scale and 0-10 Net Promoter Score" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterConfidenceYear} onFilterChange={setFilterConfidenceYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={[]} margin={{ top: 24, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="value" fill="#479BD6" barSize={46} radius={[4, 4, 0, 0]} name="Score">
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} offset={5} formatter={(v: number) => v.toFixed(1)} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Score</span>
-                </div>
+              <Panel title="Agreement (% Rating 4–5)" subtitle="Share of participants who agreed" info="Percentage of participants who rated each statement 4 or 5" {...agreementPeriod.panel}>
+                <SieHBars data={toBars(agreementPeriod.rows, false)} unit="%" color="#0F6E56" legend="% rating 4–5" labelWidth={250} />
+              </Panel>
+              <Panel title="Overall Rating Scores" subtitle="How many participants gave each overall rating" info="Number of participants who rated SIE overall 1 (lowest) to 5 (highest)" {...overallScoresPeriod.panel}>
+                <SieColumns data={scoreBars(overallScoresPeriod.rows)} legend="Participants" />
+              </Panel>
+              <Panel title="Clarified Direction Scores" subtitle="How many participants gave each clarity rating" info="Number of participants who rated how much SIE clarified their future direction, 1 (lowest) to 5 (highest)" {...directionScoresPeriod.panel}>
+                <SieColumns data={scoreBars(directionScoresPeriod.rows)} color={BRAND} legend="Participants" />
               </Panel>
             </div>
           </section>

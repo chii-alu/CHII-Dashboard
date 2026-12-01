@@ -5,7 +5,7 @@ import { computeHempInsights, type HempRow } from "@/lib/hemp-insights";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// HEMP At a Glance insights, calculated from the synced data (not typed in the workbook).
+// HEMP At a Glance insights, calculated from the five interventions' synced data (not typed in the workbook).
 // ?year=2026 or 2026-H1 picks the period; without it, cumulative.
 export async function GET(request: Request) {
   try {
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       .from("v_metric_values")
       .select("section, metric, metric_group, value_type, year, period, segment, intervention, label, breakdown, country, value")
       .eq("dashboard", "HEMP")
-      .in("section", ["At a Glance", "Map", "Intervention"])
+      .eq("section", "Intervention")
       .limit(10000);
     if (error) {
       console.error("[API] Supabase error for HEMP insights:", error);
