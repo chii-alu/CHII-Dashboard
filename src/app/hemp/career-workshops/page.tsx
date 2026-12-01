@@ -37,6 +37,32 @@ const BRAND_DK = "#0C447C";
 const LIGHT_BORDER = "rgba(16, 44, 94, 0.12)";
 const LIGHT_BG = "#F8F9FA";
 
+/** Horizontal bars, largest first, value at the end of each bar. `unit` "%" fixes the scale at 0–100. */
+function CwBars({ data, unit = "", color = "#479BD6", legend, labelWidth = 210 }: { data: { name: string; value: number }[] | null; unit?: string; color?: string; legend: string; labelWidth?: number }) {
+  const height = Math.max(160, (data?.length ?? 0) * 30 + 30);
+  const fmt = (v: number) => `${Math.round(v * 100) / 100}${unit}`;
+  return (
+    <>
+      <ChartWithPlaceholder data={data && data.length ? data : null} height={height}><ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data ?? []} layout="vertical" margin={{ top: 6, right: 48, bottom: 0, left: 0 }} barCategoryGap="22%">
+          <CartesianGrid horizontal={false} stroke={LIGHT_BORDER} />
+          <XAxis type="number" domain={unit === "%" ? [0, 100] : [0, "auto"]} allowDecimals={false} tick={{ fontSize: 10, fill: "#9CA3AF" }} tickFormatter={(v) => `${v}${unit}`} axisLine={false} tickLine={false} />
+          <YAxis dataKey="name" type="category" tick={{ fontSize: 10, fill: "#374151", fontWeight: 500 }} axisLine={false} tickLine={false} width={labelWidth} />
+          <Tooltip content={({ active, payload }: any) => active && payload?.length
+            ? <ChartTip active label={payload[0].payload.name} payload={[{ name: legend, value: fmt(payload[0].value), color }]} />
+            : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+          <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} maxBarSize={22}>
+            <LabelList dataKey="value" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => fmt(Number(v))} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer></ChartWithPlaceholder>
+      <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center", fontSize: 10, color: "#6B7280", marginTop: 8 }}>
+        <span style={{ width: 10, height: 8, backgroundColor: color, borderRadius: 2 }} />{legend}
+      </div>
+    </>
+  );
+}
+
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -274,13 +300,54 @@ export default function CareerWorkshopsPage() {
     ? qualityRows.filter(r => r.count !== null).map(r => ({ metric: String(r.name).replace(/Employement/i, "Employment"), rating: Number(r.count) }))
     : null;
 
+  const headlineValue = (metric: string): number | null => headlineData?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Every Career Workshops row in every period, for tables only filled for some periods.
+  const { data: allRows } = useDashboardData<{ metric: string; label: string | null; breakdown: string | null; year: number | null; period: string | null; value: number }[]>(
+    () => fetch(`/api/hemp-intervention?intervention=Career%20Workshops`).then(r => r.json()).then(result => result.rows || []),
+    []
+  );
+  // A table for the page period; when that period has no rows, the latest period that has some (named in the subtitle).
+  const tableFor = (metric: string) => {
+    const rows = (allRows ?? []).filter(r => r.metric === metric && r.label && !r.breakdown);
+    let period = filterYear;
+    if (!rows.some(r => rowInPeriod(period, r))) {
+      const latest = [...PERIOD_FILTER_OPTIONS].reverse().find(p => rows.some(r => rowInPeriod(p, r)));
+      if (latest) period = latest;
+    }
+    const bars = rows.filter(r => rowInPeriod(period, r)).map(r => ({ name: String(r.label), value: r.value }));
+    return { bars: bars.length ? bars : null, note: period !== filterYear ? ` · showing ${periodText(period)}` : "" };
+  };
+  const opportunities = tableFor("Opportunities Most Interested In");
+  opportunities.bars?.sort((a, b) => b.value - a.value);
+  const skills = tableFor("Skills & Expertise Of Participants");
+  skills.bars?.sort((a, b) => b.value - a.value);
+  const qualityDims = tableFor("Quality Dimensions");
+  const agreement = tableFor("Agreement (% Rating 4-5)");
+  // Female Participation: the sheet has the % in Cumulative Total and the number of female participants per period.
+  const periodHeadline = (metric: string) => {
+    const p = parsePeriod(filterYear);
+    const rs = (allRows ?? []).filter(r => r.metric === metric && !r.label && !r.breakdown && r.year === p.year);
+    if (p.half) return rs.find(r => r.period === p.half)?.value ?? null;
+    const full = rs.find(r => !r.period);
+    if (full) return full.value;
+    const halves = rs.filter(r => r.period);
+    return halves.length ? halves.reduce((s, r) => s + r.value, 0) : null;
+  };
+  const cumulativeView = parsePeriod(filterYear).year === null;
+  const participantsNow = cumulativeView ? headlineValue("Total Participants") : periodHeadline("Total Participants");
+  const femaleCount = cumulativeView ? null : periodHeadline("Female Participation");
+  const femalePct: number | null = cumulativeView
+    ? headlineValue("Female Participation")
+    : femaleCount !== null && participantsNow ? (femaleCount / participantsNow) * 100 : null;
+  const femaleSub = femalePct === null || !participantsNow ? ""
+    : `${cumulativeView ? Math.round((femalePct / 100) * participantsNow) : femaleCount} of ${participantsNow} participants`;
+
   const filteredSessionsForHealthInterest = useMemo(() => {
     // TODO: Use real data from Supabase
     return [];
   }, [filterHealthInterestYear]);
 
 
-  const headlineValue = (metric: string): number | null => headlineData?.find((h: any) => h.metric === metric)?.value ?? null;
   const totalParticipants = headlineData?.find((h: any) => h.metric === "Total Participants")?.value ?? null;
   const totalPWD: number | null = null;
   const totalRefugees: number | null = null;
@@ -338,11 +405,11 @@ export default function CareerWorkshopsPage() {
             },
             {
               label: "Female Participation",
-              num: (() => { const v = headlineValue("Female Participation"); return v === null ? null : Math.round(v * 10) / 10; })(),
+              num: femalePct === null ? null : Math.round(femalePct * 10) / 10,
               icon: WomanIcon,
               displayFmt: (n) => n + "%",
-              sub: "mission students",
-              tip: "Percentage of female participants across all students and mission cohort",
+              sub: femaleSub,
+              tip: "Share of career workshop participants who are female. For a single period it is that period's female participants divided by its total participants.",
             },
             {
               label: "Events Delivered",
@@ -509,6 +576,14 @@ export default function CareerWorkshopsPage() {
                   </div>
                 </div>
               </Panel>
+              <Panel title="Opportunities Most Interested In" subtitle={`What participants want next${opportunities.note}`} info="Number of participants who chose each kind of opportunity" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+                <CwBars data={opportunities.bars} legend="Participants" labelWidth={190} />
+              </Panel>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <Panel title="Skills & Expertise of Participants" subtitle={`Skills participants bring${skills.note}`} info="Number of participants with each skill or area of expertise" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+                  <CwBars data={skills.bars} color="#14306B" legend="Participants" labelWidth={280} />
+                </Panel>
+              </div>
             </div>
 
           </section>
@@ -573,6 +648,29 @@ export default function CareerWorkshopsPage() {
                 <div style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 10, color: "#6B7280", marginTop: 12, paddingTop: 12, flexWrap: "wrap" }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 8, backgroundColor: "#479BD6", borderRadius: 2 }} />Average rating (1–5)</span>
                 </div>
+              </Panel>
+              <Panel title="Quality Dimensions" subtitle={`Relevance, quality and usefulness${qualityDims.note}`} info="Average participant rating for relevance, quality, usefulness, confidence and NPS (1–5 scale). Rows with no figure in the sheet are left out." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+                <ChartWithPlaceholder data={qualityDims.bars} height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={qualityDims.bars ?? []} margin={{ top: 22, right: 10, bottom: 0, left: -16 }} barCategoryGap="30%">
+                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} axisLine={false} tickLine={false} />
+                    <Tooltip content={({ active, payload }: any) => active && payload?.length
+                      ? <ChartTip active label={payload[0].payload.name} payload={[{ name: "Average rating", value: `${Number(payload[0].value).toFixed(2)} / 5`, color: "#14306B" }]} />
+                      : null} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                    <Bar dataKey="value" fill="#14306B" radius={[4, 4, 0, 0]} maxBarSize={56}>
+                      <LabelList dataKey="value" position="top" fontSize={10} fill={BRAND_DK} fontWeight={700} formatter={(v: number) => v.toFixed(2)} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                </ChartWithPlaceholder>
+                <div style={{ display: "flex", justifyContent: "center", gap: 6, alignItems: "center", fontSize: 10, color: "#6B7280", marginTop: 8 }}>
+                  <span style={{ width: 10, height: 8, backgroundColor: "#14306B", borderRadius: 2 }} />Average rating (1–5)
+                </div>
+              </Panel>
+              <Panel title="Agreement (% Rating 4–5)" subtitle={`Share of participants who agreed${agreement.note}`} info="Percentage of participants who rated each statement 4 or 5" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterYear} onFilterChange={setFilterYear}>
+                <CwBars data={agreement.bars} unit="%" color="#0F6E56" legend="% rating 4–5" labelWidth={220} />
               </Panel>
             </div>
           </section>

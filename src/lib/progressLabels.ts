@@ -58,7 +58,9 @@ export function progressName(cardLabel: string, section?: string): string {
 export function progressFor(rows: Record<string, ProgressRow>, cardLabel: string, section?: string): ProgressRow | undefined {
   if (rows === NO_TARGET_ROWS) return NO_TARGET_ROW;
   const name = (section && PROGRESS_NAMES[`${section}:${cardLabel}`]) || PROGRESS_NAMES[cardLabel] || cardLabel;
-  const row = rows[name] ?? (PREVIOUS_NAMES[name] ? rows[PREVIOUS_NAMES[name]] : undefined);
+  // A mapped name is for the dashboard it was written for (e.g. Executive "Total Participants"); when that
+  // row isn't here, the card's own label still matches a metric of the same name (e.g. Career Workshops).
+  const row = rows[name] ?? (PREVIOUS_NAMES[name] ? rows[PREVIOUS_NAMES[name]] : undefined) ?? rows[cardLabel];
   // Rows load asynchronously; an empty map means "not loaded yet", not "missing".
   const loaded = Object.keys(rows).length > 0;
   const key = `${section ?? ""}|${cardLabel}`;
