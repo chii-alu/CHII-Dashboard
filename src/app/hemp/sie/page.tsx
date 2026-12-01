@@ -8,7 +8,7 @@ import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import PortalNav from "@/components/layout/portal-nav";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
-import { getSieCohortsFromSupabase } from "@/lib/dashboardDataMapper";
+import { getSieCohortsFromSupabase, type SieCohort } from "@/lib/dashboardDataMapper";
 import { useDashboardData } from "@/hooks/useDashboardData";
 // Category labels for the charts (not data). The counts and scores come from Supabase.
 const SIE_EXPOSURE_AREAS = [
@@ -230,16 +230,38 @@ export default function HEMPSie() {
     });
   }, [filterYear, filterCountry, filterRegion, sieCohorts]);
 
+  // Average of the cohorts that have a value; null ("In coming data") when none has one — a missing value is never 0.
+  const avgOf = (list: SieCohort[], get: (c: SieCohort) => number | undefined | null): number | null => {
+    const vs = list.map(get).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    return hasData && vs.length ? parseFloat((vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(1)) : null;
+  };
   const totalSelected = filteredCohorts.reduce((s, c) => s + c.selected, 0);
   const totalCompleted = filteredCohorts.reduce((s, c) => s + c.completedProgramme, 0);
   const femaleParticipants = filteredCohorts.reduce((s, c) => s + c.female, 0);
   const femalePct = hasData && totalSelected ? Math.round((femaleParticipants / totalSelected) * 100) : null;
-  const avgSatisfaction = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.satisfaction, 0) / filteredCohorts.length).toFixed(1)) : null;
+  const avgSatisfaction = avgOf(filteredCohorts, c => c.satisfaction);
   const totalEmploymentLeads = filteredCohorts.reduce((s, c) => s + c.employmentLeads, 0);
   const totalProjectsAdopted = filteredCohorts.reduce((s, c) => s + c.projectsAdopted, 0);
-  const avgExposure = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + (c.exposure["Health System Function"] + c.exposure["Innovation in Practice"] + c.exposure["Employment Pathways"]) / 3, 0) / filteredCohorts.length).toFixed(1)) : null;
+  const avgExposure = avgOf(filteredCohorts, c => (c.exposure["Health System Function"] + c.exposure["Innovation in Practice"] + c.exposure["Employment Pathways"]) / 3);
 
   const [filterOutcomeYear, setFilterOutcomeYear] = useState(ALL_PERIODS);
+  // Recruitment Funnel table (rows Applied, Selected, Feedback) for the chart's period. Applied and Selected fall back
+  // to the key-metrics rows Total Applicants / Participants Selected when the funnel row is empty.
+  const sieRows: { metric: string; label: string | null; year: number | null; period: string | null; value: number }[] = interventionData?.rows ?? [];
+  const inFunnelPeriod = sieRows.filter(r => rowInPeriod(filterOutcomeYear, r));
+  const funnelRow = (stage: RegExp) => inFunnelPeriod.find(r => r.metric === "Recruitment Funnel" && r.label && stage.test(r.label))?.value ?? null;
+  const keyRow = (metric: string) => inFunnelPeriod.find(r => r.metric === metric && !r.label)?.value ?? null;
+  const funnelStages = [
+    { stage: "Applied", value: funnelRow(/^appl/i) ?? keyRow("Total Applicants") },
+    { stage: "Selected", value: funnelRow(/^select/i) ?? keyRow("Participants Selected") },
+    { stage: "Feedback", value: funnelRow(/^feedback/i) },
+  ];
+  const funnelData = funnelStages.some(s => s.value !== null)
+    ? funnelStages.map((s, i) => {
+        const prev = i > 0 ? funnelStages[i - 1].value : null;
+        return { ...s, kept: prev && s.value !== null ? Math.round((s.value / prev) * 100) : null };
+      })
+    : null;
   const [filterExposureYear, setFilterExposureYear] = useState(ALL_PERIODS);
   const [filterGeoYear, setFilterGeoYear] = useState(ALL_PERIODS);
   const [filterFunnelYear, setFilterFunnelYear] = useState(ALL_PERIODS);
@@ -355,19 +377,19 @@ export default function HEMPSie() {
     });
   }, [filterHealthInterestYear, filterCountry, filterRegion, sieCohorts]);
 
-  const avgRelevance = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.relevance, 0) / filteredCohorts.length).toFixed(1)) : null;
-  const avgQuality = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.quality, 0) / filteredCohorts.length).toFixed(1)) : null;
-  const avgUsefulness = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + (c.usefulness || 0), 0) / filteredCohorts.length).toFixed(1)) : null;
-  const avgConfidence = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + (c.confidence || 0), 0) / filteredCohorts.length).toFixed(1)) : null;
-  const avgNPS = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.nps, 0) / filteredCohorts.length).toFixed(1)) : null;
-  const avgCompletion = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + (c.completionFullProgramme || 0), 0) / filteredCohorts.length).toFixed(1)) : null;
+  const avgRelevance = avgOf(filteredCohorts, c => c.relevance);
+  const avgQuality = avgOf(filteredCohorts, c => c.quality);
+  const avgUsefulness = avgOf(filteredCohorts, c => c.usefulness);
+  const avgConfidence = avgOf(filteredCohorts, c => c.confidence);
+  const avgNPS = avgOf(filteredCohorts, c => c.nps);
+  const avgCompletion = avgOf(filteredCohorts, c => c.completionFullProgramme);
 
-  const avgRelevanceFiltered = hasData && filteredCohortsForQuality.length ? parseFloat((filteredCohortsForQuality.reduce((s, c) => s + c.relevance, 0) / filteredCohortsForQuality.length).toFixed(1)) : null;
-  const avgQualityFiltered = hasData && filteredCohortsForQuality.length ? parseFloat((filteredCohortsForQuality.reduce((s, c) => s + c.quality, 0) / filteredCohortsForQuality.length).toFixed(1)) : null;
-  const avgUsefulnessFiltered = hasData && filteredCohortsForQuality.length ? parseFloat((filteredCohortsForQuality.reduce((s, c) => s + (c.usefulness || 0), 0) / filteredCohortsForQuality.length).toFixed(1)) : null;
+  const avgRelevanceFiltered = avgOf(filteredCohortsForQuality, c => c.relevance);
+  const avgQualityFiltered = avgOf(filteredCohortsForQuality, c => c.quality);
+  const avgUsefulnessFiltered = avgOf(filteredCohortsForQuality, c => c.usefulness);
 
-  const avgConfidenceFiltered = hasData && filteredCohortsForConfidence.length ? parseFloat((filteredCohortsForConfidence.reduce((s, c) => s + (c.confidence || 0), 0) / filteredCohortsForConfidence.length).toFixed(1)) : null;
-  const avgNPSFiltered = hasData && filteredCohortsForConfidence.length ? parseFloat((filteredCohortsForConfidence.reduce((s, c) => s + c.nps, 0) / filteredCohortsForConfidence.length).toFixed(1)) : null;
+  const avgConfidenceFiltered = avgOf(filteredCohortsForConfidence, c => c.confidence);
+  const avgNPSFiltered = avgOf(filteredCohortsForConfidence, c => c.nps);
 
   const totalPWD = filteredCohorts.reduce((s, c) => s + (c.pwd || 0), 0);
   const totalRefugees = filteredCohorts.reduce((s, c) => s + (c.idpRefugees || 0), 0);
@@ -593,27 +615,26 @@ export default function HEMPSie() {
                   </ResponsiveContainer></ChartWithPlaceholder>
                 </div>
               </Panel>
-              <Panel title="Recruitment Funnel" subtitle="Application to completion journey" info="The progression from applications through to programme completion" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={filteredCohorts.map((c, i) => ({
-                    name: c.name.substring(0, 12),
-                    applied: c.applied,
-                    selected: c.selected,
-                    completed: c.completedProgramme,
-                  }))} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
+              <Panel title="Recruitment Funnel" subtitle="From application to selection to feedback" info="Participants at each stage: Applied, Selected, and Feedback (participants who gave feedback). Hover a point to see the share kept from the stage before." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
+                <ChartWithPlaceholder data={funnelData} height={250}><ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={funnelData ?? []} margin={{ top: 22, right: 30, bottom: 0, left: -10 }}>
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} padding={{ left: 30, right: 30 }} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="applied" fill="#A8C5E6" barSize={30} name="Applied" />
-                    <Bar dataKey="selected" fill="#479BD6" barSize={30} name="Selected" />
-                    <Bar dataKey="completed" fill={BRAND} barSize={30} name="Completed" />
-                  </BarChart>
+                    <Tooltip content={({ active, payload }: any) => {
+                      if (!active || !payload?.length) return null;
+                      const p = payload[0].payload;
+                      const rows: any[] = [{ name: "Participants", value: p.value ?? "In coming data", color: "#479BD6" }];
+                      if (p.kept !== null) rows.push({ name: "Kept from previous stage", value: `${p.kept}%`, color: "#479BD6" });
+                      return <ChartTip active label={p.stage} payload={rows} />;
+                    }} cursor={{ stroke: LIGHT_BORDER }} />
+                    <Line type="linear" dataKey="value" name="Participants" stroke="#479BD6" strokeWidth={2.5} dot={{ r: 5, fill: "#479BD6", stroke: "white", strokeWidth: 2 }} activeDot={{ r: 7 }} connectNulls={false} isAnimationActive={false}>
+                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} offset={10} />
+                    </Line>
+                  </LineChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
                 <div className="flex flex-wrap justify-center gap-4 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#A8C5E6" }} /> Applied</span>
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Selected</span>
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: BRAND }} /> Completed</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 inline-block" style={{ backgroundColor: "#479BD6" }} /> Participants at each stage</span>
                 </div>
               </Panel>
               <Panel title="Participants by Country" subtitle="Geographic distribution across African regions" info="Total participants per implementation country and region" filterOptions={["All Regions", ...regions]} filterValue={filterRegion} onFilterChange={setFilterRegion}>
@@ -658,7 +679,7 @@ export default function HEMPSie() {
                 <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
                   <BarChart data={SIE_EXPOSURE_AREAS.map(area => ({
                     name: area,
-                    score: hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.exposure[area], 0) / filteredCohorts.length).toFixed(1)) : null,
+                    score: avgOf(filteredCohorts, c => c.exposure[area]),
                   }))} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                     <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />

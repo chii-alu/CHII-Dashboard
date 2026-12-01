@@ -433,18 +433,33 @@ export default function HEMPInternships() {
     })
     .sort((a, b) => b.__total - a.__total);
   // Per-organisation tables (one value per organisation): rating charts and Placement After Internship.
-  const orgChart = (key: string, metric: string) => {
-    const cp = chartPeriod(key, hostMetrics[metric] ?? []);
-    const bars = cp.rows
-      .filter(r => r.item == null)
-      .map(r => ({ name: r.organization, value: r.value }))
-      .sort((a, b) => b.value - a.value);
+  // Cumulative Total uses an organisation's own Cumulative Total cell; when that cell is empty it is worked out
+  // from the organisation's period columns (average for ratings, sum for counts), so no organisation drops out.
+  const orgChart = (key: string, metric: string, combine: "avg" | "sum" = "avg") => {
+    const all = (hostMetrics[metric] ?? []).filter(r => r.item == null);
+    // Cumulative Total is always on offer once any period has data (it is worked out below if the sheet's cell is empty).
+    const cp = chartPeriod(key, all.length ? [...all, { year: null, period: null } as typeof all[number]] : all);
+    let bars: { name: string; value: number }[];
+    if (cp.value === ALL_PERIODS) {
+      bars = Array.from(new Set(all.map(r => r.organization))).flatMap(org => {
+        const own = all.find(r => r.organization === org && r.year == null);
+        if (own) return [{ name: org, value: own.value }];
+        // period columns: halves, plus whole years that have no halves (2025)
+        const rs = all.filter(r => r.organization === org && r.year != null && (r.period || !all.some(h => h.organization === org && h.year === r.year && h.period)));
+        if (!rs.length) return [];
+        const total = rs.reduce((s, r) => s + r.value, 0);
+        return [{ name: org, value: combine === "sum" ? total : Math.round((total / rs.length) * 100) / 100 }];
+      });
+    } else {
+      bars = cp.rows.map(r => ({ name: r.organization, value: r.value }));
+    }
+    bars.sort((a, b) => b.value - a.value);
     return { ...cp, bars: bars.length ? bars : null };
   };
   const overallRating = orgChart("overallEmployer", "Overall Employer Rating");
   const workplaceSkills = orgChart("workplaceSkills", "Workplace Skills");
   const healthReadiness = orgChart("healthReadiness", "Health Sector Readiness");
-  const placementAfter = orgChart("placementAfter", "Placement After Internship");
+  const placementAfter = orgChart("placementAfter", "Placement After Internship", "sum");
   const studentRatingByOrg = orgChart("studentRatingOrg", "Student Rating By Organization");
   const objectiveAchievement = orgChart("objective", "Objective Achievement");
   const supervisorRelationship = orgChart("supervisor", "Supervisor Relationship");
@@ -918,12 +933,6 @@ export default function HEMPInternships() {
               <Panel title="Overall Employer Rating" subtitle="Employer rating of interns, by organization" info="Average overall rating employers gave their interns" {...overallRating.panel}>
                 <ValueBars data={overallRating.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
-              <Panel title="Workplace Skills" subtitle="Employer assessment of core competencies" info="Average employer rating of interns' workplace skills (1 = Never, 5 = Consistently)" {...workplaceSkills.panel}>
-                <ValueBars data={workplaceSkills.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
-              </Panel>
-              <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average employer rating of interns' health-systems understanding and its practical application (1 = Not at all, 5 = Extremely)" {...healthReadiness.panel}>
-                <ValueBars data={healthReadiness.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
-              </Panel>
               <Panel title="Employer Recommendation & Hiring" subtitle="Likelihood to recommend ALU and hire graduates" info="Employer likelihood to recommend ALU students and to hire graduates" {...recommendPeriod.panel}>
                 <ChartWithPlaceholder data={recommendBars.length ? recommendBars : null} height={280}><ResponsiveContainer width="100%" height={280}>
                   <BarChart data={recommendBars} layout="vertical" margin={{ top: 10, right: 20, bottom: 10, left: 0 }} barCategoryGap="12%" barGap={2}>
@@ -994,6 +1003,12 @@ export default function HEMPInternships() {
               </Panel>
               <Panel title="Department Support" subtitle="Interns' rating of support from their department" info="Average rating interns gave the support from their host department, by organization (1–5 scale)" {...departmentSupport.panel}>
                 <ValueBars data={departmentSupport.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              </Panel>
+              <Panel title="Workplace Skills" subtitle="Interns' workplace skills, by host organization" info="Average rating of interns' workplace skills at each host organization (1 = Never, 5 = Consistently). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...workplaceSkills.panel}>
+                <ValueBars data={workplaceSkills.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
+              </Panel>
+              <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average rating of interns' health-systems understanding and its practical application at each host organization (1 = Not at all, 5 = Extremely). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...healthReadiness.panel}>
+                <ValueBars data={healthReadiness.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
               </Panel>
             </div>
           </section>

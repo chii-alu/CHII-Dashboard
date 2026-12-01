@@ -66,8 +66,16 @@ export async function getGHCohortsFromSupabase(): Promise<GHCohort[]> {
     // Group by year/period to create cohorts
     const cohortsMap = new Map<number, Partial<GHCohort>>();
 
-    data?.forEach((row) => {
-      const key = row.year || 2026;
+    // One cohort per year. Cumulative rows (no year) are not a cohort; a year's full-year row wins over its halves.
+    const yearRows = (data ?? [])
+      .filter((row) => row.year != null)
+      .sort((a, b) => (a.period ? 1 : 0) - (b.period ? 1 : 0));
+    const seen = new Set<string>();
+    yearRows.forEach((row) => {
+      const once = `${row.year}|${row.metric}|${row.segment}|${row.label ?? ''}`;
+      if (seen.has(once)) return;
+      seen.add(once);
+      const key = row.year;
       if (!cohortsMap.has(key)) {
         cohortsMap.set(key, {
           id: `GH${key}`,
@@ -181,11 +189,22 @@ export async function getSieCohortsFromSupabase(): Promise<SieCohort[]> {
 
     const cohortsMap = new Map<number, Partial<SieCohort>>();
 
-    data?.forEach((row) => {
-      const key = row.year || 2026;
+    // One cohort per year. Cumulative rows (no year) are not a cohort; a year's full-year row wins over its halves.
+    const yearRows = (data ?? [])
+      .filter((row) => row.year != null)
+      .sort((a, b) => (a.period ? 1 : 0) - (b.period ? 1 : 0));
+    const seen = new Set<string>();
+    yearRows.forEach((row) => {
+      const once = `${row.year}|${row.metric}|${row.segment}|${row.label ?? ''}`;
+      if (seen.has(once)) return;
+      seen.add(once);
+      const key = row.year;
       if (!cohortsMap.has(key)) {
         cohortsMap.set(key, {
           id: `SIE${String(key).slice(-2)}`,
+          // Charts label each cohort by name; the database has one cohort per year.
+          name: `SIE ${key}`,
+          country: "",
           year: key,
           exposure: {},
           disciplines: {},
@@ -209,6 +228,7 @@ export async function getSieCohortsFromSupabase(): Promise<SieCohort[]> {
           cohort.female = row.value;
           break;
         case 'Satisfaction Score':
+        case 'Overall Rating':
           cohort.satisfaction = row.value;
           break;
         case 'Quality':
@@ -222,6 +242,9 @@ export async function getSieCohortsFromSupabase(): Promise<SieCohort[]> {
           break;
         case 'Career Direction Clarity':
           cohort.careerClarityPct = row.value;
+          break;
+        case 'Exposure Areas Score':
+          if (row.label) cohort.exposure![row.label] = Number(row.value);
           break;
         case 'Employment & Internship Placements':
           if (row.item === 'Employment') cohort.employmentPlacements = row.value;
