@@ -357,14 +357,6 @@ export default function CareerWorkshopsPage() {
               sub: `Out of 5`,
               tip: "Average participant satisfaction rating",
             },
-            {
-              label: "Attendance Rate",
-              num: headlineValue("Attendance Rate"),
-              icon: Users,
-              displayFmt: (n) => `${Math.round(n * 10) / 10}%`,
-              sub: ``,
-              tip: "Share of registered participants who attended",
-            },
           ]}
         />
 
