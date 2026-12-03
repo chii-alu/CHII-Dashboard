@@ -57,7 +57,7 @@ export default function HierPage() {
   }));
 
   // Participants per session or event, in the order the workbook gives them.
-  const perSession = programme?.breakdowns?.["Participants per Session"]?.map(r => ({ name: r.name, count: r.count ?? 0 })) ?? null;
+  const perSession = programme?.breakdowns?.["Participants per Session or Event"]?.map(r => ({ name: r.name, count: r.count ?? 0 })) ?? null;
 
   // Experts by area of expertise, largest first.
   const expertAreas = programme?.breakdowns?.["Experts by Area of Expertise"]

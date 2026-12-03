@@ -58,7 +58,7 @@ export default function ExecutiveCoursesPage() {
   const enrolment = programme?.breakdowns?.["Enrolment per Course"]?.map(r => ({ name: r.name, count: r.count ?? 0 })) ?? null;
 
   // Participants by sector or organisation type, largest first.
-  const sectors = programme?.breakdowns?.["Participants by Sector"]
+  const sectors = programme?.breakdowns?.["Participants by Sector or Organisation Type"]
     ?.map(r => ({ name: r.name, count: r.count ?? 0 }))
     .sort((a, b) => b.count - a.count) ?? null;
 

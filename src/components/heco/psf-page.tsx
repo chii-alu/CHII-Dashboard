@@ -65,7 +65,7 @@ export default function PsfPage() {
   }));
 
   // Capstone projects: one bar per problem area, largest first.
-  const capstoneBars = programme?.breakdowns?.["Capstone Projects"]
+  const capstoneBars = programme?.breakdowns?.["Capstone Projects by Problem Area"]
     ?.map(r => ({ name: r.name, count: r.count ?? 0 }))
     .sort((a, b) => b.count - a.count) ?? null;
 
