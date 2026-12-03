@@ -473,7 +473,6 @@ export default function YouthInWorkPage() {
     // No actual Supabase breakdown data - return nulls for all charts
     return {
       empType: null,             // Show "In coming data"
-      indicators: null,          // Show "In coming data"
       dignified: null,           // Show "In coming data"
       beforeAfter: null,         // Show "In coming data"
       sectors: null,             // Show "In coming data"
@@ -825,36 +824,8 @@ export default function YouthInWorkPage() {
         <section className="space-y-4">
           <SectionHeader title="Quality of Work" blurb="Are participants accessing meaningful and sustainable work?" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-            <Panel title="Decent Work Indicators" subtitle="Average score out of 100"
-              info="How working participants score on each dignified-work indicator — reliable income, sense of purpose, reputation, and respect in the workplace.">
-              <ChartWithPlaceholder data={quality.indicators || []} height={250}>
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart layout="vertical" data={quality.indicators || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }} barCategoryGap="28%">
-                    <CartesianGrid horizontal={false} stroke="rgba(0,33,71,0.06)" />
-                    <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: "var(--chart-axis)" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "#374151" }} width={150} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Bar dataKey="Score" radius={[0, 4, 4, 0]} barSize={20}>
-                      <LabelList dataKey="Score" position="right" fontSize={10} fill="#374151" fontWeight={700} />
-                      {(quality.indicators || []).map((d: any, i: number) => (
-                        <Cell key={d.name} fill={["#102C5E", "#479BD6", "#E0A458", "#D45F2C"][i % 4]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartWithPlaceholder>
-              {(quality.indicators || []).length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 8, justifyContent: "center" }}>
-                {(quality.indicators || []).map((d: any, i: number) => (
-                  <span key={d.name} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, color: "#6B7280" }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: ["#102C5E", "#479BD6", "#E0A458", "#D45F2C"][i % 4] }} />{d.name}
-                  </span>
-                ))}
-              </div>
-              )}
-            </Panel>
             <Panel title="Dignified Work Status" subtitle="Accessing vs progressing"
-              info="Working participants accessing dignified work versus those still progressing toward it.">
+              info="Working participants accessing dignified work versus those still progressing toward it. Dignified work is measured on four indicators: Reliable Income, Sense of Purpose Score, Workplace Respect Score and Reputation Score.">
               <ChartWithPlaceholder data={quality.dignified || []} height={340}>
                 <Donut data={quality.dignified || []} colors={[C_BLUE, "#C5D2E0"]} total={(quality.dignified || []).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Working" height={340} legendPercent />
               </ChartWithPlaceholder>

@@ -556,6 +556,13 @@ export default function AtAGlancePage() {
     [refreshKey, yearQuery]
   );
 
+  // CSAT Score: the sheet's own value when one is typed in, else the simple average of the
+  // interventions' ratings out of 5 (HEMP, HENT, HECO) for the chosen period.
+  const { data: csatResult } = useDashboardData<{ score: number | null; parts: { dashboard: string; intervention: string }[] }>(
+    () => fetch(`/api/exec-csat${yearQuery}`).then(r => r.json()),
+    [refreshKey, yearQuery]
+  );
+
   // Fetch Outreach data via API endpoint (which can use service role key to bypass RLS)
   const { data: outreachHeadlines, loading: outreachLoading, error: outreachError } = useDashboardData(
     () => fetch('/api/outreach-data').then(r => r.json()).then(result => result.headlines || []),
@@ -654,6 +661,16 @@ export default function AtAGlancePage() {
   const enrolledFemalePct = segmentPct('Currently Enrolled', 'female');
   const enrolledMalePct = segmentPct('Currently Enrolled', 'male');
 
+  const sheetCsat = atAGlanceHeadlines?.find((h: any) => h.metric === 'CSAT Score (0-5)')?.value ?? null;
+  const csatScore = sheetCsat !== null ? Number(sheetCsat) : csatResult?.score ?? null;
+  const csatSources = (() => {
+    const parts = csatResult?.parts ?? [];
+    if (sheetCsat !== null || !parts.length) return undefined;
+    const dashboards = Array.from(new Set(parts.map(p => p.dashboard))).join(", ");
+    return parts.length === 1
+      ? `Out of 5 · from 1 ${dashboards} intervention`
+      : `Out of 5 · avg of ${parts.length} ${dashboards} interventions`;
+  })();
   const graduates = atAGlanceHeadlines?.find((h: any) => h.metric === 'Graduates')?.value ?? null;
   const graduatesFemalePct = segmentPct('Graduates', 'female');
   const graduatesMalePct = segmentPct('Graduates', 'male');
@@ -769,7 +786,7 @@ export default function AtAGlancePage() {
             <KPICard label="Refugee / IDP" metric="Refugee / IDP" value={refugeeIdp} femalePct={refugeeFemalePct} malePct={refugeeMalePct} info="Refugees and internally displaced persons reached." Icon={Users} href="/executive/outreach#inclusion-by-program" />
             <KPICard label="Currently Enrolled" metric="Currently Enrolled" value={currentlyEnrolled} femalePct={enrolledFemalePct} malePct={enrolledMalePct} info="Participants currently active in outreach programs." Icon={BookOpen} href="/executive/outreach#graduation-status" />
             <KPICard label="Graduates" metric="Graduates" value={graduates} femalePct={graduatesFemalePct} malePct={graduatesMalePct} info="Participants who completed outreach programs." Icon={Award} href="/executive/outreach#graduation-status" />
-            <KPICard label="CSAT Score" metric="CSAT Score" value={null} info="Customer satisfaction rating for programs." Icon={MessageCircle} href="/executive/outreach" />
+            <KPICard label="CSAT Score" metric="CSAT Score" value={csatScore === null ? null : csatScore.toFixed(2)} secondaryText={csatSources ?? (csatScore !== null ? "Out of 5" : undefined)} info="Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally." Icon={MessageCircle} href="/executive/outreach" />
             <KPICard label="Employer Rating" metric="Employer Rating" value={null} info="Employer satisfaction with graduate preparedness." Icon={Award} href="/executive/outreach" />
           </div>
         </div>
@@ -795,7 +812,7 @@ export default function AtAGlancePage() {
             <KPICard label="Youth in Work" metric="Youth in Work (Total)" value={youthInWorkTotal} info="Participants employed or running enterprises." Icon={Briefcase} href="/executive/youth-in-work#work-pathway-distribution" secondaryText="Active workforce" />
             <KPICard label="Wage Employment" metric="Wage Employment" value={wageEmploymentTotal} info="Participants in paid employment." Icon={Briefcase} href="/executive/wage-employment#employment-rate-by-program" secondaryText="Employed" />
             <KPICard label="Entrepreneurs" metric="Entrepreneurs" value={entrepreneursTotal} info="Participants running their own enterprise." Icon={TrendingUp} href="/executive/entrepreneurship#founder-profile" secondaryText="Business owners" />
-            <KPICard label="Jobs Created" metric="Jobs Created (Total)" value={jobsCreatedTotal} info="Total jobs created across all enterprises." Icon={Zap} href="/executive/entrepreneurship#jobs-by-employment-type" secondaryText="Direct employment" />
+            <KPICard label="Jobs Created" metric="Jobs Created (Total)" value={jobsCreatedTotal} info="Jobs created by founders: the founders themselves (self-employed, including secondary jobs) plus the people they employ." Icon={Zap} href="/executive/entrepreneurship#jobs-by-employment-type" secondaryText="Founders + their employees" />
             <KPICard label="Enterprises Supported" metric={enterprisesRow} value={enterprisesTotal} info="Enterprises supported by CHII programmes." Icon={Target} href="/executive/entrepreneurship#enterprise-status" secondaryText="Active ventures" />
             <KPICard label="Job Seeking" metric="Job Seeking" value={jobSeekingTotal} info="Participants actively seeking employment." Icon={Users} href="/executive/youth-in-work#work-pathway-distribution" secondaryText="In transition" />
             <KPICard label="Further Education" metric="Further Education" value={furtherEducationTotal} info="Participants pursuing further study." Icon={BookOpen} href="/executive/further-education#qualification-level" secondaryText="Continuing studies" />
