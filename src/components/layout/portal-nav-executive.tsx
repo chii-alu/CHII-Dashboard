@@ -7,6 +7,7 @@ import { LayoutGrid, ChevronDown, Download, LogOut, Menu, X, Sun, Moon } from "l
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
+import { dashboardsFor, isRole, type DashboardCode } from "@/lib/access";
 
 const NAVY = "#042C53";
 
@@ -21,13 +22,14 @@ export const IMPACT_TABS = [
   { label: "Impact Stories",              href: "/executive/stories",          color: "#EA580C", bg: "#FFF7ED" },
 ] as const;
 
+// HM is left out of the Executive view for now. `code` is the dashboard the signed-in role must
+// be allowed to open; ALU-CHII has its own list of accounts (ALU_CHII_USERS).
 const PORTAL_LINKS = [
-  { label: "Executive", desc: "Executive Dashboard",    href: "/executive",     color: "#0891B2", bg: "#ECFEFF" },
-  { label: "HEMP", desc: "Employment Pillar",       href: "/hemp",          color: "#0D9488", bg: "#F0FDFA" },
-  { label: "HENT", desc: "Entrepreneurship Pillar", href: "/hent/at-a-glance", color: "#7C3AED", bg: "#F5F3FF" },
-  { label: "HECO", desc: "Ecosystems Pillar",       href: "/heco",          color: "#2563EB", bg: "#EFF6FF" },
-  { label: "HM", desc: "Health Missions",          href: "/hm", color: "#0E7490", bg: "#ECFEFF" },
-  { label: "ALU-CHII", desc: "Leadership Overview", href: "/alu-chii/at-a-glance", color: "#1E3A8A", bg: "#EEF2FF" },
+  { label: "Executive", desc: "Executive Dashboard",    href: "/executive",     color: "#0891B2", bg: "#ECFEFF", code: "EXEC" },
+  { label: "HEMP", desc: "Employment Pillar",       href: "/hemp",          color: "#0D9488", bg: "#F0FDFA", code: "HEMP" },
+  { label: "HENT", desc: "Entrepreneurship Pillar", href: "/hent/at-a-glance", color: "#7C3AED", bg: "#F5F3FF", code: "HENT" },
+  { label: "HECO", desc: "Ecosystems Pillar",       href: "/heco",          color: "#2563EB", bg: "#EFF6FF", code: "HECO" },
+  { label: "ALU-CHII", desc: "Leadership Overview", href: "/alu-chii/at-a-glance", color: "#1E3A8A", bg: "#EEF2FF", code: null },
 ] as const;
 
 export type ImpactTabLabel = typeof IMPACT_TABS[number]["label"];
@@ -49,18 +51,26 @@ type NavTab = { label: string; href: string };
 /** Executive navigation. Pass `tabs` and `logoHref` to use the same bar for another dashboard (ALU-CHII). `showPortals` hides the Portals switcher. */
 export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean } = {}) {
   const pathname    = usePathname();
-  // ALU-CHII is listed only for the accounts in ALU_CHII_USERS.
+  // Portals are listed only when the account may open them: by role, and ALU-CHII only for
+  // the accounts in ALU_CHII_USERS.
   const [aluChii, setAluChii] = useState(false);
+  const [allowed, setAllowed] = useState<DashboardCode[]>([]);
   useEffect(() => {
     let active = true;
-    createClient().auth.getUser().then(({ data: { user } }) => {
-      if (active) setAluChii(canOpenAluChii(user?.email));
-    });
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (!active) return;
+      setAluChii(canOpenAluChii(user.email));
+      setAllowed(dashboardsFor(isRole(data?.role) ? data.role : null));
+    })();
     return () => { active = false; };
   }, []);
   // The Portals list leaves out the portal you are already in.
   const otherPortals = PORTAL_LINKS.filter(p => !pathname.startsWith("/" + p.href.split("/")[1])
-    && (p.label !== "ALU-CHII" || aluChii));
+    && (p.code === null ? aluChii : allowed.includes(p.code)));
   const activeLabel = tabs === IMPACT_TABS
     ? getActiveTab(pathname)
     : (tabs.find(t => pathname.startsWith(t.href))?.label ?? tabs[0].label);
@@ -153,7 +163,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         </button>
 
         {/* Portals dropdown */}
-        {showPortals ? (
+        {showPortals && otherPortals.length > 0 ? (
         <div className="relative flex-shrink-0" ref={ref}>
           <button
             onClick={() => setOpen((v) => !v)}
@@ -234,7 +244,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
             );
           })}
 
-          {showPortals && (
+          {showPortals && otherPortals.length > 0 && (
           <div className="mt-2 pt-2 border-t border-gray-100">
             <p className="px-3 pb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-gray-400">Switch Portal</p>
             {otherPortals.map((p) => (
