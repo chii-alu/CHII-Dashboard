@@ -550,12 +550,12 @@ function usePhone(): boolean | null {
 type KpiSpec = React.ComponentProps<typeof KPICard>;
 
 /** Phone KPIs: one segmented switch between the two groups, tiles two across. */
-function PhoneKpis({ groups }: { groups: { title: string; blurb: string; cards: KpiSpec[] }[] }) {
+function PhoneKpis({ groups }: { groups: { title: string; cards: KpiSpec[] }[] }) {
   const [tab, setTab] = useState(0);
   return (
     <div>
-      {/* The standard section filter: pills, then the section title with its accent bar */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+      {/* The standard section filter pills; they name the group, so no section title below */}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {groups.map((g, i) => {
           const on = tab === i;
           return (
@@ -567,13 +567,6 @@ function PhoneKpis({ groups }: { groups: { title: string; blurb: string; cards: 
             </button>
           );
         })}
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 8, margin: "14px 0 12px" }}>
-        <span style={{ width: 3, height: 16, borderRadius: 999, backgroundColor: HEADER_NAVY, flexShrink: 0, alignSelf: "center" }} />
-        <div>
-          <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: HEADER_NAVY, lineHeight: 1.2 }}>{groups[tab].title}</p>
-          <p style={{ fontSize: 11, color: "#6B7280", marginTop: 2 }}>{groups[tab].blurb}</p>
-        </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {groups[tab].cards.map(c => <KPICard key={c.label} {...c} compact />)}
@@ -875,8 +868,8 @@ export default function AtAGlancePage() {
 
           <section>
             <PhoneKpis groups={[
-              { title: "Outreach & Access", blurb: "Who we reach and who completes", cards: outreachCards },
-              { title: "Program Outcomes", blurb: "Where participants go next", cards: outcomeCards },
+              { title: "Outreach & Access", cards: outreachCards },
+              { title: "Program Outcomes", cards: outcomeCards },
             ]} />
           </section>
 
