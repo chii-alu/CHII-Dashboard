@@ -587,6 +587,7 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
         style: "mapbox://styles/mapbox/dark-v11",
         center: [20, 2],
         zoom: 1.9,
+        projection: "mercator" as any,
         attributionControl: false,
         cooperativeGestures: true,
       });
@@ -605,8 +606,11 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
     const m = mapRef.current;
     if (!m || !rows.length) return;
     const b = new mapboxgl.LngLatBounds();
-    rows.forEach(r => { const [lat, lng] = COUNTRY_COORDS[r.country]; b.extend([lng, lat]); });
-    m.fitBounds(b, { padding: { top: 70, bottom: 170, left: 40, right: 40 }, maxZoom: 4, duration: animate ? 900 : 0 });
+    // Frame Africa, where nearly all participants are; countries elsewhere are a swipe away on the rail.
+    const inAfrica = (r: CountryRow) => { const [lat, lng] = COUNTRY_COORDS[r.country]; return lat > -36 && lat < 38 && lng > -20 && lng < 55; };
+    const framed = rows.some(inAfrica) ? rows.filter(inAfrica) : rows;
+    framed.forEach(r => { const [lat, lng] = COUNTRY_COORDS[r.country]; b.extend([lng, lat]); });
+    m.fitBounds(b, { padding: { top: 60, bottom: 110, left: 30, right: 30 }, maxZoom: 4, duration: animate ? 900 : 0 });
   };
 
   // Markers follow the chosen layer.
@@ -651,7 +655,7 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
     const r = rows[selected - 1];
     if (!r) return;
     const [lat, lng] = COUNTRY_COORDS[r.country];
-    m.flyTo({ center: [lng, lat], zoom: 4.2, offset: [0, -55], duration: 900 });
+    m.flyTo({ center: [lng, lat], zoom: 4.2, offset: [0, -35], duration: 900 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, ready]);
 
@@ -681,12 +685,12 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
   };
 
   const cardStyle: React.CSSProperties = {
-    width: "76%", backgroundColor: "var(--bg-surface)", borderRadius: 14, padding: "11px 13px",
-    boxShadow: "0 6px 20px rgba(0,0,0,0.28)", border: "1px solid var(--border-subtle)",
+    width: "58%", backgroundColor: "var(--bg-surface)", borderRadius: 11, padding: "7px 10px",
+    boxShadow: "0 4px 14px rgba(0,0,0,0.3)", border: "1px solid var(--border-subtle)",
   };
 
   return (
-    <div style={{ position: "relative", height: "min(62vh, 520px)", minHeight: 400, borderRadius: 16, overflow: "hidden", backgroundColor: "#1f2937", boxShadow: "var(--shadow-md)" }}>
+    <div style={{ position: "relative", height: "min(56vh, 480px)", minHeight: 380, borderRadius: 16, overflow: "hidden", backgroundColor: "#1f2937", boxShadow: "var(--shadow-md)" }}>
       <div ref={box} style={{ position: "absolute", inset: 0 }} />
 
       {/* Layer chips */}
@@ -706,14 +710,14 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
 
       {/* Country rail */}
       <div ref={rail} onScroll={onRailScroll} className="chii-rail"
-        style={{ position: "absolute", left: 0, right: 0, bottom: 12, gap: 10, padding: "0 12%", zIndex: 3 }}>
+        style={{ position: "absolute", left: 0, right: 0, bottom: 10, gap: 8, padding: "0 21%", zIndex: 3 }}>
         <div style={cardStyle} onClick={() => scrollToCard(0)}>
-          <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>{layer?.label ?? "Reach"} · all countries</p>
-          <p style={{ fontSize: 26, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1, marginTop: 4 }}>
+          <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{layer?.label ?? "Reach"} · all countries</p>
+          <p style={{ fontSize: 17, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.15, marginTop: 1 }}>
             {layer ? total.toLocaleString() : "In coming data"}
           </p>
-          <p style={{ fontSize: 11.5, color: "var(--text-secondary)", marginTop: 4 }}>
-            {rows.length ? `${rows.length} ${rows.length === 1 ? "country" : "countries"} · swipe to explore →` : "No country data yet"}
+          <p style={{ fontSize: 10, color: "var(--text-secondary)", marginTop: 1, whiteSpace: "nowrap" }}>
+            {rows.length ? `${rows.length} ${rows.length === 1 ? "country" : "countries"} · swipe →` : "No country data yet"}
           </p>
         </div>
         {rows.map((r, i) => {
@@ -724,15 +728,15 @@ function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
           return (
             <div key={r.country} style={cardStyle} onClick={() => scrollToCard(i + 1)}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <p style={{ fontSize: 14, fontWeight: 800, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.country}</p>
-                <span style={{ fontSize: 10, fontWeight: 800, color: "var(--text-muted)" }}>#{i + 1} of {rows.length}</span>
+                <p style={{ fontSize: 12, fontWeight: 800, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.country}</p>
+                <span style={{ fontSize: 9, fontWeight: 800, color: "var(--text-muted)" }}>#{i + 1}</span>
               </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 2 }}>
-                <span style={{ fontSize: 24, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1 }}>{r.value.toLocaleString()}</span>
-                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-secondary)" }}>{layer?.label}</span>
-                {pct !== null && <span style={{ fontSize: 11, fontWeight: 700, color: RED_FEMALE, marginLeft: "auto" }}>{pct}% female</span>}
+              <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 1 }}>
+                <span style={{ fontSize: 17, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.15 }}>{r.value.toLocaleString()}</span>
+                <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text-secondary)" }}>{layer?.label}</span>
               </div>
-              <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <p style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {pct !== null && <span style={{ color: RED_FEMALE, fontWeight: 700 }}>{pct}% female · </span>}
                 {more.length ? more.map(o => `${o.label} ${o.v!.toLocaleString()}`).join(" · ") : `${Math.round((r.value / Math.max(total, 1)) * 100)}% of all ${layer?.label.toLowerCase()}`}
               </p>
             </div>
