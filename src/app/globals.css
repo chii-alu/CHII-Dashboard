@@ -231,3 +231,21 @@ html {
     height: calc(100dvh - 56px - 56px - env(safe-area-inset-bottom));
   }
 }
+
+/* ── Chart Save button (phones) and short labels ─────────────────────────
+   Desktop downloads a chart by clicking it; phones get a Save button instead,
+   because a tap on a chart is for its tooltip. */
+.chii-chart-save { display: none; }
+.chii-short { display: none; }
+@media (max-width: 640px) {
+  .chii-chart-save { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+  .chii-chart-save button {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+    font-size: 10.5px; font-weight: 700; border-radius: 999px; cursor: pointer;
+    color: var(--brand-secondary, #002147); background: var(--bg-surface, #fff);
+    border: 1px solid rgba(0, 33, 71, 0.15);
+  }
+  .chii-chart-save button:disabled { opacity: 0.6; }
+  .chii-long { display: none; }
+  .chii-short { display: inline; }
+}

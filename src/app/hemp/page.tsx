@@ -662,7 +662,7 @@ export default function HEMPPage() {
           <HeaderDesign />
           <div className="chii-header-text px-5 sm:px-6 py-3.5 sm:py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
             <div style={{ textAlign: "center" }}>
-              <h1 className="text-lg font-black leading-tight" style={{ color: "white", letterSpacing: "0.01em" }}>CHII Health Missions and HEMP Programme Dashboard</h1>
+              <h1 className="text-lg font-black leading-tight" style={{ color: "white", letterSpacing: "0.01em" }}><span className="chii-long">CHII Health Missions and HEMP Programme Dashboard</span><span className="chii-short">HEMP At a Glance</span></h1>
               <p className="chii-header-sub text-[12px] sm:text-[13px] mt-1 sm:mt-2 font-medium" style={{ color: "rgba(215,225,245,0.8)" }}>
                 Programme reach across Africa
               </p>

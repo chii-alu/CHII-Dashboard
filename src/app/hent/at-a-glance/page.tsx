@@ -14,6 +14,14 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { getPortalTheme } from "@/theme/portals";
 import { COUNTRY_COORDS } from "@/lib/country-coords";
 
+
+/** Shorter section names on phones (the full name stays on desktop). */
+const SHORT_SECTION: Record<string, string> = {
+  "HENT Engagement": "Engagement"
+};
+const sectionLabel = (name: string) =>
+  SHORT_SECTION[name] ? <><span className="chii-long">{name}</span><span className="chii-short">{SHORT_SECTION[name]}</span></> : name;
+
 const theme = getPortalTheme("hent");
 const HERO = "#2D6A4F";
 const HEADER_NAVY = theme.deep;
@@ -338,7 +346,7 @@ export default function HENTAtAGlance() {
                 return (
                   <button key={g} onClick={() => setGlanceTab(i)} aria-pressed={on}
                     style={{ border: `1px solid ${on ? HERO : "rgba(45,106,79,0.25)"}`, backgroundColor: on ? HERO : "white", color: on ? "white" : HERO, cursor: "pointer" }}>
-                    {g}
+                    {sectionLabel(g)}
                   </button>
                 );
               })}

@@ -54,7 +54,8 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import RankedBars from "@/components/charts/ranked-bars";
-import { downloadChart } from "@/lib/download-chart";
+import { chartClick } from "@/lib/download-chart";
+import ChartSaveButton from "@/components/charts/chart-save-button";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -130,8 +131,8 @@ function Panel({ id, title, subtitle, info, children }: {
         </div>
       </div>
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }}
-        onClick={(e) => downloadChart(e.currentTarget, title)}
-        title="Click to download as PNG">
+        data-chart-body onClick={chartClick(title)}
+        title="Click to download as PNG"><ChartSaveButton title={title} />
         {children}
       </div>
     </div>

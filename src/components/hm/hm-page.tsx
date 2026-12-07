@@ -12,7 +12,8 @@ import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartTip, HeaderStatsPanel, FilterButton, FilterDropdown, type HeaderStatCard } from "@/components/ui/hemp";
 import { DATA_SOURCE } from "@/config/data-sources";
 import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
-import { downloadChart } from "@/lib/download-chart";
+import { chartClick } from "@/lib/download-chart";
+import ChartSaveButton from "@/components/charts/chart-save-button";
 import { progressInsight, NO_TARGET_ROW } from "@/lib/progressInsight";
 import { periodHasTargets } from "@/lib/filter-years";
 import { HM_PAGES, sampleTarget, sampleValue, type HMChart, type HMUnit } from "@/config/hm";
@@ -53,7 +54,7 @@ function Panel({ title, subtitle, info, children }: { title: string; subtitle: s
           <p style={{ fontSize: 10, color: "rgba(255,255,255,0.75)", marginTop: 1 }}>{subtitle}</p>
         </div>
       </div>
-      <div style={{ padding: "16px 18px 18px", cursor: "pointer" }} onClick={e => downloadChart(e.currentTarget, title)} title="Click to download as PNG">
+      <div style={{ padding: "16px 18px 18px", cursor: "pointer" }} data-chart-body onClick={chartClick(title)} title="Click to download as PNG"><ChartSaveButton title={title} />
         {children}
       </div>
     </div>

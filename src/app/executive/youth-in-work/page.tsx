@@ -1,5 +1,6 @@
 "use client";
-import { downloadChart } from "@/lib/download-chart";
+import { chartClick } from "@/lib/download-chart";
+import ChartSaveButton from "@/components/charts/chart-save-button";
 import { useProgress } from "@/hooks/useProgress";
 import { progressInsight } from "@/lib/progressInsight";
 import { progressFor } from "@/lib/progressLabels";
@@ -187,7 +188,7 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
-      <div onClick={(e) => downloadChart(e.currentTarget, title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>{children}</div>
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{children}</div>
     </div>
   );
 }

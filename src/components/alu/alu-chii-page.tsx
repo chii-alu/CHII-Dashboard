@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AluChartView, BacklogChart, PaceChart, PriorityDumbbell, PriorityPace, RateChart, monthsDone, rateTarget } from "@/components/alu/alu-charts";
-import { downloadChart } from "@/lib/download-chart";
+import { chartClick } from "@/lib/download-chart";
+import ChartSaveButton from "@/components/charts/chart-save-button";
 import { statusForPct, MET_MARK, type ProgressInsight } from "@/lib/progressInsight";
 import { FILTER_YEARS, PERIOD_SELECT_OPTIONS, inPeriod, periodText } from "@/lib/filter-years";
 import { FilterSelect } from "@/components/ui/executive";
@@ -84,8 +85,8 @@ function Panel({ title, subtitle, info, children }: { title: string; subtitle: s
         </div>
       </div>
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }}
-        onClick={(e) => downloadChart(e.currentTarget, title)}
-        title="Click to download as PNG">
+        data-chart-body onClick={chartClick(title)}
+        title="Click to download as PNG"><ChartSaveButton title={title} />
         {children}
       </div>
     </div>

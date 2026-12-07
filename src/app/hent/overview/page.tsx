@@ -1,5 +1,6 @@
 "use client";
-import { downloadChart } from "@/lib/download-chart";
+import { chartClick } from "@/lib/download-chart";
+import ChartSaveButton from "@/components/charts/chart-save-button";
 import { useProgress } from "@/hooks/useProgress";
 import { ChartTip, HeaderStatsPanel, FilterButton, FilterDropdown } from "@/components/ui/hent";
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
@@ -27,6 +28,19 @@ import {
 } from "recharts";
 import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
+
+
+/** Shorter section names on phones (the full name stays on desktop). */
+const SHORT_SECTION: Record<string, string> = {
+  "Reach & Enterprise": "Reach & Ventures",
+  "Funding & Outcomes": "Funding & Impact",
+  "Reach & Participation": "Reach",
+  "Innovation & Enterprise": "Innovation",
+  "Employment Outcomes": "Employment",
+  "Quality & Satisfaction": "Quality"
+};
+const sectionLabel = (name: string) =>
+  SHORT_SECTION[name] ? <><span className="chii-long">{name}</span><span className="chii-short">{SHORT_SECTION[name]}</span></> : name;
 
 // Female icon - matches Executive dashboard
 function WomanIcon({ size = 20, color, style }: { size?: number; color?: string; style?: React.CSSProperties }) {
@@ -172,7 +186,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       )}
-      <div onClick={(e) => downloadChart(e.currentTarget, title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px", backgroundColor: "white" }}>
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px", backgroundColor: "white" }}><ChartSaveButton title={title} />
         {children}
       </div>
     </div>
@@ -193,18 +207,15 @@ export default function HENTOverview() {
     overviewHeadlines?.find((h: any) => h.metric === metric)?.value ?? null;
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
-  const categories = [
-    "Reach & Participation",
-    "Innovation & Enterprise",
-    "Funding",
-    "Employment Outcomes",
-    "Quality & Satisfaction"
-  ];
-
-  // Section filter state (local state instead of URL params for immediate reactivity)
+  // Two section pills (like HEMP); each holds the sub-sections listed under it.
+  const SECTION_GROUPS: Record<string, string[]> = {
+    "Reach & Enterprise": ["Reach & Participation", "Innovation & Enterprise"],
+    "Funding & Outcomes": ["Funding", "Employment Outcomes", "Quality & Satisfaction"],
+  };
+  const categories = Object.keys(SECTION_GROUPS);
   const [activeCategory, setActiveCategory] = useState(categories[0]);
 
-  const show = (category: string) => activeCategory === category;
+  const show = (section: string) => SECTION_GROUPS[activeCategory]?.includes(section) ?? false;
 
   // Filter panel state
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -318,23 +329,23 @@ export default function HENTOverview() {
       {/* HEADER */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2">
         <header style={{ position: "relative", overflow: "hidden", backgroundColor: HERO, borderRadius: 12, minHeight: 120, display: "flex", alignItems: "center" }}>
-          <div style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", backgroundImage: "url('/images/Pat.png')", backgroundSize: "auto 100%", backgroundRepeat: "repeat", backgroundPosition: "center", opacity: 0.05 }} />
-          <img src="/images/design1.png" alt="" aria-hidden="true"
+          <div className="chii-header-pattern" style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", backgroundImage: "url('/images/Pat.png')", backgroundSize: "auto 100%", backgroundRepeat: "repeat", backgroundPosition: "center", opacity: 0.05 }} />
+          <img className="chii-header-art chii-header-art-left" src="/images/design1.png" alt="" aria-hidden="true"
             style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", height: "100%", width: "auto", zIndex: 1, pointerEvents: "none", userSelect: "none" }} />
-          <img src="/images/design1.png" alt="" aria-hidden="true"
+          <img className="chii-header-art chii-header-art-right" src="/images/design1.png" alt="" aria-hidden="true"
             style={{ position: "absolute", right: 0, top: "50%", transform: "translateY(-50%) scaleX(-1)", height: "100%", width: "auto", zIndex: 1, pointerEvents: "none", userSelect: "none" }} />
-          <div style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none", background: "linear-gradient(90deg, rgba(45,106,79,0) 0%, #2D6A4F 34%, #2D6A4F 66%, rgba(45,106,79,0) 100%)" }} />
-          <div className="px-4 sm:px-6 py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
+          <div className="chii-header-fade" style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none", background: "linear-gradient(90deg, rgba(45,106,79,0) 0%, #2D6A4F 34%, #2D6A4F 66%, rgba(45,106,79,0) 100%)" }} />
+          <div className="chii-header-text px-4 sm:px-6 py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
             <div style={{ textAlign: "center" }}>
               <h1 className="text-lg font-black leading-tight" style={{ color: "white", letterSpacing: "0.01em" }}>HENT Overview</h1>
-              <p className="text-[13px] mt-2 font-medium" style={{ color: "rgba(190,228,214,0.78)" }}>
+              <p className="chii-header-sub text-[13px] mt-2 font-medium" style={{ color: "rgba(190,228,214,0.78)" }}>
                 Health Entrepreneurship Programme Dashboard
               </p>
-              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(190,228,214,0.5)" }}>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
-                <span aria-hidden="true">·</span>
+              <div className="chii-meta-row" className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(190,228,214,0.5)" }}>
+                <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
+                <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
             </div>
@@ -425,7 +436,7 @@ export default function HENTOverview() {
                   transition: "all 0.2s ease",
                 }}
               >
-                {cat}
+                {sectionLabel(cat)}
               </button>
             ))}
           </div>
