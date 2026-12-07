@@ -131,7 +131,7 @@ export default function PsfPage() {
         )}
 
         {activeCategory === "Reach & Engagement" && (
-          <>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16 }}>
         <section className="space-y-4">
           <Panel title="Applicant funnel by cohort" subtitle="Applied, accepted and graduated, by cohort" legend={[{ label: "Cohort 1", color: "#479BD6" }, { label: "Cohort 2", color: "#14306B" }]}>
             <ChartWithPlaceholder data={null} height={300}>
@@ -161,7 +161,7 @@ export default function PsfPage() {
             </Panel>
           </div>
         </section>
-          </>
+          </div>
         )}
 
         {activeCategory === HACKATHON && <HackathonSection />}

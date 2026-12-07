@@ -1,10 +1,9 @@
 "use client";
 // HECO reach map on its own page, made for phones (HECO At a Glance links here from its map preview).
-import PortalNav from "@/components/layout/portal-nav";
 import { PhoneMap } from "@/components/maps/phone-map";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useHecoHeadlines } from "@/components/heco/heco-shared";
-import { hecoMapRows } from "@/app/heco/page";
+import { hecoMapRows } from "@/components/heco/heco-map-rows";
 
 export default function HecoMapPage() {
   const { data } = useDashboardData<{ countries: any[] }>(
@@ -14,7 +13,6 @@ export default function HecoMapPage() {
   const headline = useHecoHeadlines();
   return (
     <>
-      <PortalNav portal="heco" />
       <div className="chii-map-page">
         {data
           ? <PhoneMap layers={[{ key: "reach", label: "Beneficiaries", rows: hecoMapRows(data.countries) }]} backHref="/heco"

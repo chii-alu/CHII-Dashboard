@@ -1,7 +1,6 @@
 "use client";
 // Shared HECO pieces: the same header, footer, data hooks and card design as the HEMP dashboard.
 import { chartClick } from "@/lib/download-chart";
-import ChartSaveButton from "@/components/charts/chart-save-button";
 import { useState } from "react";
 import { Info, ChevronDown } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
@@ -117,7 +116,7 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
         </div>
       </div>
 
-      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "0 18px 18px" }}><ChartSaveButton title={title} />
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "0 18px 18px" }}>
         {children}
         {legend && legend.length > 0 && (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>

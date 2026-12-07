@@ -11,6 +11,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import { HECO_NAVY, formatPercent, useHecoHeadlines, useHecoInsights } from "@/components/heco/heco-shared";
 import HecoMap from "@/components/heco/heco-map";
 import { PhoneMap } from "@/components/maps/phone-map";
+import { hecoMapRows, type MapCountry } from "@/components/heco/heco-map-rows";
 import { useDashboardData } from "@/hooks/useDashboardData";
 
 // Shared progress colours (same on every dashboard).
@@ -65,11 +66,6 @@ function usePhone(): boolean {
   }, []);
   return phone;
 }
-
-type MapCountry = { country: string; missionStudents: number | null; interventions: Record<string, number> };
-export const hecoMapRows = (countries: MapCountry[] | undefined) =>
-  (countries ?? []).map(c => ({ country: c.country, value: c.missionStudents ?? Object.values(c.interventions).reduce((a, b) => a + b, 0) }))
-    .filter(r => r.value > 0);
 
 export default function HecoAtAGlance() {
   const phone = usePhone();
@@ -160,9 +156,9 @@ export default function HecoAtAGlance() {
       </div>
 
       <div className="max-w-[1600px] mx-auto px-10" style={{ marginTop: 8 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", backgroundColor: "#fff", borderRadius: 10, border: "1px solid #E5E7EB", padding: "20px 0", overflow: "hidden" }}>
-          {(insights.length > 0 ? insights : [null, null, null, null]).map((row: any, i: number) => (
-            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "0 16px", textAlign: "center", borderRight: i < 3 ? "1px solid #E5E7EB" : "none" }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(insights.length, 1)}, minmax(0, 1fr))`, backgroundColor: "#fff", borderRadius: 10, border: "1px solid #E5E7EB", padding: "20px 0", overflow: "hidden" }}>
+          {(insights.length > 0 ? insights : [null]).map((row: any, i: number) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "0 16px", textAlign: "center", borderRight: i < insights.length - 1 ? "1px solid #E5E7EB" : "none" }}>
               <div style={{ width: 60, height: 4, backgroundColor: INSIGHT_ACCENTS[i % INSIGHT_ACCENTS.length], borderRadius: 2 }} />
               <p style={{ fontSize: row?.value_display ? 28 : 14, fontWeight: 800, color: HECO_NAVY, margin: 0 }}>{row?.value_display ?? "In coming data"}</p>
               <p style={{ fontSize: 13, fontWeight: 700, color: HECO_NAVY, margin: 0 }}>{row?.title ?? "In coming data"}</p>

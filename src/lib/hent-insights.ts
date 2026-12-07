@@ -132,7 +132,6 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
   const reached = get("Total Beneficiaries Reached");
   const female = get("Total Beneficiaries Reached", "female");
   const graduated = get("PSF Fellows Graduated");
-  const employed = get("Fellows Employed");
   return [
     {
       key: "reach",
@@ -154,13 +153,6 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
       figure: graduated === null ? null : fmtNum(graduated),
       detail: "Fellows who completed the PSF programme",
       copy: reached && graduated !== null ? `${fmtPct(pct(graduated, reached))} of beneficiaries reached` : "",
-    },
-    {
-      key: "employment",
-      title: "Employment Success",
-      figure: graduated && employed !== null ? fmtPct(pct(employed, graduated)) : null,
-      detail: "PSF graduates in work",
-      copy: "",
     },
   ];
 }

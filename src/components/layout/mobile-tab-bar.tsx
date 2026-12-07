@@ -10,7 +10,7 @@ import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
   MoreHorizontal, ChevronRight, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
   Presentation, CalendarDays, Lightbulb, Image as ImageIcon, Map as MapIcon, Building2,
-  Zap, Handshake,
+  Zap, Handshake, Landmark, Stethoscope, FlaskConical,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
@@ -24,6 +24,9 @@ type Portal = { label: string; desc: string; href: string; color?: string };
 function iconFor(label: string): LucideIcon {
   const l = label.toLowerCase();
   if (l.includes("glance")) return LayoutDashboard;
+  if (l.includes("fellowship")) return Landmark;
+  if (l.includes("expert") || l.includes("residence")) return Stethoscope;
+  if (l.includes("research")) return FlaskConical;
   if (l.includes("overview")) return BarChart3;
   if (l.includes("funding") || l.includes("capital")) return Wallet;
   if (l.includes("incubator")) return Lightbulb;
@@ -57,6 +60,10 @@ function shortLabel(label: string) {
   if (label === "Further Education") return "Education";
   if (label === "Youth in Work") return "Youth";
   if (label === "Venture Funding") return "Funding";
+  if (label === "Public Sector Fellowship") return "Fellowship";
+  if (label === "Health Expert in Residence Programme") return "Experts";
+  if (label === "Research Activities") return "Research";
+  if (label === "Executive Courses") return "Courses";
   return label.length > 13 ? label.split(" ")[0] : label;
 }
 
