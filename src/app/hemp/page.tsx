@@ -505,7 +505,24 @@ function MapContainer({
   );
 }
 
+/** Phones (≤640px) get the same At a Glance layout as the Executive dashboard. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
+const GLANCE_GROUPS = ["Mission Students", "HEMP Engagement"] as const;
+
 export default function HEMPPage() {
+  const phone = usePhone();
+  const [glanceTab, setGlanceTab] = useState(0);
   const dataSource = useDataSource("HEMP");
   const syncedAt = useSyncedAt("HEMP");
   // Period filter: Cumulative Total shows the cumulative figures against the overall targets;
@@ -624,6 +641,17 @@ export default function HEMPPage() {
     );
   }
 
+  const filterControl = (
+    <div style={{ position: "relative" }}>
+      <FilterButton activeFilterCount={period === ALL_PERIODS ? 0 : 1} isOpen={filtersOpen} onClick={() => setFiltersOpen(o => !o)} />
+      <FilterDropdown isOpen={filtersOpen} onResetFilters={() => setPeriod(ALL_PERIODS)}>
+        <PeriodPicker value={period} onChange={setPeriod} accent="#14306B" dark="#0E2A5C" border="rgba(20,48,107,0.12)" />
+      </FilterDropdown>
+    </div>
+  );
+  // Phones show one card group at a time, picked with the section pills.
+  const groupStyle = (i: number): React.CSSProperties => (phone && glanceTab !== i ? { display: "none" } : {});
+
   return (
     <div style={{ backgroundColor: "#f8fafc", minHeight: "100vh" }}>
       <PortalNav portal="hemp" />
@@ -632,18 +660,18 @@ export default function HEMPPage() {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2">
         <header style={{ position: "relative", overflow: "hidden", backgroundColor: HEADER_NAVY, borderRadius: 12, minHeight: 120, display: "flex", alignItems: "center" }}>
           <HeaderDesign />
-          <div className="px-5 sm:px-6 py-3.5 sm:py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
+          <div className="chii-header-text px-5 sm:px-6 py-3.5 sm:py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
             <div style={{ textAlign: "center" }}>
               <h1 className="text-lg font-black leading-tight" style={{ color: "white", letterSpacing: "0.01em" }}>CHII Health Missions and HEMP Programme Dashboard</h1>
-              <p className="text-[12px] sm:text-[13px] mt-1 sm:mt-2 font-medium" style={{ color: "rgba(215,225,245,0.8)" }}>
+              <p className="chii-header-sub text-[12px] sm:text-[13px] mt-1 sm:mt-2 font-medium" style={{ color: "rgba(215,225,245,0.8)" }}>
                 Programme reach across Africa
               </p>
               <div className="chii-meta-row mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(215,225,245,0.5)" }}>
-                <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
+                <span className="chii-meta-optional"><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {periodText(period)}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
-                <span>{countries === null ? "In coming data" : `${countries} countries active`}</span>
+                <span className="chii-meta-optional">{countries === null ? "In coming data" : `${countries} countries active`}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
@@ -654,26 +682,40 @@ export default function HEMPPage() {
 
       {/* Stats Cards Section */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-10 py-5 sm:py-7">
-        {/* Period filter, same two-step picker as the other HEMP pages */}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
-          <div style={{ position: "relative" }}>
-            <FilterButton activeFilterCount={period === ALL_PERIODS ? 0 : 1} isOpen={filtersOpen} onClick={() => setFiltersOpen(o => !o)} />
-            <FilterDropdown isOpen={filtersOpen} onResetFilters={() => setPeriod(ALL_PERIODS)}>
-              <PeriodPicker value={period} onChange={setPeriod} accent="#14306B" dark="#0E2A5C" border="rgba(20,48,107,0.12)" />
-            </FilterDropdown>
-          </div>
-        </div>
+        {/* Period filter, same two-step picker as the other HEMP pages (on phones it sits beside "Where we reach") */}
+        {!phone && <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>{filterControl}</div>}
         {/* Phones: a map preview that opens the full map page */}
-        <div className="sm:hidden" style={{ marginBottom: 18 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 800, color: HEADER_NAVY, marginBottom: 8 }}>Where we reach</h2>
-          <PhoneMap variant="preview" layers={hempMapLayers(mapData)} href="/hemp/map" unit="students"
-            headlines={{ students: { total: totalStudents, countries } }} />
-        </div>
+        {phone && (
+          <div style={{ marginBottom: 18 }}>
+            <div className="chii-glance-mapbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <div>
+                <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)" }}>Where we reach</h2>
+                <p style={{ fontSize: 11.5, color: "#6B7280" }}>Tap the map to explore by country</p>
+              </div>
+              {filterControl}
+            </div>
+            <PhoneMap variant="preview" layers={hempMapLayers(mapData)} href="/hemp/map" unit="students"
+              headlines={{ students: { total: totalStudents, countries } }} />
+
+            {/* The standard section filter pills; they name the group, so no section title below */}
+            <div className="chii-section-pills" style={{ display: "flex", gap: 8, marginTop: 18 }}>
+              {GLANCE_GROUPS.map((g, i) => {
+                const on = glanceTab === i;
+                return (
+                  <button key={g} onClick={() => setGlanceTab(i)} aria-pressed={on}
+                    style={{ border: `1px solid ${on ? HEADER_NAVY : "rgba(16,44,94,0.18)"}`, backgroundColor: on ? HEADER_NAVY : "white", color: on ? "white" : HEADER_NAVY, cursor: "pointer" }}>
+                    {g}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="chii-glance-grid" style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr) 220px", gap: 24, alignItems: "end", overflowX: "hidden" }}>
 
           {/* Left Column: Mission Students */}
-          <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-            <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "left" }}>Mission Students</h2>
+          <div style={{ display: "flex", flexDirection: "column", height: "100%", ...groupStyle(0) }}>
+            <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "left" }}>Mission Students</h2>
             <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, justifyContent: "space-between" }}>
               <KPICard
                 label="Total Students Reached"
@@ -726,8 +768,8 @@ export default function HEMPPage() {
           </div>
 
           {/* Right Column: HEMP Engagement */}
-          <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-            <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "left" }}>HEMP Engagement</h2>
+          <div style={{ display: "flex", flexDirection: "column", height: "100%", ...groupStyle(1) }}>
+            <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "left" }}>HEMP Engagement</h2>
             <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, justifyContent: "space-between" }}>
               <KPICard
                 label="HEMP Engagement Rate"
@@ -780,7 +822,24 @@ export default function HEMPPage() {
         </div>
       </div>
 
-      {/* Insights Section */}
+      {/* Insights Section (phones: a stacked list, as on the Executive dashboard) */}
+      {phone && (
+        <div className="px-4" style={{ marginTop: 6 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)", marginBottom: 8 }}>Key insights</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {insights.map((insight, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", borderLeft: `4px solid ${["#042C53", "#16A34A", "#3B82F6", "#9333EA"][i % 4]}`, padding: "10px 12px" }}>
+                <p style={{ fontSize: insight.figure === null ? 11 : 19, fontWeight: 800, color: "#042C53", lineHeight: 1.1, minWidth: 58, flexShrink: 0 }}>{insight.figure ?? "In coming data"}</p>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 12, fontWeight: 700, color: "#042C53", lineHeight: 1.25 }}>{insight.title}</p>
+                  {insight.detail && <p style={{ fontSize: 10.5, fontWeight: 500, color: "#6B7280", marginTop: 2, lineHeight: 1.35 }}>{insight.detail}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!phone && (
       <div className="max-w-[1600px] mx-auto px-10" style={{ marginTop: 24, marginBottom: 0 }}>
         <div style={{
           display: "grid",
@@ -828,6 +887,8 @@ export default function HEMPPage() {
           ))}
         </div>
       </div>
+
+      )}
 
       <div className="max-w-[1600px] mx-auto px-10" style={{ paddingTop: 16, paddingBottom: 16 }}>
         {/* Footer placeholder */}

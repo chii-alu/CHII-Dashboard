@@ -555,7 +555,7 @@ function PhoneKpis({ groups }: { groups: { title: string; cards: KpiSpec[] }[] }
   return (
     <div>
       {/* The standard section filter pills; they name the group, so no section title below */}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+      <div className="chii-section-pills" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         {groups.map((g, i) => {
           const on = tab === i;
           return (
@@ -853,7 +853,7 @@ export default function AtAGlancePage() {
       {phone && (
         <div className="px-4 pt-4 pb-2" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <section>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+            <div className="chii-glance-mapbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
               <div>
                 <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)" }}>Where we reach</h2>
                 <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>Tap the map to explore by country</p>

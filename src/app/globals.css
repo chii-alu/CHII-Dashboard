@@ -113,7 +113,13 @@ html {
   }
 
   /* Phone headers: tighter hero, metadata as a short stacked list */
-  .chii-meta-row { font-size: 10.5px !important; column-gap: 6px !important; row-gap: 0 !important; margin-top: 5px !important; line-height: 1.5; }
+  /* Phone header text, less crowded: clear of the edge artwork, and only Period and Last updated
+     (data source and counts are in the footer and the cards), one per line */
+  .chii-header-text { padding: 18px 40px !important; }
+  .chii-header-text h1 { font-size: 17px !important; line-height: 1.25 !important; }
+  .chii-header-sub { font-size: 12px !important; line-height: 1.4 !important; margin-top: 6px !important; }
+  .chii-meta-optional, .chii-meta-sep { display: none !important; }
+  .chii-meta-row { flex-direction: column; font-size: 11px !important; gap: 2px !important; margin-top: 10px !important; line-height: 1.4; }
   /* Phone headers: the desktop design, scaled down. Each side artwork keeps its shape (no squashing)
      and only peeks in from its edge, as it bleeds off the edges on desktop; the navy middle is wider
      so the text sits on plain navy. */
@@ -125,7 +131,13 @@ html {
   }
 
   /* HEMP At a Glance: map moves to its own page; cards two across, at phone size */
-  .chii-glance-map { display: none !important; }
+  .chii-glance-map, .chii-glance-heading { display: none !important; }
+  /* Filters beside "Where we reach": the same compact pill as in the section bars */
+  .chii-glance-mapbar > div > button {
+    font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+    padding: 7px 11px !important; border-radius: 999px !important; text-transform: none !important;
+    border-width: 1px !important; border-color: rgba(0,33,71,0.15) !important; gap: 5px !important;
+  }
   .chii-glance-grid { gap: 18px !important; }
   .chii-glance-cards { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
   .chii-kpi { min-height: 104px !important; padding: 9px 9px 8px 10px !important; border-left-width: 4px !important; }
