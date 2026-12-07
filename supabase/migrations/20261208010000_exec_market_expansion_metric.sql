@@ -1,0 +1,3 @@
+-- EXEC · Entrepreneurship · Venture Growth & Funding gained a row: '% growing through market expansion'
+-- (the HENT workbook already had it). Without the metric every EXEC sync was rejected. Safe to run again.
+insert into metrics (dashboard_id, section, metric_group, name, unit, is_headline) select d.id, 'Entrepreneurship', 'Venture Growth & Funding', '% growing through market expansion', 'percent', true from dashboards d where d.code = 'EXEC' and not exists (select 1 from metrics m where m.dashboard_id = d.id and m.section = 'Entrepreneurship' and m.metric_group = 'Venture Growth & Funding' and m.name = '% growing through market expansion');
