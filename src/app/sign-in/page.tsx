@@ -99,6 +99,25 @@ export default function LoginPage() {
     if (code && messages[code]) setError(messages[code]);
   }, []);
 
+  // Once a complete ALU email is typed, ask whether it needs a password. Executive accounts and
+  // new ALU emails don't, so the password box disappears for them.
+  const [emailOnly, setEmailOnly] = useState(false);
+  useEffect(() => {
+    const em = email.trim();
+    if (validateEmail(em)) { setEmailOnly(false); return; }
+    let active = true;
+    const timer = setTimeout(async () => {
+      const res = await fetch("/api/sign-in-method", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em }),
+      }).catch(() => null);
+      const body = await res?.json().catch(() => null);
+      if (active) setEmailOnly(body?.password === false);
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [email]);
+
   // Field checks. A field's error shows once it has been left (blurred) or Sign in was pressed.
   const emailProblem    = validateEmail(email);
   // The password may be left blank: Executive accounts sign in with their email alone.
@@ -136,6 +155,10 @@ export default function LoginPage() {
     setNotice(null);
     if (validateEmail(em)) {
       emailRef.current?.focus();
+      return;
+    }
+    if (emailOnly) {
+      void signInWithEmailOnly(em);
       return;
     }
     if (pw && validatePassword(pw)) {
@@ -387,10 +410,13 @@ export default function LoginPage() {
               <FieldError id="email-error" message={emailMessage} />
             </div>
 
+            {emailOnly ? (
+              <p className="chii-gap" style={{ fontSize: 13, color: SECONDARY, marginTop: -4, marginBottom: 16, lineHeight: 1.45 }}>
+                No password needed for this email. Sign in to open the Executive dashboard.
+              </p>
+            ) : (
             <div style={{ marginBottom: 16 }} className="chii-gap">
-              <label htmlFor="password" style={{ ...LABEL, marginBottom: 6 }}>
-                Password <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(not needed for Executive)</span>
-              </label>
+              <label htmlFor="password" style={{ ...LABEL, marginBottom: 6 }}>Password</label>
               <div style={{ position: "relative" }}>
                 <input
                   ref={passwordRef}
@@ -420,20 +446,23 @@ export default function LoginPage() {
               </div>
               <FieldError id="password-error" message={passwordMessage} />
             </div>
+            )}
 
             <div className="flex items-center justify-between chii-gap" style={{ marginBottom: 18 }}>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" defaultChecked style={{ accentColor: PRIMARY, width: 16, height: 16 }} />
                 <span style={{ fontSize: 13, color: SECONDARY }}>Remember me</span>
               </label>
-              <button
-                type="button"
-                onClick={sendResetLink}
-                className="hover:underline"
-                style={{ fontSize: 13, fontWeight: 500, color: PRIMARY, background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                Forgot password?
-              </button>
+              {!emailOnly && (
+                <button
+                  type="button"
+                  onClick={sendResetLink}
+                  className="hover:underline"
+                  style={{ fontSize: 13, fontWeight: 500, color: PRIMARY, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                >
+                  Forgot password?
+                </button>
+              )}
             </div>
 
             {error && (

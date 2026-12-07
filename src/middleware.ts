@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
 
   // The ALU-CHII email sign-in page and its email route need no account.
   // So does the email-only sign-in route (Executive and ALU-CHII).
-  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in") return response;
+  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method") return response;
 
   const { data: { user } } = await supabase.auth.getUser();
 
