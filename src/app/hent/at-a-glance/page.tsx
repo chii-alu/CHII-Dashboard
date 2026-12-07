@@ -259,7 +259,8 @@ export default function HENTAtAGlance() {
   const phone = usePhone();
   const [glanceTab, setGlanceTab] = useState(0);
   // Phones show one card group at a time, picked with the section pills.
-  const groupStyle = (i: number): React.CSSProperties => (phone && glanceTab !== i ? { display: "none" } : {});
+  // Phones show one group at a time. A class (not inline display) so it beats the phone grid rule.
+  const groupClass = (i: number) => (phone && glanceTab !== i ? " chii-group-off" : "");
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT");
   const dataSource = useDataSource("HENT");
@@ -354,7 +355,7 @@ export default function HENTAtAGlance() {
           </div>
         )}
         <div className="chii-glance-grid" style={{ display: "grid", gridTemplateColumns: "210px minmax(0, 1fr) 210px", gap: 24, alignItems: "stretch" }}>
-          <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 12, ...groupStyle(0) }}>
+          <div className={"chii-glance-cards" + groupClass(0)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>Participation</h2>
             <KPICard label="Total Participants" insight={progressInsight(progressFor(progressRows, "Total Participants"))} value={totalParticipants} Icon={Users} info="Total participants across all HENT programmes." />
             <KPICard label="Countries Reached" insight={progressInsight(progressFor(progressRows, "Countries Reached"))} value={headline("Countries Reached")} Icon={Target} info="Countries where HENT participants are based." />
@@ -367,7 +368,7 @@ export default function HENTAtAGlance() {
 
           <div className="chii-glance-map" style={{ display: "flex", minHeight: 0 }}><HentMap countries={hentCountries || []} /></div>
 
-          <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 12, ...groupStyle(1) }}>
+          <div className={"chii-glance-cards" + groupClass(1)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>HENT ENGAGEMENT</h2>
             {PROGRAMMES.map(name => (
               <KPICard key={name} label={name} insight={progressInsight(progressFor(progressRows, name))} value={headline(name)} Icon={Users} />

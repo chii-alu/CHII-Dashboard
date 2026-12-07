@@ -259,3 +259,26 @@ html {
   .chii-footer-meta > span, .chii-footer-meta > a { font-size: 11px !important; }
   .chii-footer-meta > a { margin-top: 4px; }
 }
+
+/* A card group hidden by the phone section pills (At a Glance). */
+.chii-group-off { display: none !important; }
+
+/* ── Stat cards on phones: all white, like the HENT stats cards ──────────
+   White surface, thin border, a 5px left bar in the card's own colour
+   (--chii-tile, set by StatsKpiCard/StatCard), dark label, navy value. */
+@media (max-width: 640px) {
+  .chii-kpi-tile[style*="--chii-tile"] {
+    background-color: var(--bg-surface, #fff) !important;
+    border: 1px solid rgba(16, 44, 94, 0.12) !important;
+    border-left: 5px solid var(--chii-tile, #102C5E) !important;
+  }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-label { color: var(--text-primary, #0B1B3F) !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #102C5E !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: #102C5E !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-sub { color: var(--text-secondary, #4B5563) !important; opacity: 1 !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-track { background-color: rgba(16, 44, 94, 0.12) !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-info { color: #102C5E !important; border-color: rgba(16, 44, 94, 0.45) !important; background-color: transparent !important; }
+  .chii-kpi-tile[style*="--chii-tile"] svg:not(.chii-kpi-tile-icon) { color: #102C5E !important; stroke: #102C5E !important; opacity: 0.6; }
+}
+:root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
+:root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: var(--text-primary) !important; }

@@ -66,6 +66,7 @@ export default function StatsKpiCard({
 
   return (
     <div className="chii-kpi-tile" style={{
+      ["--chii-tile" as any]: fill,
       backgroundColor: fill,
       border,
       borderRadius: 10,
@@ -76,7 +77,7 @@ export default function StatsKpiCard({
     }}>
       {/* Label row: title + inline i tooltip */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, marginBottom: 8 }}>
-        <p style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "#FFFFFF" }}>
+        <p className="chii-kpi-tile-label" style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "#FFFFFF" }}>
           {label}
         </p>
         <div
@@ -84,7 +85,7 @@ export default function StatsKpiCard({
           onMouseEnter={() => setShowTip(true)}
           onMouseLeave={() => setShowTip(false)}
         >
-          <div style={{
+          <div className="chii-kpi-tile-info" style={{
             width: 11, height: 11, borderRadius: "50%",
             backgroundColor: `${lbl}2E`,
             border: `1px solid ${lbl}`,
@@ -140,11 +141,11 @@ export default function StatsKpiCard({
       {progress && !isHiddenProgress(progress) && (
         <div style={{ marginTop: 7 }}>
           {progress.barPct != null && (
-            <div style={{ height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
+            <div className="chii-kpi-tile-track" style={{ height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
               <div style={{ height: "100%", borderRadius: 2, width: `${progress.barPct}%`, backgroundColor: PROGRESS_COLOR[progress.status], transition: "width 300ms ease" }} />
             </div>
           )}
-          <p style={{ fontSize: 9.5, color: lbl, opacity: 0.85, letterSpacing: "0.02em", marginTop: 4 }}>{progress.caption}</p>
+          <p className="chii-kpi-tile-sub" style={{ fontSize: 9.5, color: lbl, opacity: 0.85, letterSpacing: "0.02em", marginTop: 4 }}>{progress.caption}</p>
         </div>
       )}
 
@@ -158,7 +159,7 @@ export default function StatsKpiCard({
               flexShrink: 0,
             }}
           />
-          <span style={{ fontSize: 9.5, color: lbl, opacity: 0.85, letterSpacing: "0.02em" }}>
+          <span className="chii-kpi-tile-sub" style={{ fontSize: 9.5, color: lbl, opacity: 0.85, letterSpacing: "0.02em" }}>
             Target {bench}%
             <span style={{ opacity: 0.6 }}>
               {" · "}
