@@ -115,7 +115,7 @@ html {
   /* Phone headers: tighter hero, metadata as a short stacked list */
   /* Phone header text, less crowded: clear of the edge artwork, and only Period and Last updated
      (data source and counts are in the footer and the cards), one per line */
-  .chii-header-text { padding: 18px 40px !important; }
+  .chii-header-text { padding: 18px 22px !important; }
   .chii-header-text h1 { font-size: 17px !important; line-height: 1.25 !important; }
   .chii-header-sub { font-size: 12px !important; line-height: 1.4 !important; margin-top: 6px !important; }
   .chii-meta-optional, .chii-meta-sep { display: none !important; }

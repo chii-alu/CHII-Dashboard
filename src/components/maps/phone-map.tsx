@@ -83,7 +83,11 @@ export function PhoneMap({
   const total = rows.reduce((s, r) => s + r.value, 0);
   const head = layer ? headlines?.[layer.key] : undefined;
   const shownTotal = head?.total ?? total;
-  const shownCountries = head?.countries ?? rows.length;
+  // A country count only when we know one: a headline, or the countries on the map. Never "0 countries".
+  const shownCountries = head?.countries || rows.length || null;
+  const countriesText = shownCountries ? ` · ${shownCountries} ${shownCountries === 1 ? "country" : "countries"}` : "";
+  // Nothing mapped and no headline yet (still loading, or no data): say so instead of showing 0.
+  const hasData = rows.length > 0 || head?.total != null;
   const others = layers.filter(l => l !== layer).map(l => ({ label: l.label, rows: byCountry(l.rows) }));
   const rowsKey = JSON.stringify(rows);
   const padding = full ? { top: 56, bottom: 20, left: 12, right: 12 } : { top: 8, bottom: 44, left: 8, right: 8 };
@@ -174,9 +178,12 @@ export function PhoneMap({
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "10px 12px 22px", color: "white",
           background: "linear-gradient(to bottom, rgba(10,20,40,0.9), rgba(10,20,40,0))" }}>
           <p style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1 }}>
-            {layer ? shownTotal.toLocaleString() : "In coming data"} <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}>{layer ? unit : ""}</span>
-            <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}> · {shownCountries} {shownCountries === 1 ? "country" : "countries"}</span>
+            {hasData ? shownTotal.toLocaleString() : <span style={{ fontSize: 13 }}>In coming data</span>} <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}>{hasData ? unit : ""}</span>
+            {hasData && <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}>{countriesText}</span>}
           </p>
+          {hasData && rows.length === 0 && (
+            <p style={{ fontSize: 11, fontWeight: 600, opacity: 0.75, marginTop: 3 }}>Country breakdown: In coming data</p>
+          )}
         </div>
         <span style={{ position: "absolute", right: 10, bottom: 10, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 800, color: NAVY, backgroundColor: "white", borderRadius: 999, padding: "7px 12px", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
           <Maximize2 size={13} /> Open map
@@ -233,7 +240,12 @@ export function PhoneMap({
       {/* Hint, then the tapped country's card */}
       {!pick && rows.length > 0 && (
         <div style={{ position: "absolute", left: 10, top: 52, zIndex: 3, height: 28, display: "flex", alignItems: "center", padding: "0 11px", borderRadius: 999, backgroundColor: "rgba(15,23,42,0.7)", color: "white", fontSize: 11, fontWeight: 600, backdropFilter: "blur(6px)" }}>
-          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()} · {shownCountries} countries · tap one
+          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()}{countriesText} · tap one
+        </div>
+      )}
+      {!pick && rows.length === 0 && hasData && (
+        <div style={{ position: "absolute", left: 10, top: 52, zIndex: 3, height: 28, display: "flex", alignItems: "center", padding: "0 11px", borderRadius: 999, backgroundColor: "rgba(15,23,42,0.7)", color: "white", fontSize: 11, fontWeight: 600, backdropFilter: "blur(6px)" }}>
+          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()} · country breakdown: In coming data
         </div>
       )}
       {pick && (
