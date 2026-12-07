@@ -556,7 +556,6 @@ export default function HEMPSie() {
   const msCompletionRate = null;
   const msEmployed = null;
   const msEmploymentRate = null;
-  const msAvgGPA = "3.2";
   const msVenturesCreated = null;
 
   if (error) {

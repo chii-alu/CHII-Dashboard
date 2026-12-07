@@ -232,7 +232,6 @@ export default function HEMPCourses() {
   const msCompletionRate = totalCompleted !== null && totalEnrolled > 0 ? Math.round((totalCompleted / totalEnrolled) * 100) : null;
   const msEmployed: number | null = null;
   const msEmploymentRate: number | null = msEmployed !== null && msCompleted ? Math.round((msEmployed / msCompleted) * 100) : null;
-  const msAvgGPA = "3.2";
   const msVenturesCreated = totalVentureProgression;
 
   const totalPWD: number | null = null;

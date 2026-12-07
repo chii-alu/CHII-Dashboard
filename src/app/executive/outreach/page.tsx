@@ -66,6 +66,8 @@ const C_MALE = "#479BD6";
 const C_NB = "#D45F2C";
 
 const PILLAR_COLOR: Record<Pillar, string> = { HEMP: "#102C5E", HENT: "#A81B2D", HECO: "#D45F2C" };
+// Colours for programmes beyond the three pillars (e.g. HM) when the data includes them.
+const EXTRA_PROGRAM_COLORS = ["#479BD6", "#A6C13C", "#7C3AED", "#0F766E"];
 const GENDER_COLOR: Record<Gender, string> = { Female: C_FEMALE, Male: C_MALE, "Non-binary": C_NB };
 /* Reach & Participation reports gender as Female / Male only */
 const REACH_GENDERS: Gender[] = ["Female", "Male"];
@@ -357,7 +359,7 @@ export default function OutreachPage() {
       return metrics.map(metric => {
         const rec: Record<string, number | string> = { metric };
         breakdownData.inclusionByProgram.forEach((row: any) => {
-          rec[row.program] = row[metric] || 0;
+          rec[row.program] = row[metric] ?? null;
         });
         return rec;
       });
@@ -365,6 +367,9 @@ export default function OutreachPage() {
     // No fallback - return null for ChartWithPlaceholder to show "In coming data"
     return null;
   }, [breakdownData]);
+
+  // The programmes in the inclusion rows (HEMP, HENT, HECO, HM, ...), straight from Supabase.
+  const inclusionPrograms: string[] = (breakdownData?.inclusionByProgram ?? []).map((r: any) => r.program);
 
   /* ── Section 5: engagement ─────────────────────────── */
   const byStatus = useMemo(() => {
@@ -587,8 +592,8 @@ export default function OutreachPage() {
                   <YAxis type="category" dataKey="metric" tick={{ fontSize: 10, fill: "#374151" }} width={92} axisLine={false} tickLine={false} />
                   <Tooltip content={<PctTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
                   <Legend wrapperStyle={{ fontSize: 10 }} />
-                  {PILLARS.map(p => (
-                    <Bar key={p} dataKey={p} fill={PILLAR_COLOR[p]} barSize={11} radius={[0, 3, 3, 0]} />
+                  {inclusionPrograms.map((p, i) => (
+                    <Bar key={p} dataKey={p} fill={(PILLAR_COLOR as Record<string, string>)[p] ?? EXTRA_PROGRAM_COLORS[i % EXTRA_PROGRAM_COLORS.length]} barSize={11} radius={[0, 3, 3, 0]} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>

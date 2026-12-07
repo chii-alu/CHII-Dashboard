@@ -37,23 +37,17 @@ export async function GET(request: Request) {
     // Transform data for different chart types
     const byIntervention: any = {};
     const byPillar: any = {};
-    const byPillarGender: any = {};
     const demographics: any = {};
     const byStatus: any = {};
     const inclusionByPillar: any = {};
 
     const PILLARS = ["HEMP", "HENT", "HECO"];
-    const GENDERS = ["Female", "Male"];
 
     // Initialize structures
     PILLARS.forEach(p => {
       byPillar[p] = 0;
       byStatus[p] = { Registered: 0, Completed: 0 };
       inclusionByPillar[p] = { Female: 0, Male: 0, "Refugee / IDP": 0, PwD: 0 };
-      GENDERS.forEach(g => {
-        if (!byPillarGender[p]) byPillarGender[p] = {};
-        byPillarGender[p][g] = 0;
-      });
     });
 
     data?.forEach((row: any) => {
@@ -91,30 +85,37 @@ export async function GET(request: Request) {
 
       byPillar[pillar] = interventions.reduce((sum: number, i: any) => sum + i.value, 0);
 
-      // Distribute by gender based on overall female percentage
-      // No estimate: the split is null until the female share is in Supabase.
-      const femalePct = demographics.femalePct ?? null;
-      byPillarGender[pillar]["Female"] = femalePct === null ? null : Math.round(byPillar[pillar] * femalePct / 100);
-      byPillarGender[pillar]["Male"] = femalePct === null ? null : byPillar[pillar] - byPillarGender[pillar]["Female"];
     });
 
-    // Check if actual "Participants By Program" data exists in Supabase
-    const hasProgramData = data?.some((r: any) => r.metric === "Participants By Program");
-    const programChart = hasProgramData ? PILLARS.map(p => ({
+    // Inclusion by program, from the workbook's "Inclusion By Program" rows (one row per pillar and
+    // segment: all / female / male / refugee / pwd). Each share is that segment ÷ the pillar's total.
+    // Pillars come from the rows, so a new pillar appears without a code change. A segment with no row
+    // stays null ("In coming data"), never 0.
+    const inclusionRows = (data ?? []).filter((r: any) => r.metric_group === "Inclusion By Program" && r.pillar && r.value !== null);
+    const inclusionPillars = Array.from(new Set(inclusionRows.map((r: any) => r.pillar as string)));
+    const segValue = (pillar: string, seg: string): number | null => {
+      const row = inclusionRows.find((r: any) => r.pillar === pillar && String(r.segment).toLowerCase() === seg);
+      return row ? Number(row.value) : null;
+    };
+    const share = (pillar: string, ...segs: string[]): number | null => {
+      const total = segValue(pillar, "all");
+      const v = segs.map(seg => segValue(pillar, seg)).find(x => x !== null) ?? null;
+      return v === null || !total ? null : Math.round((v / total) * 1000) / 10;
+    };
+    const inclusionByProgramChart = inclusionPillars.length ? inclusionPillars.map(p => ({
       program: p,
-      Female: byPillarGender[p]["Female"],
-      Male: byPillarGender[p]["Male"],
-      Total: byPillar[p],
+      Female: share(p, "female"),
+      Male: share(p, "male"),
+      "Refugee / IDP": share(p, "refugee", "refugee_idp", "idp"),
+      PwD: share(p, "pwd", "disability"),
     })) : null;
 
-    // Check if actual "Inclusion By Program" data exists in Supabase
-    const hasInclusionData = data?.some((r: any) => r.metric?.includes("Inclusion"));
-    const inclusionByProgramChart = hasInclusionData ? PILLARS.map(p => ({
+    // Participants by program: each pillar's total, female and male counts, from the same rows.
+    const programChart = inclusionPillars.length ? inclusionPillars.map(p => ({
       program: p,
-      Female: demographics.femalePct ?? null,
-      Male: demographics.femalePct == null ? null : 100 - demographics.femalePct,
-      "Refugee / IDP": null,
-      PwD: null,
+      Female: segValue(p, "female"),
+      Male: segValue(p, "male"),
+      Total: segValue(p, "all"),
     })) : null;
 
     // Build status data - ONLY if actual completion data exists in Supabase
