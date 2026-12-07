@@ -13,7 +13,7 @@ import {
   AreaChart, Area, LineChart, Line, ComposedChart,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { Briefcase, Zap, Users, Trophy, Lightbulb, Handshake, DollarSign } from "lucide-react";
+import { Briefcase, Zap, Users, Trophy, Lightbulb, Handshake, Banknote } from "lucide-react";
 import PortalNav from "@/components/layout/portal-nav";
 import { CHART } from "@/theme/tokens";
 import PortalFooter from "@/components/layout/portal-footer";
@@ -314,7 +314,7 @@ export default function HackathonsPage() {
             { label: "Projects Developed", num: headline("Projects Developed"), displayFmt: (n) => String(Math.round(n)), icon: Lightbulb, tip: "Project submissions across all events." },
             { label: "Startups Created", num: headline("Startups Created"), displayFmt: (n) => String(Math.round(n)), icon: Zap, tip: "Ventures founded from hackathon projects." },
             { label: "Partnerships", num: headline("Partnerships"), displayFmt: (n) => String(Math.round(n)), icon: Handshake, tip: "Sponsor and partner organizations engaged." },
-            { label: "Total Funds Disbursed", num: headline("Total Funds Disbursed"), displayFmt: fmtMoney, icon: DollarSign, tip: "Funds disbursed to hackathon teams and ventures." },
+            { label: "Total Funds Disbursed", num: headline("Total Funds Disbursed"), displayFmt: fmtMoney, icon: Banknote, tip: "Funds disbursed to hackathon teams and ventures." },
           ]}
         />
 

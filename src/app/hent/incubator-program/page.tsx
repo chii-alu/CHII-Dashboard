@@ -14,7 +14,7 @@ import SectionPills from "@/components/filters/section-pills";
 import { DonutRing } from "@/components/charts/donut-chart";
 import { PeriodPicker } from "@/components/filters/period-picker";
 import { ALL_PERIODS } from "@/lib/filter-years";
-import { Briefcase, DollarSign, Lightbulb, Rocket, TrendingUp, Users } from "lucide-react";
+import { Briefcase, Banknote, Lightbulb, Rocket, TrendingUp, Users } from "lucide-react";
 import { useState } from "react";
 import {
   Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend,
@@ -164,7 +164,7 @@ export default function IncubatorProgramPage() {
             { label: "Ventures Scaling", num: headline("Ventures Scaling"), displayFmt: count, icon: Rocket, tip: "Ventures growing revenue, customers and teams in the Scale stage." },
             { label: "Progression Rate", num: headline("Progression Rate"), displayFmt: percent, icon: TrendingUp, tip: "Share of Ideation teams that reached the Scale stage." },
             { label: "Jobs Created", num: headline("Incubator Jobs Created"), displayFmt: count, icon: Briefcase, tip: "Jobs created by incubated ventures." },
-            { label: "Funding Raised", num: headline("Incubator Funding Raised"), displayFmt: usd, icon: DollarSign, tip: "Grants, investment and prizes raised by incubated ventures, in USD." },
+            { label: "Funding Raised", num: headline("Incubator Funding Raised"), displayFmt: (n: number) => Math.round(n).toLocaleString(), icon: Banknote, tip: "Grants, investment and prizes raised by incubated ventures, in USD." },
           ]}
         />
 
