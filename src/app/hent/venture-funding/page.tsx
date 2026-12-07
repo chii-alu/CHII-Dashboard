@@ -1,4 +1,5 @@
 "use client";
+import { fmtMoney } from "@/lib/format-money";
 import { useProgress } from "@/hooks/useProgress";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
@@ -253,12 +254,12 @@ export default function VentureFundingPage() {
         progressRows={progressRows}
           title="Venture Funding Metrics"
           cards={[
-            { label: "Capital Deployed", num: headline("Capital Deployed"), displayFmt: fmt$, icon: Banknote, tip: "Catalytic funding disbursed to ventures to date (USD)." },
+            { label: "Capital Deployed", num: headline("Capital Deployed"), displayFmt: fmtMoney, icon: Banknote, tip: "Catalytic funding disbursed to ventures to date (USD)." },
             { label: "Ventures Funded", num: headline("Ventures Funded"), displayFmt: (n) => String(Math.round(n)), icon: Rocket, tip: "Ventures that have received catalytic funding." },
-            { label: "Follow-On Capital Raised", num: headline("Follow-On Capital Raised"), displayFmt: fmt$, icon: TrendingUp, tip: "External investment raised by funded ventures after our funding (USD)." },
+            { label: "Follow-On Capital Raised", num: headline("Follow-On Capital Raised"), displayFmt: fmtMoney, icon: TrendingUp, tip: "External investment raised by funded ventures after our funding (USD)." },
             { label: "Milestone Achievement Rate", num: headline("Milestone Achievement Rate"), displayFmt: (n) => `${Math.round(n)}%`, icon: CheckCircle2, tip: "Share of funded ventures meeting their agreed milestones on time." },
-            { label: "Cost per Job", num: headline("Cost per Job"), displayFmt: fmt$, icon: Target, tip: "Capital deployed ÷ jobs created by funded ventures (USD)." },
-            { label: "Capital to Female-Led Ventures", num: headline("Capital to Female-Led Ventures"), displayFmt: fmt$, icon: Users, tip: "Share of catalytic funding disbursed to female-led ventures." },
+            { label: "Cost per Job", num: headline("Cost per Job"), displayFmt: fmtMoney, icon: Target, tip: "Capital deployed ÷ jobs created by funded ventures (USD)." },
+            { label: "Capital to Female-Led Ventures", num: headline("Capital to Female-Led Ventures"), displayFmt: fmtMoney, icon: Users, tip: "Share of catalytic funding disbursed to female-led ventures." },
           ]}
         />
 

@@ -43,7 +43,7 @@ export function HackathonSection() {
     label: card.label.replace(" (%)", ""),
     num: headline(card.label),
     icon: card.icon,
-    displayFmt: card.format === "percent" ? formatPercent : card.format === "currency" ? (n: number) => `$${Math.round(n).toLocaleString()}` : undefined,
+    displayFmt: card.format === "percent" ? formatPercent : card.format === "currency" ? (n: number) => Math.round(n).toLocaleString() : undefined,
     tip: card.tip,
   }));
 

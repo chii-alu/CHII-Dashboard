@@ -1,4 +1,5 @@
 "use client";
+import { fmtMoney } from "@/lib/format-money";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
 import { useProgress } from "@/hooks/useProgress";
@@ -392,7 +393,7 @@ export default function HENTOverview() {
               label: "Total Funding",
               num: headline("Total Funding"),
               icon: Zap,
-              displayFmt: fmt$,
+              displayFmt: fmtMoney,
               sub: "Capital deployed",
               tip: "Cumulative capital deployed to HENT ventures",
             },

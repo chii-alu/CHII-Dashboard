@@ -45,7 +45,7 @@ export const MET_MARK = "✓ ";
 export function formatValue(value: number, unit: string): string {
   switch (unit) {
     case "percent": return `${round(value, 1)}%`;
-    case "currency_usd": return `$${Math.round(value).toLocaleString()}`;
+    case "currency_usd": return Math.round(value).toLocaleString();
     case "score": return `${round(value, 1)}`;
     case "months": return `${round(value, 1)} months`;
     default: return Math.round(value).toLocaleString();

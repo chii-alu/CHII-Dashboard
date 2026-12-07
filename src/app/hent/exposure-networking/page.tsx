@@ -466,7 +466,7 @@ export default function ExposureNetworkingPage() {
               info="Total prize money and awards won by founders, in USD.">
               <ChartWithPlaceholder data={prizeValue} height={208}>
                 <div style={ { height: 208, display: "flex", alignItems: "center", justifyContent: "center" } }>
-                  <p style={ { fontSize: 28, fontWeight: 800, color: BRAND_DK, lineHeight: 1 } }>{prizeValue !== null ? `$${prizeValue.toLocaleString()}` : ""}</p>
+                  <p style={ { fontSize: 28, fontWeight: 800, color: BRAND_DK, lineHeight: 1 } }>{prizeValue !== null ? prizeValue.toLocaleString() : ""}</p>
                 </div>
               </ChartWithPlaceholder>
             </ChartCard>

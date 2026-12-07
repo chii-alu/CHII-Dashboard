@@ -358,7 +358,7 @@ export default function EntrepreneurshipPage() {
               tooltip="Jobs created across all enterprises." />
             <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Female-led" progress={progressInsight(progressFor(progressRows, "Female-led"))} num={ent("Female-led")} sub="female-led enterprises" Icon={WomanIcon}
               tooltip="Enterprises led by female founders." />
-            <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Capital Secured" progress={progressInsight(progressFor(progressRows, "Capital Secured"))} num={ent("Capital Secured")} displayFmt={(n) => `$${Math.round(n).toLocaleString()}`} sub="raised to date" Icon={Banknote}
+            <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Capital Secured" progress={progressInsight(progressFor(progressRows, "Capital Secured"))} num={ent("Capital Secured")} displayFmt={(n) => Math.round(n).toLocaleString()} sub="raised to date" Icon={Banknote}
               tooltip="Total capital raised by enterprises across the portfolio." />
             <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Market Extension" progress={progressInsight(progressFor(progressRows, "Market Extension"))} num={ent("Market Extension")} sub="entered new markets" Icon={Globe}
               tooltip="Enterprises that expanded into new markets or geographies." />
