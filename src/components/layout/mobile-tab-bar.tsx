@@ -5,10 +5,11 @@
 // The page gets bottom padding while the bar is shown (body.chii-has-tabbar in globals.css).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
   MoreHorizontal, LayoutGrid, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
+  type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -18,7 +19,7 @@ type Tab = { label: string; href: string };
 type Portal = { label: string; desc: string; href: string; color: string };
 
 /** An icon for a tab, picked from its name so new tabs still get a sensible one. */
-function iconFor(label: string): ComponentType<{ size?: number; strokeWidth?: number }> {
+function iconFor(label: string): LucideIcon {
   const l = label.toLowerCase();
   if (l.includes("glance")) return LayoutDashboard;
   if (l.includes("outreach")) return Megaphone;
@@ -197,7 +198,7 @@ function Pill({ active, children }: { active: boolean; children: React.ReactNode
   );
 }
 
-function BottomLink({ href, label, Icon, active }: { href: string; label: string; Icon: ComponentType<{ size?: number; strokeWidth?: number }>; active: boolean }) {
+function BottomLink({ href, label, Icon, active }: { href: string; label: string; Icon: LucideIcon; active: boolean }) {
   return (
     <Link
       href={href}
@@ -211,7 +212,7 @@ function BottomLink({ href, label, Icon, active }: { href: string; label: string
   );
 }
 
-function SheetAction({ onClick, Icon, label, danger }: { onClick: () => void; Icon: ComponentType<{ size?: number }>; label: string; danger?: boolean }) {
+function SheetAction({ onClick, Icon, label, danger }: { onClick: () => void; Icon: LucideIcon; label: string; danger?: boolean }) {
   return (
     <button
       onClick={onClick}

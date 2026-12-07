@@ -112,6 +112,10 @@ html {
     font-size: 16px !important;
   }
 
+  /* Phone headers: tighter hero, metadata as a short stacked list */
+  .chii-meta-sep { display: none; }
+  .chii-meta-row { flex-direction: column; gap: 2px !important; }
+
   /* Every multi-column grid (stats cards, chart panels, filters) stacks into one column */
   div[style*="grid-template-columns"] {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -133,3 +137,21 @@ html {
     overflow-x: auto;
   }
 }
+
+/* Phones: room for the fixed bottom tab bar (components/layout/mobile-tab-bar) */
+@media (max-width: 767px) {
+  body.chii-has-tabbar {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Sideways card rails (At a Glance countries and insights): snap, no scrollbar */
+.chii-rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chii-rail::-webkit-scrollbar { display: none; }
+.chii-rail > * { scroll-snap-align: center; flex-shrink: 0; }

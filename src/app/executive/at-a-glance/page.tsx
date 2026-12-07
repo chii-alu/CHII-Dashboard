@@ -526,8 +526,279 @@ function KPICard({
   );
 }
 
+/* ─ Phones (≤640px) ──────────────────────────────────────────────────────────
+   The desktop three-column layout does not fit a phone, so At a Glance gets its own:
+   a full-width reach map first, then compact KPI tiles and swipeable insights. */
+function usePhone(): boolean | null {
+  const [phone, setPhone] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
+type MapLayer = { key: string; label: string; rows: any[] };
+type CountryRow = { country: string; value: number; female: number | null };
+
+/** One row per country (the API can send a country more than once), largest first, only countries we can place. */
+function byCountry(rows: any[]): CountryRow[] {
+  const m = new Map<string, CountryRow>();
+  for (const r of rows ?? []) {
+    if (!r?.country || !COUNTRY_COORDS[r.country]) continue;
+    const prev = m.get(r.country) ?? { country: r.country, value: 0, female: null };
+    prev.value += Number(r.value) || 0;
+    if (r.female != null) prev.female = (prev.female ?? 0) + Number(r.female);
+    m.set(r.country, prev);
+  }
+  return Array.from(m.values()).sort((a, b) => b.value - a.value);
+}
+
+/**
+ * Phone reach map: the map fills the card; chips on top switch what it shows (Outreach, Youth in Work…);
+ * a rail of country cards along the bottom is the legend. Swiping the rail flies the map to that
+ * country, tapping a marker brings its card into view, and the first card shows every country.
+ */
+function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const markers = useRef<{ country: string; el: HTMLDivElement; marker: any }[]>([]);
+  const [ready, setReady] = useState(false);
+  const [layerKey, setLayerKey] = useState<string | null>(null);
+  const [selected, setSelected] = useState(0); // 0 = all countries, n = the nth country
+  const layer = layers.find(l => l.key === layerKey) ?? layers[0];
+  const rows = layer ? byCountry(layer.rows) : [];
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const others = layers.filter(l => l !== layer).map(l => ({ label: l.label, rows: byCountry(l.rows) }));
+  const rowsKey = JSON.stringify(rows);
+
+  // The map is made once.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await initMapboxToken().catch(() => null);
+      if (cancelled || !box.current || !mapboxTokenReady) return;
+      const m = new mapboxgl.Map({
+        container: box.current,
+        style: "mapbox://styles/mapbox/dark-v11",
+        center: [20, 2],
+        zoom: 1.9,
+        attributionControl: false,
+        cooperativeGestures: true,
+      });
+      mapRef.current = m;
+      m.on("load", () => { if (!cancelled) setReady(true); });
+    })();
+    return () => {
+      cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      markers.current = [];
+    };
+  }, []);
+
+  const showAll = (animate = true) => {
+    const m = mapRef.current;
+    if (!m || !rows.length) return;
+    const b = new mapboxgl.LngLatBounds();
+    rows.forEach(r => { const [lat, lng] = COUNTRY_COORDS[r.country]; b.extend([lng, lat]); });
+    m.fitBounds(b, { padding: { top: 70, bottom: 170, left: 40, right: 40 }, maxZoom: 4, duration: animate ? 900 : 0 });
+  };
+
+  // Markers follow the chosen layer.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    markers.current.forEach(x => x.marker.remove());
+    const max = Math.max(1, ...rows.map(r => r.value));
+    markers.current = rows.map((r, i) => {
+      const [lat, lng] = COUNTRY_COORDS[r.country];
+      const el = document.createElement("div");
+      const size = Math.round(22 + 20 * Math.sqrt(r.value / max));
+      Object.assign(el.style, {
+        width: `${size}px`, height: `${size}px`, borderRadius: "50%", background: "#479BD6",
+        border: "2px solid white", boxShadow: "0 0 0 4px rgba(71,155,214,0.28)", color: "white",
+        display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: "800",
+        transition: "transform 200ms ease, background 200ms ease", cursor: "pointer",
+      } as CSSStyleDeclaration);
+      el.textContent = r.value >= 1000 ? `${(r.value / 1000).toFixed(1)}k` : String(r.value);
+      el.setAttribute("aria-label", `${r.country}: ${r.value.toLocaleString()}`);
+      el.addEventListener("click", e => { e.stopPropagation(); scrollToCard(i + 1); });
+      const marker = new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(m);
+      return { country: r.country, el, marker };
+    });
+    setSelected(0);
+    rail.current?.scrollTo({ left: 0 });
+    showAll(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, rowsKey]);
+
+  // The chosen card drives the map.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    markers.current.forEach((x, i) => {
+      const on = i + 1 === selected;
+      x.el.style.transform = on ? "scale(1.25)" : "scale(1)";
+      x.el.style.background = on ? "#F59E0B" : "#479BD6";
+      x.el.style.zIndex = on ? "2" : "1";
+    });
+    if (selected === 0) return showAll();
+    const r = rows[selected - 1];
+    if (!r) return;
+    const [lat, lng] = COUNTRY_COORDS[r.country];
+    m.flyTo({ center: [lng, lat], zoom: 4.2, offset: [0, -55], duration: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, ready]);
+
+  const scrollToCard = (i: number) => {
+    const card = rail.current?.children[i] as HTMLElement | undefined;
+    if (!card || !rail.current) return;
+    rail.current.scrollTo({ left: card.offsetLeft - (rail.current.clientWidth - card.clientWidth) / 2, behavior: "smooth" });
+    setSelected(i);
+  };
+
+  // Which card is in the middle of the rail once a swipe settles.
+  const settle = useRef<ReturnType<typeof setTimeout>>();
+  const onRailScroll = () => {
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const el = rail.current;
+      if (!el) return;
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = 0, dist = Infinity;
+      Array.from(el.children).forEach((c, i) => {
+        const h = c as HTMLElement;
+        const d = Math.abs(h.offsetLeft + h.clientWidth / 2 - mid);
+        if (d < dist) { dist = d; best = i; }
+      });
+      setSelected(best);
+    }, 120);
+  };
+
+  const cardStyle: React.CSSProperties = {
+    width: "76%", backgroundColor: "var(--bg-surface)", borderRadius: 14, padding: "11px 13px",
+    boxShadow: "0 6px 20px rgba(0,0,0,0.28)", border: "1px solid var(--border-subtle)",
+  };
+
+  return (
+    <div style={{ position: "relative", height: "min(62vh, 520px)", minHeight: 400, borderRadius: 16, overflow: "hidden", backgroundColor: "#1f2937", boxShadow: "var(--shadow-md)" }}>
+      <div ref={box} style={{ position: "absolute", inset: 0 }} />
+
+      {/* Layer chips */}
+      <div className="chii-rail" style={{ position: "absolute", top: 10, left: 0, right: 0, gap: 6, padding: "0 10px", zIndex: 3 }}>
+        {layers.map(l => {
+          const on = l === layer;
+          return (
+            <button key={l.key} onClick={() => setLayerKey(l.key)}
+              style={{ fontSize: 12, fontWeight: 700, padding: "7px 12px", borderRadius: 999, whiteSpace: "nowrap", cursor: "pointer",
+                border: on ? "1px solid white" : "1px solid rgba(255,255,255,0.25)",
+                backgroundColor: on ? "white" : "rgba(15,23,42,0.6)", color: on ? HEADER_NAVY : "white", backdropFilter: "blur(6px)" }}>
+              {l.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Country rail */}
+      <div ref={rail} onScroll={onRailScroll} className="chii-rail"
+        style={{ position: "absolute", left: 0, right: 0, bottom: 12, gap: 10, padding: "0 12%", zIndex: 3 }}>
+        <div style={cardStyle} onClick={() => scrollToCard(0)}>
+          <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>{layer?.label ?? "Reach"} · all countries</p>
+          <p style={{ fontSize: 26, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1, marginTop: 4 }}>
+            {layer ? total.toLocaleString() : "In coming data"}
+          </p>
+          <p style={{ fontSize: 11.5, color: "var(--text-secondary)", marginTop: 4 }}>
+            {rows.length ? `${rows.length} ${rows.length === 1 ? "country" : "countries"} · swipe to explore →` : "No country data yet"}
+          </p>
+        </div>
+        {rows.map((r, i) => {
+          const pct = r.female != null && r.value ? Math.round((r.female / r.value) * 1000) / 10 : null;
+          const more = others
+            .map(o => ({ label: o.label, v: o.rows.find(x => x.country === r.country)?.value }))
+            .filter(o => o.v != null);
+          return (
+            <div key={r.country} style={cardStyle} onClick={() => scrollToCard(i + 1)}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <p style={{ fontSize: 14, fontWeight: 800, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.country}</p>
+                <span style={{ fontSize: 10, fontWeight: 800, color: "var(--text-muted)" }}>#{i + 1} of {rows.length}</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 2 }}>
+                <span style={{ fontSize: 24, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1 }}>{r.value.toLocaleString()}</span>
+                <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-secondary)" }}>{layer?.label}</span>
+                {pct !== null && <span style={{ fontSize: 11, fontWeight: 700, color: RED_FEMALE, marginLeft: "auto" }}>{pct}% female</span>}
+              </div>
+              <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {more.length ? more.map(o => `${o.label} ${o.v!.toLocaleString()}`).join(" · ") : `${Math.round((r.value / Math.max(total, 1)) * 100)}% of all ${layer?.label.toLowerCase()}`}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+type KpiSpec = React.ComponentProps<typeof KPICard>;
+
+/** Phone KPI tile: the same numbers as KPICard, half the size, the whole tile is the link. */
+function MiniKpi({ label, value, femalePct, malePct, Icon, href, secondaryText, metric }: KpiSpec) {
+  const yearProgress = useContext(YearProgressContext);
+  const progress = yearProgress && metric ? yearProgress[metric] ?? progressInsight(null) : null;
+  const animated = useCountUp(typeof value === "number" ? value : 0);
+  const loading = useContext(KpiLoadingContext);
+  const body = (
+    <div style={{ height: "100%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 12, border: "1px solid var(--border-subtle)", padding: "11px 12px", display: "flex", flexDirection: "column", gap: 6, boxShadow: "var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05))" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        {Icon && <span style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: "var(--bg-tint)", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon size={12} color="var(--brand-secondary)" /></span>}
+        <p style={{ fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", lineHeight: 1.15, flex: 1 }}>{label}</p>
+      </div>
+      <p style={{ fontSize: value === null ? 12 : 22, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1, minHeight: 24 }}>
+        {value === null ? (loading ? "" : "In coming data") : typeof value === "number" ? Math.round(animated).toLocaleString() : value}
+      </p>
+      {progress?.barPct != null && (
+        <div style={{ height: 3, borderRadius: 2, backgroundColor: "var(--border-subtle)", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${progress.barPct}%`, backgroundColor: PROGRESS_COLOR[progress.status] }} />
+        </div>
+      )}
+      <p style={{ fontSize: 10.5, fontWeight: 600, color: "var(--text-muted)", lineHeight: 1.25, marginTop: "auto" }}>
+        {femalePct !== undefined && malePct !== undefined
+          ? <><span style={{ color: RED_FEMALE }}>●</span> {femalePct ?? "—"}{femalePct != null && "%"} &nbsp;<span style={{ color: BLUE_MALE }}>●</span> {malePct ?? "—"}{malePct != null && "%"}</>
+          : progress?.caption ?? secondaryText ?? "—"}
+      </p>
+    </div>
+  );
+  return href ? <Link href={href} style={{ display: "block" }}>{body}</Link> : body;
+}
+
+/** Phone KPIs: one segmented switch between the two groups, tiles two across. */
+function PhoneKpis({ groups }: { groups: { title: string; cards: KpiSpec[] }[] }) {
+  const [tab, setTab] = useState(0);
+  return (
+    <div>
+      <div style={{ display: "flex", padding: 3, borderRadius: 12, backgroundColor: "var(--bg-surface-raised)", border: "1px solid var(--border-subtle)", marginBottom: 12 }}>
+        {groups.map((g, i) => (
+          <button key={g.title} onClick={() => setTab(i)}
+            style={{ flex: 1, padding: "8px 6px", borderRadius: 9, fontSize: 12, fontWeight: 800, cursor: "pointer", border: "none",
+              backgroundColor: tab === i ? "var(--brand-secondary)" : "transparent", color: tab === i ? "white" : "var(--text-secondary)" }}>
+            {g.title}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        {groups[tab].cards.map(c => <MiniKpi key={c.label} {...c} />)}
+      </div>
+    </div>
+  );
+}
+
 export default function AtAGlancePage() {
   const dataSource = useDataSource("EXEC");
+  const phone = usePhone();
   const syncedAt = useSyncedAt("EXEC");
   const [responsive, setResponsive] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>("");
@@ -725,25 +996,27 @@ export default function AtAGlancePage() {
     : Object.fromEntries(Object.entries(yearProgressRows).map(([m, row]) => [m, progressInsight(row)]));
   const periodLabel = periodText(year);
 
-  return (
-    <KpiLoadingContext.Provider value={kpiLoading}>
-    <YearProgressContext.Provider value={yearProgress}>
-    <div style={{ backgroundColor: `var(--bg-tint)`, minHeight: "100vh" }}>
+  // The 14 headline cards, shown as KPICards on desktop and MiniKpi tiles on phones.
+  const outreachCards: KpiSpec[] = [
+    { label: "Total Outreach", metric: outreachRow, value: totalBeneficiaries, femalePct: femaleShare, malePct: maleShare, info: "Total individuals reached across all CHII outreach programs.", Icon: Users, href: "/executive/outreach" },
+    { label: "Youth w/ Disability", metric: "Youth with Disability", value: youthDisability, femalePct: disabilityFemalePct, malePct: disabilityMalePct, info: "Youth with disability reached through outreach.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
+    { label: "Refugee / IDP", metric: "Refugee / IDP", value: refugeeIdp, femalePct: refugeeFemalePct, malePct: refugeeMalePct, info: "Refugees and internally displaced persons reached.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
+    { label: "Currently Enrolled", metric: "Currently Enrolled", value: currentlyEnrolled, femalePct: enrolledFemalePct, malePct: enrolledMalePct, info: "Participants currently active in outreach programs.", Icon: BookOpen, href: "/executive/outreach#graduation-status" },
+    { label: "Graduates", metric: "Graduates", value: graduates, femalePct: graduatesFemalePct, malePct: graduatesMalePct, info: "Participants who completed outreach programs.", Icon: Award, href: "/executive/outreach#graduation-status" },
+    { label: "CSAT Score", metric: "CSAT Score", value: csatScore === null ? null : csatScore.toFixed(2), secondaryText: csatSources ?? (csatScore !== null ? "Out of 5" : undefined), info: "Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally.", Icon: MessageCircle, href: "/executive/outreach" },
+    { label: "Employer Rating", metric: "Employer Rating", value: null, info: "Employer satisfaction with graduate preparedness.", Icon: Award, href: "/executive/outreach" },
+  ];
+  const outcomeCards: KpiSpec[] = [
+    { label: "Youth in Work", metric: "Youth in Work (Total)", value: youthInWorkTotal, info: "Participants employed or running enterprises.", Icon: Briefcase, href: "/executive/youth-in-work#work-pathway-distribution", secondaryText: "Active workforce" },
+    { label: "Wage Employment", metric: "Wage Employment", value: wageEmploymentTotal, info: "Participants in paid employment.", Icon: Briefcase, href: "/executive/wage-employment#employment-rate-by-program", secondaryText: "Employed" },
+    { label: "Entrepreneurs", metric: "Entrepreneurs", value: entrepreneursTotal, info: "Participants running their own enterprise.", Icon: TrendingUp, href: "/executive/entrepreneurship#founder-profile", secondaryText: "Business owners" },
+    { label: "Jobs Created", metric: "Jobs Created (Total)", value: jobsCreatedTotal, info: "Jobs created by founders: the founders themselves (self-employed, including secondary jobs) plus the people they employ.", Icon: Zap, href: "/executive/entrepreneurship#jobs-by-employment-type", secondaryText: "Direct employment · Founders + their employees" },
+    { label: "Enterprises Supported", metric: enterprisesRow, value: enterprisesTotal, info: "Enterprises supported by CHII programmes.", Icon: Target, href: "/executive/entrepreneurship#enterprise-status", secondaryText: "Active ventures" },
+    { label: "Job Seeking", metric: "Job Seeking", value: jobSeekingTotal, info: "Participants actively seeking employment.", Icon: Users, href: "/executive/youth-in-work#work-pathway-distribution", secondaryText: "In transition" },
+    { label: "Further Education", metric: "Further Education", value: furtherEducationTotal, info: "Participants pursuing further study.", Icon: BookOpen, href: "/executive/further-education#qualification-level", secondaryText: "Continuing studies" },
+  ];
 
-      {/* ── Header ─────────────────────────────────────── */}
-      <MetadataHeader
-        title="At a Glance"
-        subtitle="Where CHII is reaching, across HEMP, HENT &amp; HECO programs"
-        dataSource={dataSource}
-        lastUpdated={syncedAt}
-        period={periodLabel}
-      />
-
-      {/* ── Stats Cards Section ─────────────────────────── */}
-      <div className="max-w-[1600px] mx-auto px-10 py-7">
-        {/* Period filter: Cumulative Total shows cumulative totals; a year or half shows that year's totals against its targets */}
-        {/* Same Filters button and popover as the Outreach page */}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+  const filtersControl = (
           <div style={{ position: "relative", flexShrink: 0 }}>
             <button onClick={() => setFiltersOpen(o => !o)}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, padding: "7px 13px", borderRadius: 999, cursor: "pointer",
@@ -773,6 +1046,74 @@ export default function AtAGlancePage() {
               </div>
             )}
           </div>
+  );
+
+  // Phones: map first (layers with data only), then the KPI tiles.
+  const mapLayers: MapLayer[] = [
+    { key: "outreach", label: "Outreach", rows: outreachMapData ?? [] },
+    { key: "youth", label: "Youth in Work", rows: youthMapData ?? [] },
+    { key: "wage", label: "Wage Employment", rows: wageMapData ?? [] },
+    { key: "entrepreneurs", label: "Entrepreneurs", rows: entrepreneurshipMapData ?? [] },
+    { key: "education", label: "Further Education", rows: furtherEducationMapData ?? [] },
+  ].filter(l => l.rows.length > 0);
+
+  return (
+    <KpiLoadingContext.Provider value={kpiLoading}>
+    <YearProgressContext.Provider value={yearProgress}>
+    <div style={{ backgroundColor: `var(--bg-tint)`, minHeight: "100vh" }}>
+
+      {/* ── Header ─────────────────────────────────────── */}
+      <MetadataHeader
+        title="At a Glance"
+        subtitle="Where CHII is reaching, across HEMP, HENT &amp; HECO programs"
+        dataSource={dataSource}
+        lastUpdated={syncedAt}
+        period={periodLabel}
+      />
+
+      {phone && (
+        <div className="px-4 pt-4 pb-2" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <section>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+              <div>
+                <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)" }}>Where we reach</h2>
+                <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>Swipe the cards or tap a country</p>
+              </div>
+              {filtersControl}
+            </div>
+            {mapLayers.length > 0
+              ? <PhoneReachMap layers={mapLayers} />
+              : <div style={{ height: 120, borderRadius: 16, border: "1px dashed var(--border-default)", display: "grid", placeItems: "center", fontSize: 12, color: "var(--text-muted)" }}>{outreachMapData ? "In coming data" : "Loading map…"}</div>}
+          </section>
+
+          <section>
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 10 }}>Headline numbers</h2>
+            <PhoneKpis groups={[{ title: "Outreach & Access", cards: outreachCards }, { title: "Program Outcomes", cards: outcomeCards }]} />
+          </section>
+
+          <section>
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 10 }}>Key insights</h2>
+            <div className="chii-rail" style={{ gap: 10, margin: "0 -16px", padding: "0 16px 4px" }}>
+              {insightCards.map((insight, i) => (
+                <div key={i} style={{ width: "82%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 14, border: "1px solid var(--border-subtle)", borderTop: `4px solid ${insight.accentColor}`, padding: "14px 14px 12px", boxShadow: "var(--shadow-md)" }}>
+                  <p style={{ fontSize: insight.figure === null ? 14 : 26, fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.1 }}>{insight.figure ?? "In coming data"}</p>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginTop: 6 }}>{insight.title}</p>
+                  {insight.detail && <p style={{ fontSize: 11.5, fontWeight: 500, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.35 }}>{insight.detail}</p>}
+                  {insight.copy && <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.45 }}>{insight.copy}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {phone === false && (<>
+      {/* ── Stats Cards Section ─────────────────────────── */}
+      <div className="max-w-[1600px] mx-auto px-10 py-7">
+        {/* Period filter: Cumulative Total shows cumulative totals; a year or half shows that year's totals against its targets */}
+        {/* Same Filters button and popover as the Outreach page */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+          {filtersControl}
         </div>
         {/* Three-Column Grid: Left (210px) | Center (1fr) | Right (210px) */}
         <div style={{ display: "grid", gridTemplateColumns: "210px minmax(0, 1fr) 210px", gap: 24, alignItems: "end", overflowX: "hidden" }}>
@@ -781,13 +1122,7 @@ export default function AtAGlancePage() {
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
           <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "center" }}>Outreach & Access</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-            <KPICard label="Total Outreach" metric={outreachRow} value={totalBeneficiaries} femalePct={femaleShare} malePct={maleShare} info="Total individuals reached across all CHII outreach programs." Icon={Users} href="/executive/outreach" />
-            <KPICard label="Youth w/ Disability" metric="Youth with Disability" value={youthDisability} femalePct={disabilityFemalePct} malePct={disabilityMalePct} info="Youth with disability reached through outreach." Icon={Users} href="/executive/outreach#inclusion-by-program" />
-            <KPICard label="Refugee / IDP" metric="Refugee / IDP" value={refugeeIdp} femalePct={refugeeFemalePct} malePct={refugeeMalePct} info="Refugees and internally displaced persons reached." Icon={Users} href="/executive/outreach#inclusion-by-program" />
-            <KPICard label="Currently Enrolled" metric="Currently Enrolled" value={currentlyEnrolled} femalePct={enrolledFemalePct} malePct={enrolledMalePct} info="Participants currently active in outreach programs." Icon={BookOpen} href="/executive/outreach#graduation-status" />
-            <KPICard label="Graduates" metric="Graduates" value={graduates} femalePct={graduatesFemalePct} malePct={graduatesMalePct} info="Participants who completed outreach programs." Icon={Award} href="/executive/outreach#graduation-status" />
-            <KPICard label="CSAT Score" metric="CSAT Score" value={csatScore === null ? null : csatScore.toFixed(2)} secondaryText={csatSources ?? (csatScore !== null ? "Out of 5" : undefined)} info="Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally." Icon={MessageCircle} href="/executive/outreach" />
-            <KPICard label="Employer Rating" metric="Employer Rating" value={null} info="Employer satisfaction with graduate preparedness." Icon={Award} href="/executive/outreach" />
+            {outreachCards.map(c => <KPICard key={c.label} {...c} />)}
           </div>
         </div>
 
@@ -809,13 +1144,7 @@ export default function AtAGlancePage() {
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
           <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 14, flexShrink: 0, textAlign: "center" }}>Program Outcomes</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-            <KPICard label="Youth in Work" metric="Youth in Work (Total)" value={youthInWorkTotal} info="Participants employed or running enterprises." Icon={Briefcase} href="/executive/youth-in-work#work-pathway-distribution" secondaryText="Active workforce" />
-            <KPICard label="Wage Employment" metric="Wage Employment" value={wageEmploymentTotal} info="Participants in paid employment." Icon={Briefcase} href="/executive/wage-employment#employment-rate-by-program" secondaryText="Employed" />
-            <KPICard label="Entrepreneurs" metric="Entrepreneurs" value={entrepreneursTotal} info="Participants running their own enterprise." Icon={TrendingUp} href="/executive/entrepreneurship#founder-profile" secondaryText="Business owners" />
-            <KPICard label="Jobs Created" metric="Jobs Created (Total)" value={jobsCreatedTotal} info="Jobs created by founders: the founders themselves (self-employed, including secondary jobs) plus the people they employ." Icon={Zap} href="/executive/entrepreneurship#jobs-by-employment-type" secondaryText="Direct employment · Founders + their employees" />
-            <KPICard label="Enterprises Supported" metric={enterprisesRow} value={enterprisesTotal} info="Enterprises supported by CHII programmes." Icon={Target} href="/executive/entrepreneurship#enterprise-status" secondaryText="Active ventures" />
-            <KPICard label="Job Seeking" metric="Job Seeking" value={jobSeekingTotal} info="Participants actively seeking employment." Icon={Users} href="/executive/youth-in-work#work-pathway-distribution" secondaryText="In transition" />
-            <KPICard label="Further Education" metric="Further Education" value={furtherEducationTotal} info="Participants pursuing further study." Icon={BookOpen} href="/executive/further-education#qualification-level" secondaryText="Continuing studies" />
+            {outcomeCards.map(c => <KPICard key={c.label} {...c} />)}
           </div>
         </div>
         </div>
@@ -885,6 +1214,8 @@ export default function AtAGlancePage() {
           ))}
         </div>
       </div>
+
+      </>)}
 
       {/* ── Footer Section ─────────────────────────────── */}
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
