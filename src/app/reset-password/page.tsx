@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Playfair_Display } from "next/font/google";
 import { createClient } from "@/lib/supabase-client";
+import { AuthShell, AuthPanel } from "@/components/auth/auth-shell";
 
 const playfair = Playfair_Display({ subsets: ["latin"], weight: "600", display: "swap" });
 
 const PRIMARY = "#14306B";
 const HOVER = "#0B2145";
-const BORDER = "#E3E0DA";
 const TEXT = "#172B4D";
 const SECONDARY = "#5E6C84";
 
@@ -66,17 +66,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "white" }}>
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "26rem",
-          borderRadius: 14,
-          border: `1px solid ${BORDER}`,
-          boxShadow: "0 8px 32px rgba(20,48,107,0.10), 0 1px 2px rgba(0,0,0,0.02)",
-          padding: "36px 40px",
-        }}
-      >
+    <AuthShell>
+      <AuthPanel maxWidth="22rem">
         <h1 className={playfair.className} style={{ fontSize: 30, fontWeight: 600, color: TEXT, lineHeight: 1.1, margin: 0 }}>
           Set a new password
         </h1>
@@ -118,7 +109,7 @@ export default function ResetPasswordPage() {
             </button>
           </form>
         )}
-      </div>
-    </div>
+      </AuthPanel>
+    </AuthShell>
   );
 }

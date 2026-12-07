@@ -6,10 +6,10 @@ import { Playfair_Display } from "next/font/google";
 import { ArrowRight } from "lucide-react";
 import { validateEmail } from "@/lib/auth-rules";
 import { ALU_CHII_LANDING } from "@/lib/landing";
+import { AuthShell, AuthPanel } from "@/components/auth/auth-shell";
 
 const PRIMARY = "#14306B";
 const HOVER = "#0B2145";
-const BORDER = "#E3E0DA";
 const TEXT = "#172B4D";
 const SECONDARY = "#5E6C84";
 const ERROR = "#B42318";
@@ -49,13 +49,8 @@ export default function AluChiiSignIn() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-0 sm:p-4" style={{ background: "var(--bg-page, #F4F6FA)" }}>
-      <div
-        className="w-full flex flex-col lg:flex-row overflow-hidden lg:max-h-[620px] sm:rounded-[14px] sm:border"
-        style={{ maxWidth: "55rem", borderColor: BORDER, background: "white", boxShadow: "0 8px 32px rgba(20,48,107,0.10), 0 1px 2px rgba(0,0,0,0.02)" }}
-      >
-        <div className="w-full lg:w-[50%] flex flex-col justify-center px-6 sm:px-11 py-10">
-          <div style={{ maxWidth: "19rem", width: "100%", margin: "0 auto" }}>
+    <AuthShell>
+      <AuthPanel>
             <h1 className={playfair.className} style={{ fontSize: 34, fontWeight: 600, color: TEXT, lineHeight: 1.05, letterSpacing: "-0.015em" }}>
               ALU-CHII
             </h1>
@@ -113,14 +108,7 @@ export default function AluChiiSignIn() {
               Have a dashboard account?{" "}
               <a href="/sign-in" className="hover:underline" style={{ color: PRIMARY, fontWeight: 600 }}>Sign in with password</a>
             </p>
-          </div>
-        </div>
-
-        <div className="hidden lg:flex w-[50%] flex-col items-center justify-between px-12 py-10" style={{ background: "#102C5E" }}>
-          <img src="/logos/CHII-Logo.png" alt="Centre for Health Innovation and Impact" style={{ height: 48, width: "auto", objectFit: "contain", margin: "auto 0" }} />
-          <p style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", margin: 0 }}>© 2026 CHII · African Leadership University</p>
-        </div>
-      </div>
-    </div>
+      </AuthPanel>
+    </AuthShell>
   );
 }
