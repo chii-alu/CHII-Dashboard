@@ -34,19 +34,19 @@ const fmtPct = (n: number) => `${Math.round(n)}%`;
 const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
 const fmtChange = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(Math.round(n))}%`;
 
-type Slot = { year: number | null; half: Half | null };
+export type Slot = { year: number | null; half: Half | null };
 
 /** The period to compare with: H2 -> H1 of the same year; H1 -> H2 of the year before;
  *  a year -> the year before; cumulative -> the latest year with data vs the year before it. */
-function previousOf(p: Slot): Slot | null {
+export function previousOf(p: Slot): Slot | null {
   if (p.year === null) return null;
   if (p.half === "H2") return { year: p.year, half: "H1" };
   if (p.half === "H1") return { year: p.year - 1, half: "H2" };
   return { year: p.year - 1, half: null };
 }
 
-const slotLabel = (s: Slot) => (s.year === null ? "to date" : s.half ? `${s.half} ${s.year}` : String(s.year));
-const slotValue = (s: Slot) => (s.year === null ? null : s.half ? `${s.half} ${s.year}` : String(s.year));
+export const slotLabel = (s: Slot) => (s.year === null ? "to date" : s.half ? `${s.half} ${s.year}` : String(s.year));
+export const slotValue = (s: Slot) => (s.year === null ? null : s.half ? `${s.half} ${s.year}` : String(s.year));
 
 export function computeExecInsights(rows: MetricRow[], periodValue: string | null): ExecInsight[] {
   const p = parsePeriod(periodValue);
