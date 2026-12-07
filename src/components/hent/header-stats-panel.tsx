@@ -84,8 +84,8 @@ export function HeaderStatsPanel({
         </div>
       </div>
 
-      {/* Cards Grid - flex row with auto-wrap and gap */}
-      <div style={{
+      {/* Cards Grid - flex row with auto-wrap and gap (two across on phones: .chii-kpi-row) */}
+      <div className="chii-kpi-row" style={{
         display: "flex",
         gap: 12,
         flexWrap: "wrap",
@@ -98,6 +98,7 @@ export function HeaderStatsPanel({
             minHeight: 0,
           }}>
             <div
+              className="chii-kpi-tile"
               style={{
                 backgroundColor: "var(--bg-surface, white)",
                 borderRadius: 10,
@@ -154,7 +155,7 @@ export function HeaderStatsPanel({
               {/* Icon + Number */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 <card.icon size={18} style={{ color: BRAND_DK, opacity: 0.85, flexShrink: 0 }} />
-                <p style={{ fontSize: card.num === null ? 13 : 24, fontWeight: 700, color: card.num === null ? "#9CA3AF" : BRAND_DK, lineHeight: 1, margin: 0 }}>
+                <p className={card.num === null ? undefined : "chii-kpi-tile-value"} style={{ fontSize: card.num === null ? 13 : 24, fontWeight: 700, color: card.num === null ? "#9CA3AF" : BRAND_DK, lineHeight: 1, margin: 0 }}>
                   {card.num === null ? "In coming data" : card.displayFmt ? card.displayFmt(card.num) : Math.round(card.num).toLocaleString()}
                 </p>
               </div>

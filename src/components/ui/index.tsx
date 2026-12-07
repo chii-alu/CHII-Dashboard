@@ -156,14 +156,14 @@ export function StatCard({
 }) {
   const animated = useCountUp(value);
   return (
-    <div style={{ backgroundColor: fill, borderRadius: 10, padding: "14px 16px", textAlign: "center", position: "relative", overflow: "visible" }}>
+    <div className="chii-kpi-tile" style={{ backgroundColor: fill, borderRadius: 10, padding: "14px 16px", textAlign: "center", position: "relative", overflow: "visible" }}>
       <div className="flex items-center justify-center gap-1" style={{ marginBottom: 8 }}>
         <p style={{ ...TYPE.kpiLabel, color: labelColor }}>{label}</p>
         {tooltip && <InfoDot tip={tooltip} color={labelColor} />}
       </div>
       <div className="flex items-center justify-center gap-2.5">
         {Icon && <Icon size={22} style={{ color: labelColor, flexShrink: 0, opacity: 0.8 }} />}
-        <p style={{ ...TYPE.kpiValue, color: "white" }}>{displayFmt(animated)}</p>
+        <p className="chii-kpi-tile-value" style={{ ...TYPE.kpiValue, color: "white" }}>{displayFmt(animated)}</p>
       </div>
       {sub && <p style={{ fontSize: 9.5, color: labelColor, opacity: 0.75, marginTop: 4 }}>{sub}</p>}
     </div>

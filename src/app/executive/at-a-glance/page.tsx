@@ -874,16 +874,19 @@ export default function AtAGlancePage() {
           </section>
 
           <section>
-            <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 10 }}>Key insights</h2>
-            <div className="chii-rail" style={{ gap: 8, margin: "0 -16px", padding: "0 16px 4px", alignItems: "stretch" }}>
-              {insightCards.map((insight, i) => (
-                <div key={i} style={{ width: "62%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 12, border: "1px solid var(--border-subtle)", borderTop: `3px solid ${insight.accentColor}`, padding: "9px 11px", boxShadow: "var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06))" }}>
-                  <p style={{ fontSize: insight.figure === null ? 12 : 19, fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.1 }}>{insight.figure ?? "In coming data"}</p>
-                  <p style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", marginTop: 3, lineHeight: 1.25 }}>{insight.title}</p>
-                  {insight.detail && <p style={{ fontSize: 10, fontWeight: 500, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{insight.detail}</p>}
-                </div>
-              ))}
-            </div>
+            {/* Insights as a list, no sideways scrolling */}
+            <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 8 }}>Key insights</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {insightCards.map((insight, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, backgroundColor: "var(--bg-surface-raised)", borderRadius: 12, border: "1px solid var(--border-subtle)", borderLeft: `4px solid ${insight.accentColor}`, padding: "10px 12px" }}>
+                    <p style={{ fontSize: insight.figure === null ? 11 : 19, fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.1, minWidth: 58, flexShrink: 0 }}>{insight.figure ?? "In coming data"}</p>
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1.25 }}>{insight.title}</p>
+                      {insight.detail && <p style={{ fontSize: 10.5, fontWeight: 500, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.35 }}>{insight.detail}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
           </section>
         </div>
       )}
