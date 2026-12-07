@@ -355,7 +355,7 @@ export default function OutreachPage() {
   const inclusionByProgram = useMemo(() => {
     // Use Supabase data if available
     if (breakdownData?.inclusionByProgram && breakdownData.inclusionByProgram.length > 0) {
-      const metrics = ["Female", "Male", "Refugee / IDP", "PwD"];
+      const metrics = ["Refugee / IDP", "PwD"];
       return metrics.map(metric => {
         const rec: Record<string, number | string> = { metric };
         breakdownData.inclusionByProgram.forEach((row: any) => {
@@ -582,8 +582,8 @@ export default function OutreachPage() {
             </Panel>
           </div>
 
-          <Panel id="inclusion-by-program" title="Inclusion by Program" subtitle="Share of each group within HEMP · HENT · HECO"
-            info="Share of each priority group within HEMP, HENT and HECO.">
+          <Panel id="inclusion-by-program" title="Inclusion by Program" subtitle="Refugee / IDP and PwD share within each programme"
+            info="Share of refugee / IDP participants and participants with a disability within each programme.">
             <ChartWithPlaceholder data={inclusionByProgram || []} height={280}>
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart layout="vertical" data={inclusionByProgram || []} margin={{ top: 4, right: 36, bottom: 0, left: 8 }} barCategoryGap="26%">

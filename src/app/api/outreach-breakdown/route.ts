@@ -102,13 +102,14 @@ export async function GET(request: Request) {
       const v = segs.map(seg => segValue(pillar, seg)).find(x => x !== null) ?? null;
       return v === null || !total ? null : Math.round((v / total) * 1000) / 10;
     };
-    const inclusionByProgramChart = inclusionPillars.length ? inclusionPillars.map(p => ({
+    // Gender is shown in Participants by Program, so this chart covers the priority groups only.
+    // Until the workbook has refugee / PwD rows per pillar, it stays empty ("In coming data").
+    const inclusionPoints = inclusionPillars.map(p => ({
       program: p,
-      Female: share(p, "female"),
-      Male: share(p, "male"),
       "Refugee / IDP": share(p, "refugee", "refugee_idp", "idp"),
       PwD: share(p, "pwd", "disability"),
-    })) : null;
+    }));
+    const inclusionByProgramChart = inclusionPoints.some(r => r["Refugee / IDP"] !== null || r.PwD !== null) ? inclusionPoints : null;
 
     // Participants by program: each pillar's total, female and male counts, from the same rows.
     const programChart = inclusionPillars.length ? inclusionPillars.map(p => ({
