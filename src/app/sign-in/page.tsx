@@ -4,6 +4,7 @@ import { Playfair_Display } from "next/font/google";
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase-client";
 import HeaderDesign from "@/components/layout/header-design";
+import { AuthShell, AuthPanel } from "@/components/auth/auth-shell";
 import { isRole, type Role } from "@/lib/access";
 import { LANDING, PORTAL_NAME } from "@/lib/landing";
 import { validateEmail, validatePassword } from "@/lib/auth-rules";
@@ -298,46 +299,20 @@ export default function LoginPage() {
   });
 
   if (phase === "verifying") {
-    // Same split card as the Dashboard / Program Manager chooser: steps on the left, navy brand panel on the right.
+    // Same frame as the form: steps on the left, navy brand panel on the right (desktop).
     return (
-      <div className="min-h-screen flex items-center justify-center p-0 sm:p-4" style={{ background: "white" }}>
-        <div
-          className="w-full flex flex-col lg:flex-row overflow-hidden lg:max-h-[620px] sm:rounded-[14px] sm:border"
-          style={{
-            maxWidth: "55rem",
-            borderColor: BORDER,
-            boxShadow: "0 8px 32px rgba(20,48,107,0.10), 0 1px 2px rgba(0,0,0,0.02)",
-            background: "white",
-          }}
-        >
-          <div className="relative w-full lg:w-[50%] flex flex-col justify-center">
-            <Verifying email={email.trim()} steps={steps} onRetry={retry} />
-          </div>
-          <div
-            className="relative hidden lg:flex w-[50%] flex-col items-center justify-between overflow-hidden px-12 py-10"
-            style={{ background: "#102C5E" }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 28, margin: "auto 0" }}>
-              <img
-                src="/logos/CHII-Logo.png"
-                alt="Centre for Health Innovation and Impact"
-                style={{ height: 48, width: "auto", objectFit: "contain", display: "block" }}
-              />
-            </div>
-            <p style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", margin: 0 }}>
-              © 2026 CHII · African Leadership University
-            </p>
-          </div>
-        </div>
-      </div>
+      <AuthShell>
+        <AuthPanel maxWidth="24rem">
+          <Verifying email={email.trim()} steps={steps} onRetry={retry} />
+        </AuthPanel>
+      </AuthShell>
     );
   }
 
   return (
     <Shell>
       {/* ══ LEFT (form panel) ════════════════════════════════════════ */}
-      <div className="chii-signin relative w-full lg:w-[50%] flex flex-col px-6 sm:px-11 py-6 sm:py-8 justify-center lg:justify-between">
-        <div style={{ maxWidth: "19rem", width: "100%", margin: "0 auto" }}>
+      <AuthPanel>
 
           <h1 className={`${playfair.className} chii-title`} style={{ fontSize: 34, fontWeight: 600, color: TEXT, lineHeight: 1.05, letterSpacing: "-0.015em", marginBottom: 6 }}>
             Welcome Back
@@ -540,8 +515,7 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
-        </div>
-      </div>
+      </AuthPanel>
 
       {/* ══ RIGHT (brand panel) — desktop only; phones get the single form column ══ */}
       <div
@@ -606,23 +580,9 @@ export default function LoginPage() {
   );
 }
 
-/** The card and page frame. Phones show one column, full screen. */
+/** The card and page frame (shared AuthShell). Phones: one full-screen column with the logo bar. */
 function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="chii-screen flex items-center justify-center p-0 sm:p-4" style={{ background: "var(--bg-page, #F4F6FA)" }}>
-      <div
-        className="chii-card w-full flex flex-col lg:flex-row overflow-hidden lg:max-h-[700px] sm:rounded-[14px] sm:border"
-        style={{
-          maxWidth: "55rem",
-          borderColor: BORDER,
-          boxShadow: "0 8px 32px rgba(20,48,107,0.10), 0 1px 2px rgba(0,0,0,0.02)",
-          background: "white",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
+  return <AuthShell aside={false}>{children}</AuthShell>;
 }
 
 /** Inline error under a field. */
@@ -641,7 +601,7 @@ function Verifying({ email, steps, onRetry }: { email: string; steps: Step[]; on
   const failed = steps.find(s => s.status === "failed");
 
   return (
-    <div className="chii-signin flex flex-1 flex-col justify-center px-6 sm:px-11 py-8" style={{ maxWidth: "24rem", width: "100%", margin: "0 auto" }}>
+    <div>
       <h1 style={{ fontSize: 30, fontWeight: 600, color: TEXT, lineHeight: 1.1 }}>
         {failed ? "Could not sign you in" : "Signing you in"}
       </h1>
