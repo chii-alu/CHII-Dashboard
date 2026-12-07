@@ -5,8 +5,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
 import { isRole } from "@/lib/access";
-import { LANDING, ALU_CHII_LANDING } from "@/lib/landing";
-import { isAluEmail } from "@/lib/auth-rules";
+import { LANDING } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +34,7 @@ export async function GET(request: NextRequest) {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const role = profile?.role;
   if (!isRole(role)) {
-    // Any ALU staff or intern email can open ALU-CHII, even without a portal role.
-    if (isAluEmail(user.email ?? "")) return NextResponse.redirect(new URL(ALU_CHII_LANDING, origin));
+    // No role: no dashboard. (ALU-CHII opens only from its own sign-in page.)
     await supabase.auth.signOut();
     return toSignIn(origin, "no-access");
   }

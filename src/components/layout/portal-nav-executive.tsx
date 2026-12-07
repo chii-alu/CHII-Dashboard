@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LayoutGrid, ChevronDown, Download, LogOut, Menu, X, Sun, Moon } from "lucide-react";
 import { signOutToSignIn } from "@/lib/sign-out";
+import { createClient } from "@/lib/supabase-client";
+import { canOpenAluChii } from "@/lib/alu-chii-access";
 
 const NAVY = "#042C53";
 
@@ -47,8 +49,18 @@ type NavTab = { label: string; href: string };
 /** Executive navigation. Pass `tabs` and `logoHref` to use the same bar for another dashboard (ALU-CHII). `showPortals` hides the Portals switcher. */
 export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean } = {}) {
   const pathname    = usePathname();
+  // ALU-CHII is listed only for the accounts in ALU_CHII_USERS.
+  const [aluChii, setAluChii] = useState(false);
+  useEffect(() => {
+    let active = true;
+    createClient().auth.getUser().then(({ data: { user } }) => {
+      if (active) setAluChii(canOpenAluChii(user?.email));
+    });
+    return () => { active = false; };
+  }, []);
   // The Portals list leaves out the portal you are already in.
-  const otherPortals = PORTAL_LINKS.filter(p => !pathname.startsWith("/" + p.href.split("/")[1]));
+  const otherPortals = PORTAL_LINKS.filter(p => !pathname.startsWith("/" + p.href.split("/")[1])
+    && (p.label !== "ALU-CHII" || aluChii));
   const activeLabel = tabs === IMPACT_TABS
     ? getActiveTab(pathname)
     : (tabs.find(t => pathname.startsWith(t.href))?.label ?? tabs[0].label);

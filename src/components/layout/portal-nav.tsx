@@ -12,6 +12,7 @@ import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
 import { dashboardsFor, isRole, type DashboardCode, type Role } from "@/lib/access";
+import { canOpenAluChii } from "@/lib/alu-chii-access";
 
 // Every portal the Portals switcher can open. Each user sees only the ones their role allows.
 const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: string }[] = [
@@ -20,7 +21,7 @@ const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: str
   { portal: "hent", code: "HENT", label: "HENT", desc: "Entrepreneurship Pillar" },
   { portal: "heco", code: "HECO", label: "HECO", desc: "Ecosystems Pillar" },
   { portal: "hm", code: "HM", label: "HM", desc: "Health Missions" },
-  // ALU-CHII opens for any ALU email, but the switcher shows it to executive users only (same code as Executive).
+  // ALU-CHII is shown only to the accounts in ALU_CHII_USERS (checked below).
   { portal: "alu", code: "EXEC", label: "ALU-CHII", desc: "Leadership Overview" },
 ];
 
@@ -28,6 +29,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
+  const [aluChii, setAluChii] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const switchRef = useRef<HTMLDivElement>(null);
 
@@ -51,13 +53,15 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      if (active) setAluChii(canOpenAluChii(user.email));
       const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (active && isRole(data?.role)) setRole(data.role);
     })();
     return () => { active = false; };
   }, []);
 
-  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role).includes(c.code));
+  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role).includes(c.code)
+    && (c.portal !== "alu" || aluChii));
 
   return (
     <div data-export-ignore className="border-b border-gray-200 sticky top-0 z-50" style={{ backgroundColor: "var(--bg-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>

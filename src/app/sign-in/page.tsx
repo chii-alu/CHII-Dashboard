@@ -1,14 +1,14 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { Playfair_Display } from "next/font/google";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase-client";
 import HeaderDesign from "@/components/layout/header-design";
 import { isRole, type Role } from "@/lib/access";
-import { LANDING, PORTAL_NAME, ALU_CHII_LANDING } from "@/lib/landing";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, validateEmail, validatePassword } from "@/lib/auth-rules";
+import { LANDING, PORTAL_NAME } from "@/lib/landing";
+import { validateEmail, validatePassword } from "@/lib/auth-rules";
 import {
-  ChevronDown, ArrowRight, FlaskConical, Check, Loader2,
+  ArrowRight, Check, X, Loader2,
   BarChart3, TrendingUp, Zap, FileText,
 } from "lucide-react";
 
@@ -51,21 +51,39 @@ const LABEL: React.CSSProperties = {
 };
 
 type Phase = "form" | "verifying";
+type StepStatus = "pending" | "active" | "done" | "failed";
+interface Step { label: string; status: StepStatus; detail?: string }
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Runs a check but keeps its step on screen for at least `ms`, so each step can be read. */
+async function atLeast<T>(work: PromiseLike<T>, ms = 350): Promise<T> {
+  const [result] = await Promise.all([work, sleep(ms)]);
+  return result;
+}
+
+/** Plain-language message for a Supabase sign-in error. */
+function signInMessage(err: { message?: string; status?: number; code?: string }): string {
+  const m = (err.message ?? "").toLowerCase();
+  if (err.code === "email_not_confirmed" || m.includes("not confirmed")) return "This email has not been confirmed yet. Open the confirmation email, or ask an administrator.";
+  if (err.status === 429 || m.includes("rate limit")) return "Too many attempts. Wait a few minutes, then try again.";
+  if (m.includes("fetch") || m.includes("network")) return "The sign-in service could not be reached. Check your connection and try again.";
+  return "Email or password is not correct.";
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const [phase, setPhase]               = useState<Phase>("form");
-  const [foundRole, setFoundRole]       = useState<Role | null>(null);
-  const [loading, setLoading]           = useState(false);
+  const [steps, setSteps]               = useState<Step[]>([]);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focused, setFocused]           = useState<string | null>(null);
   const [hovered, setHovered]           = useState(false);
-  const [demoOpen, setDemoOpen]         = useState(false);
   const [email, setEmail]               = useState("");
+  const loading = phase !== "form";
   const [password, setPassword]         = useState("");
   const [touched, setTouched]           = useState({ email: false, password: false });
   const [submitted, setSubmitted]       = useState(false);
+  const [passwordRequired, setPasswordRequired] = useState(false); // set when the email is not an Executive account
   const [error, setError]               = useState<string | null>(null);
   const [notice, setNotice]             = useState<string | null>(null);
   const emailRef    = useRef<HTMLInputElement>(null);
@@ -83,9 +101,12 @@ export default function LoginPage() {
 
   // Field checks. A field's error shows once it has been left (blurred) or Sign in was pressed.
   const emailProblem    = validateEmail(email);
-  const passwordProblem = validatePassword(password);
+  // The password may be left blank: Executive accounts sign in with their email alone.
+  const passwordProblem = password
+    ? validatePassword(password)
+    : passwordRequired ? "Enter your password. This dashboard account needs one to sign in." : null;
   const emailMessage    = (touched.email || submitted) ? emailProblem : null;
-  const passwordMessage = (touched.password || submitted) ? passwordProblem : null;
+  const passwordMessage = (touched.password || submitted || passwordRequired) ? passwordProblem : null;
 
   // Emails a reset link to the address typed above. The link opens /reset-password.
   async function sendResetLink() {
@@ -117,40 +138,109 @@ export default function LoginPage() {
       emailRef.current?.focus();
       return;
     }
-    if (validatePassword(pw)) {
+    if (pw && validatePassword(pw)) {
       passwordRef.current?.focus();
       return;
     }
-    void signIn(em, pw);
+    void (pw ? signIn(em, pw) : signInWithEmailOnly(em));
   }
 
-  async function signIn(em: string, pw: string) {
+  /** Email only: Executive accounts open Executive; ALU emails with no account or role open
+   *  Executive too (Executive-only role). Accounts with another role are sent back to type
+   *  their password. ALU-CHII opens only from its own sign-in page. */
+  async function signInWithEmailOnly(em: string) {
     setError(null);
-    setLoading(true);
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: em, password: pw });
-    if (signInError) {
-      setError("Email or password is not correct.");
-      setLoading(false);
+    const update = (i: number, patch: Partial<Step>) =>
+      setSteps(s => s.map((step, j) => (j === i ? { ...step, ...patch } : step)));
+    setSteps([
+      { label: "Checking your email", status: "active" },
+      { label: "Looking up your dashboard role", status: "pending" },
+      { label: "Opening your dashboard", status: "pending" },
+    ]);
+    setPhase("verifying");
+
+    // 1–2. The server finds the account, checks it is Executive, and starts the session.
+    const res = await atLeast(
+      fetch("/api/email-sign-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em }),
+      }).catch(() => null)
+    );
+    const body = await res?.json().catch(() => null);
+    if (body?.needsPassword) {
+      // Not an Executive account: back to the form to type the password.
+      setPasswordRequired(true);
+      setPhase("form");
+      setTimeout(() => passwordRef.current?.focus(), 0);
       return;
     }
-    // The staff role decides where the user goes. Shown step by step on the verifying screen.
-    const { data: { user } } = await supabase.auth.getUser();
-    let role: Role | null = null;
-    if (user) {
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      const value = profile?.role;
-      role = isRole(value) ? value : null;
+    if (!res?.ok || !body?.ok || !isRole(body.role)) {
+      update(0, { status: "failed", label: "Sign-in failed", detail: body?.error ?? "The sign-in service could not be reached. Check your connection and try again." });
+      return;
     }
-    setFoundRole(role);
-    setLoading(false);
-    setPhase("verifying");
+    const role: Role = body.role;
+    update(0, { status: "done", label: "Email recognised" });
+    update(1, { status: "done", label: `Role found: ${PORTAL_NAME[role]}` });
+
+    // 3. Open the dashboard. The server checks the role again before the page loads.
+    update(2, { status: "active", label: `Opening the ${PORTAL_NAME[role]} portal` });
+    router.push(LANDING[role]);
   }
 
-  const finishVerifying = useCallback(() => {
-    // A portal role goes to that portal; any other ALU staff or intern email opens ALU-CHII.
-    router.push(foundRole ? LANDING[foundRole] : ALU_CHII_LANDING);
-  }, [foundRole, router]);
+  /** Signs in and shows each real check as a step: password, then role, then the dashboard. */
+  async function signIn(em: string, pw: string) {
+    setError(null);
+    const update = (i: number, patch: Partial<Step>) =>
+      setSteps(s => s.map((step, j) => (j === i ? { ...step, ...patch } : step)));
+    setSteps([
+      { label: "Checking your email and password", status: "active" },
+      { label: "Looking up your dashboard role", status: "pending" },
+      { label: "Opening your dashboard", status: "pending" },
+    ]);
+    setPhase("verifying");
+    const supabase = createClient();
+
+    // 1. Supabase Auth checks the password and starts the session.
+    const { data: auth, error: signInError } = await atLeast(supabase.auth.signInWithPassword({ email: em, password: pw }));
+    if (signInError || !auth.user) {
+      update(0, { status: "failed", label: "Sign-in failed", detail: signInMessage(signInError ?? {}) });
+      return;
+    }
+    update(0, { status: "done", label: "Email and password verified" });
+    update(1, { status: "active" });
+
+    // 2. The role in `profiles` decides which dashboard opens.
+    const { data: profile, error: roleError } = await atLeast(
+      supabase.from("profiles").select("role").eq("id", auth.user.id).maybeSingle()
+    );
+    if (roleError) {
+      await supabase.auth.signOut();
+      update(1, { status: "failed", label: "Role could not be checked", detail: "Your role could not be read. Try again in a moment." });
+      return;
+    }
+    const role: Role | null = isRole(profile?.role) ? profile.role : null;
+    if (!role) {
+      await supabase.auth.signOut();
+      update(1, { status: "failed", label: "No dashboard access", detail: "This account has no dashboard role. Leave the password blank to open the Executive dashboard, or ask an administrator." });
+      return;
+    }
+    update(1, { status: "done", label: `Role found: ${PORTAL_NAME[role]}` });
+
+    // 3. Open the dashboard. The server checks the role again before the page loads.
+    // ALU-CHII is never opened from here; it has its own sign-in page.
+    update(2, { status: "active", label: `Opening the ${PORTAL_NAME[role]} portal` });
+    router.push(LANDING[role]);
+  }
+
+  /** Back to the form after a failed step, keeping the email. */
+  function retry() {
+    setPassword("");
+    setSubmitted(false);
+    setTouched({ email: true, password: false });
+    setPhase("form");
+    setTimeout(() => passwordRef.current?.focus(), 0);
+  }
 
   // Signs in with Google. Google returns to /auth/callback, which checks the role.
   async function signInWithGoogle() {
@@ -198,7 +288,7 @@ export default function LoginPage() {
           }}
         >
           <div className="relative w-full lg:w-[50%] flex flex-col justify-center">
-            <Verifying email={email.trim()} role={foundRole} onDone={finishVerifying} />
+            <Verifying email={email.trim()} steps={steps} onRetry={retry} />
           </div>
           <div
             className="relative hidden lg:flex w-[50%] flex-col items-center justify-between overflow-hidden px-12 py-10"
@@ -286,7 +376,7 @@ export default function LoginPage() {
                 autoComplete="username"
                 autoCapitalize="none"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={e => { setEmail(e.target.value); setPasswordRequired(false); }}
                 onFocus={() => setFocused("email")}
                 onBlur={() => { setFocused(null); setTouched(t => ({ ...t, email: true })); }}
                 placeholder="you@alueducation.com"
@@ -298,7 +388,9 @@ export default function LoginPage() {
             </div>
 
             <div style={{ marginBottom: 16 }} className="chii-gap">
-              <label htmlFor="password" style={{ ...LABEL, marginBottom: 6 }}>Password</label>
+              <label htmlFor="password" style={{ ...LABEL, marginBottom: 6 }}>
+                Password <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(not needed for Executive)</span>
+              </label>
               <div style={{ position: "relative" }}>
                 <input
                   ref={passwordRef}
@@ -391,65 +483,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Demo accounts — one menu. Picking one fills the form and signs in the normal way. */}
-          <div className="chii-gap" style={{ position: "relative", marginTop: 14 }}>
-            <button
-              type="button"
-              onClick={() => setDemoOpen(o => !o)}
-              disabled={loading}
-              aria-expanded={demoOpen}
-              className="flex h-10 w-full items-center gap-2 px-3"
-              style={{
-                fontSize: 13, fontWeight: 500, color: TEXT, background: "white",
-                border: "1px dashed #C9CED8", borderRadius: 8,
-                cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1,
-              }}
-            >
-              <FlaskConical size={15} color={PRIMARY} style={{ flexShrink: 0 }} />
-              <span style={{ flex: 1, textAlign: "left" }}>Try a demo account</span>
-              <ChevronDown size={15} color={SECONDARY} style={{ transform: demoOpen ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
-            </button>
-            {demoOpen && (
-              <div
-                className="absolute left-0 right-0 z-20 p-1.5"
-                style={{ bottom: "calc(100% + 6px)", background: "white", border: `1px solid ${BORDER}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(20,48,107,0.14)" }}
-              >
-                <p style={{ fontSize: 11, color: SECONDARY, padding: "4px 8px 6px" }}>
-                  Fills the form and signs in. Password <strong>{DEMO_PASSWORD}</strong>
-                </p>
-                <ul>
-                  {DEMO_ACCOUNTS.map(d => (
-                    <li key={d.email}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDemoOpen(false);
-                          setEmail(d.email);
-                          setPassword(DEMO_PASSWORD);
-                          submit(undefined, { email: d.email, password: DEMO_PASSWORD });
-                        }}
-                        className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-gray-50"
-                      >
-                        <span
-                          className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
-                          style={{ background: "#E6F1FB", color: PRIMARY, fontSize: 11, fontWeight: 600 }}
-                        >
-                          {d.initials}
-                        </span>
-                        <span style={{ minWidth: 0, flex: 1 }}>
-                          <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: TEXT }}>{d.label}</span>
-                          <span style={{ display: "block", fontSize: 11.5, color: SECONDARY, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {d.name} · {d.scope}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
 
           {/* Intervention Manager link — shown once its address is set */}
           {INTERVENTION_MANAGER_HREF && (
@@ -573,61 +606,68 @@ function FieldError({ id, message }: { id: string; message: string | null }) {
   );
 }
 
-/** The step screen after sign-in: credentials, then role, then the portal. */
-function Verifying({ email, role, onDone }: { email: string; role: Role | null; onDone: () => void }) {
-  const [done, setDone] = useState(0);
-
-  useEffect(() => {
-    const timers = [
-      setTimeout(() => setDone(1), 350),
-      setTimeout(() => setDone(2), 750),
-      setTimeout(() => setDone(3), 1150),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  useEffect(() => {
-    if (done === 3) onDone();
-  }, [done, onDone]);
-
-  const steps = [
-    "Credentials verified",
-    "Role found",
-    role ? `Opening the ${PORTAL_NAME[role]} portal` : "Opening the ALU-CHII portal",
-  ];
+/** The step screen after Sign in. Each step is ticked only when its real check has passed;
+ *  a failed check shows a cross, the reason, and a way back to the form. */
+function Verifying({ email, steps, onRetry }: { email: string; steps: Step[]; onRetry: () => void }) {
+  const failed = steps.find(s => s.status === "failed");
 
   return (
     <div className="chii-signin flex flex-1 flex-col justify-center px-6 sm:px-11 py-8" style={{ maxWidth: "24rem", width: "100%", margin: "0 auto" }}>
       <h1 style={{ fontSize: 30, fontWeight: 600, color: TEXT, lineHeight: 1.1 }}>
-        Signing you in
+        {failed ? "Could not sign you in" : "Signing you in"}
       </h1>
       <p style={{ fontSize: 13, color: SECONDARY, marginTop: 8, wordBreak: "break-all" }}>{email}</p>
 
-      <ul className="chii-gap" style={{ listStyle: "none", padding: 0, margin: "28px 0 0", display: "flex", flexDirection: "column", gap: 16 }}>
-        {steps.map((label, i) => {
-          const complete = done > i;
-          const active = done === i;
+      <ul aria-live="polite" className="chii-gap" style={{ listStyle: "none", padding: 0, margin: "28px 0 0", display: "flex", flexDirection: "column", gap: 16 }}>
+        {steps.map((step, i) => {
+          const { status } = step;
+          const lit = status !== "pending";
           return (
-            <li key={label} style={{ display: "flex", alignItems: "center", gap: 12, opacity: complete || active ? 1 : 0.4 }}>
+            <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, opacity: lit ? 1 : 0.4 }}>
               <span
                 style={{
                   width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
                   display: "grid", placeItems: "center",
-                  background: complete ? "#16A34A" : "white",
-                  border: complete ? "none" : `2px solid ${active ? PRIMARY : "#D5D8E0"}`,
+                  background: status === "done" ? "#16A34A" : status === "failed" ? ERROR : "white",
+                  border: status === "done" || status === "failed" ? "none" : `2px solid ${status === "active" ? PRIMARY : "#D5D8E0"}`,
                 }}
               >
-                {complete ? (
+                {status === "done" ? (
                   <Check size={14} color="white" strokeWidth={3} />
-                ) : active ? (
+                ) : status === "failed" ? (
+                  <X size={14} color="white" strokeWidth={3} />
+                ) : status === "active" ? (
                   <Loader2 size={14} color={PRIMARY} className="animate-spin" />
                 ) : null}
               </span>
-              <span style={{ fontSize: 14, fontWeight: complete || active ? 600 : 500, color: TEXT }}>{label}</span>
+              <span style={{ minWidth: 0, paddingTop: 2 }}>
+                <span style={{ display: "block", fontSize: 14, fontWeight: lit ? 600 : 500, color: status === "failed" ? ERROR : TEXT }}>
+                  {step.label}
+                </span>
+                {step.detail && (
+                  <span role="alert" style={{ display: "block", fontSize: 13, color: SECONDARY, marginTop: 4, lineHeight: 1.45 }}>
+                    {step.detail}
+                  </span>
+                )}
+              </span>
             </li>
           );
         })}
       </ul>
+
+      {failed && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="w-full flex items-center justify-center"
+          style={{
+            marginTop: 28, height: 40, fontSize: 13, fontWeight: 700, color: "white",
+            background: PRIMARY, border: "none", borderRadius: 8, cursor: "pointer",
+          }}
+        >
+          Back to sign in
+        </button>
+      )}
     </div>
   );
 }

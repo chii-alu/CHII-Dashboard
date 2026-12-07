@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isRole, canOpen, dashboardForPage, dashboardForApi } from "@/lib/access";
+import { LANDING } from "@/lib/landing";
+import { ALU_CHII_SIGN_IN, canOpenAluChii } from "@/lib/alu-chii-access";
 
 // Checks every dashboard page and data request: the visitor must be signed in,
 // have a role in `profiles`, and that role must allow the dashboard.
@@ -26,16 +28,26 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
   const isApi = pathname.startsWith("/api/");
-  // ALU-CHII stays open to any ALU email (checked on the page); only the HM role is kept out, below.
   const isAluChii = pathname.startsWith("/alu-chii");
+
+  // The ALU-CHII email sign-in page and its email route need no account.
+  // So does the email-only sign-in route (Executive and ALU-CHII).
+  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in") return response;
 
   const { data: { user } } = await supabase.auth.getUser();
 
+  // ALU-CHII: for now only the signed-in accounts in ALU_CHII_USERS. The ALU email cookie
+  // no longer opens it (that email is never verified). Everyone else goes back to their own dashboard.
   if (isAluChii) {
-    if (!user) return response;
-    const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (p?.role === "HM") return toHm(request);
-    return response;
+    if (user && canOpenAluChii(user.email)) return response;
+    const url = request.nextUrl.clone();
+    url.search = "";
+    url.pathname = "/sign-in";
+    if (user) {
+      const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (isRole(p?.role)) url.pathname = LANDING[p.role];
+    }
+    return NextResponse.redirect(url);
   }
 
   if (!user) {
@@ -73,9 +85,10 @@ export async function middleware(request: NextRequest) {
   if (dashboard && !canOpen(role, dashboard)) {
     // HM accounts only ever see the HM dashboard.
     if (role === "HM") return toHm(request);
+    // Any other role goes back to its own dashboard (e.g. Executive opening an HM link).
     const url = request.nextUrl.clone();
-    url.pathname = "/sign-in";
-    url.searchParams.set("error", "no-access");
+    url.pathname = LANDING[role];
+    url.search = "";
     return NextResponse.redirect(url);
   }
   return response;
