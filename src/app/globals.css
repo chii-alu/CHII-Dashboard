@@ -282,3 +282,8 @@ html {
 }
 :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
 :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: var(--text-primary) !important; }
+
+/* HECO At a Glance (phones): headline cards two to a row, beating the one-column grid rule. */
+@media (max-width: 640px) {
+  div.chii-heco-cards[style] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

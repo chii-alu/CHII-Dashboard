@@ -129,9 +129,12 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
   const actual = rows.filter(r => r.value_type === "actual" && r.value !== null && !r.label && r.year == null);
   const get = (metric: string, segment = "all") =>
     actual.find(r => r.section === "At a Glance" && norm(r.metric) === norm(metric) && r.segment === segment)?.value ?? null;
+  const getIn = (intervention: string, metric: string) =>
+    actual.find(r => r.section === "Intervention" && norm(r.intervention) === norm(intervention) && norm(r.metric) === norm(metric) && r.segment === "all")?.value ?? null;
   const reached = get("Total Beneficiaries Reached");
   const female = get("Total Beneficiaries Reached", "female");
   const graduated = get("PSF Fellows Graduated");
+  const hier = getIn("Health Expert in Residence Programme", "Participants Reached");
   return [
     {
       key: "reach",
@@ -153,6 +156,13 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
       figure: graduated === null ? null : fmtNum(graduated),
       detail: "Fellows who completed the PSF programme",
       copy: reached && graduated !== null ? `${fmtPct(pct(graduated, reached))} of beneficiaries reached` : "",
+    },
+    {
+      key: "hier",
+      title: "Expert Residency Reach",
+      figure: hier === null ? null : fmtNum(hier),
+      detail: "Participants reached by Health Experts in Residence",
+      copy: reached && hier !== null ? `${fmtPct(pct(hier, reached))} of beneficiaries reached` : "",
     },
   ];
 }
