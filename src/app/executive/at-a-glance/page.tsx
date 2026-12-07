@@ -722,6 +722,9 @@ export default function AtAGlancePage() {
   const graduates = atAGlanceHeadlines?.find((h: any) => h.metric === 'Graduates')?.value ?? null;
   const graduatesFemalePct = segmentPct('Graduates', 'female');
   const graduatesMalePct = segmentPct('Graduates', 'male');
+  const pendingGraduation = atAGlanceHeadlines?.find((h: any) => h.metric === 'Pending Graduation')?.value ?? null;
+  const pendingFemalePct = segmentPct('Pending Graduation', 'female');
+  const pendingMalePct = segmentPct('Pending Graduation', 'male');
 
   const youthDisability = atAGlanceHeadlines?.find((h: any) => h.metric === 'Youth with Disability')?.value ?? null;
   const disabilityFemalePct = segmentPct('Youth with Disability', 'female');
@@ -780,6 +783,7 @@ export default function AtAGlancePage() {
     { label: "Refugee / IDP", metric: "Refugee / IDP", value: refugeeIdp, femalePct: refugeeFemalePct, malePct: refugeeMalePct, info: "Refugees and internally displaced persons reached.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
     { label: "Currently Enrolled", metric: "Currently Enrolled", value: currentlyEnrolled, femalePct: enrolledFemalePct, malePct: enrolledMalePct, info: "Participants currently active in outreach programs.", Icon: BookOpen, href: "/executive/outreach#graduation-status" },
     { label: "Graduates", metric: "Graduates", value: graduates, femalePct: graduatesFemalePct, malePct: graduatesMalePct, info: "Participants who completed outreach programs.", Icon: Award, href: "/executive/outreach#graduation-status" },
+    { label: "Pending Graduation", metric: "Pending Graduation", value: pendingGraduation, femalePct: pendingFemalePct, malePct: pendingMalePct, info: "Participants still to complete their programme.", Icon: BookOpen, href: "/executive/outreach#graduation-status" },
     { label: "CSAT Score", metric: "CSAT Score", value: csatScore === null ? null : csatScore.toFixed(2), secondaryText: csatSources ?? (csatScore !== null ? "Out of 5" : undefined), info: "Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally.", Icon: MessageCircle },
     { label: "Employer Rating", metric: "Employer Rating", value: null, info: "Employer satisfaction with graduate preparedness.", Icon: Award },
   ];

@@ -10,6 +10,7 @@ import { ChartTip } from "@/components/ui/executive";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 
+import { useExecSection, figure } from "@/lib/exec-rows";
 import { useState, useMemo, useEffect } from "react";
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, LabelList,
@@ -209,6 +210,7 @@ export default function OutreachPage() {
     return () => clearTimeout(t);
   }, []);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const { rows: outreachRows } = useExecSection("Outreach", year);
   const [supabaseData, setSupabaseData] = useState<any>(null);
   const [breakdownData, setBreakdownData] = useState<any>(null);
   const [participants, setParticipants] = useState<OutreachParticipant[]>([]);
@@ -479,6 +481,7 @@ export default function OutreachPage() {
         dataSource={dataSource}
         lastUpdated={syncedAt}
         participantsCount={kpis.total}
+        uniqueCount={figure(outreachRows, "Unique Individuals Reached (Excluding Events)", "Unique Individuals Reached (Excluding Events)")}
         period={periodLabel}
       />
 

@@ -7,6 +7,8 @@ interface MetadataHeaderProps {
   dataSource?: string;
   lastUpdated?: string;
   participantsCount?: number | null;
+  /** Unique individuals reached (excluding events), shown after the participants count. */
+  uniqueCount?: number | null;
   period?: string;
   customContent?: React.ReactNode;
 }
@@ -17,6 +19,7 @@ export function MetadataHeader({
   dataSource = "CHII MELA Consolidated Database",
   lastUpdated = "",
   participantsCount,
+  uniqueCount,
   period = "2025–2030",
   customContent,
 }: MetadataHeaderProps) {
@@ -38,6 +41,12 @@ export function MetadataHeader({
                 <>
                   <span aria-hidden="true" className="chii-meta-sep">·</span>
                   <span className="chii-meta-optional">{participantsCount === null ? "In coming data" : `${participantsCount} participants tracked`}</span>
+                </>
+              )}
+              {uniqueCount != null && (
+                <>
+                  <span aria-hidden="true" className="chii-meta-sep">·</span>
+                  <span className="chii-meta-optional">{`${uniqueCount.toLocaleString("en-US")} unique individuals (excl. events)`}</span>
                 </>
               )}
               <span aria-hidden="true" className="chii-meta-sep">·</span>

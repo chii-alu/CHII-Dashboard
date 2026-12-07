@@ -12,6 +12,8 @@ import { FilterSelect } from "@/components/ui/executive";
 import { ChartTip } from "@/components/ui/executive";
 import { MetadataHeader } from "@/components/MetadataHeader";
 
+import TableFigures from "@/components/charts/table-figures";
+import { useExecSection, tableRows, items, segments, trend } from "@/lib/exec-rows";
 import { useState, useMemo, useEffect } from "react";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -254,6 +256,18 @@ export default function EntrepreneurshipPage() {
     };
   }, [scope, total]);
 
+  // Workbook tables for the charts (lib/exec-rows). A table with no rows stays null: "In coming data".
+  const { rows: entRows, yearRows: entYearRows } = useExecSection("Entrepreneurship", year);
+  const PRIORITY_NAME: Record<string, string> = { youth: "Youth", female: "Women", refugee_idp: "Refugees / displaced", pwd: "Persons w/ disability" };
+  const FOUNDER_NAME: Record<string, string> = { female: "Female", pwd: "PWD", refugee_idp: "Refugee / IDP" };
+  const segList = (group: string, names: Record<string, string>) => {
+    const out = segments(entRows, group).map(r => ({ name: names[r.segment] ?? r.segment, value: r.value }));
+    return out.length ? out.sort((a, b) => b.value - a.value) : null;
+  };
+
+  const ventureOwnership = useMemo(() => items(entRows, "Venture Ownership & Founder Affiliation"), [entRows]);
+  const ventureSize = useMemo(() => items(entRows, "Venture Size & Location"), [entRows]);
+
   /* ── Section 1: enterprise portfolio ──────────────────── */
   const v = useMemo(() => {
     const stageDist = STAGES.map(s => ({ name: s, value: scope.filter(x => x.stage === s).length })).sort((a, b) => b.value - a.value);
@@ -276,35 +290,35 @@ export default function EntrepreneurshipPage() {
   /* ── Section 2: growth & sustainability ────────────── */
   const growth = useMemo(() => {
     const income: any[] = [];
-    const capital: any[] = [];
+    const capital = trend(entYearRows, "Capital Raised Over Time", () => "value");
     const byStage = STAGES.filter(s => s !== "Closed").map(s => ({ name: s, value: scope.filter(x => x.stage === s).length }));
     return { income, capital, byStage };
-  }, [scope]);
+  }, [scope, entYearRows]);
 
   /* ── Section 3: employment created ─────────────────── */
   const ji = useMemo(() => {
     const totalJobs = scope.reduce((s, x) => s + x.jobsCreated, 0);
     const composition: any[] = [];
-    const priority: any[] = [];
+    const priority = segList("Jobs By Priority Group", PRIORITY_NAME);
     const byGender: any[] = [];
-    const byType: any[] = [];
+    const byType = items(entRows, "Jobs By Employment Type");
     const quality: any[] = [];
     const trend: any[] = [];
     const topVentures: any[] = [];
     return {
       totalJobs, composition, priority, byGender, byType, quality, trend, topVentures,
-      fullTime: byType[0]?.value ?? null, partTime: byType[1]?.value ?? null,
-      womenJobs: byGender[1]?.value ?? null, youthJobs: priority.find(p => p.name === "Youth")?.value ?? null,
+      fullTime: byType?.[0]?.value ?? null, partTime: byType?.[1]?.value ?? null,
+      womenJobs: byGender[1]?.value ?? null, youthJobs: priority?.find(p => p.name === "Youth")?.value ?? null,
     };
-  }, [scope]);
+  }, [scope, entRows]);
 
   /* ── Section 4: founder profile ────────────────────── */
   const founders = useMemo(() => {
     const genderData = (["Female", "Male"] as Gender[]).map(g => ({ name: g, value: scope.filter(x => x.gender === g).length })).filter(d => d.value > 0);
-    const inclusionReachData: any[] = [];
+    const inclusionReachData = segList("Founder Inclusion Reach", FOUNDER_NAME);
     const countries: any[] = [];
     return { genderData, inclusionReachData, countries };
-  }, [scope, total]);
+  }, [scope, total, entRows]);
 
   /* ── Section 5: sectors & innovation ───────────────── */
   const sectors = useMemo(() => {
@@ -360,7 +374,7 @@ export default function EntrepreneurshipPage() {
               tooltip="Enterprises led by female founders." />
             <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Capital Secured" progress={progressInsight(progressFor(progressRows, "Capital Secured"))} num={ent("Capital Secured")} displayFmt={(n) => Math.round(n).toLocaleString()} sub="raised to date" Icon={Banknote}
               tooltip="Total capital raised by enterprises across the portfolio." />
-            <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Market Extension" progress={progressInsight(progressFor(progressRows, "Market Extension"))} num={ent("Market Extension")} sub="entered new markets" Icon={Globe}
+            <StatsKpiCard missingText={entLoaded ? "In coming data" : ""} label="Market Extension" progress={progressInsight(progressFor(progressRows, "Market Extension"))} num={ent("Market Extension")} displayFmt={(n) => `${Math.round(n <= 1 ? n * 100 : n)}%`} sub="entered new markets" Icon={Globe}
               tooltip="Enterprises that expanded into new markets or geographies." />
           </div>
 
@@ -477,6 +491,42 @@ export default function EntrepreneurshipPage() {
             </ChartWithPlaceholder>
 </Panel>
           </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+            <Panel title="Venture Ownership & Founder Affiliation" subtitle="Youth-led · student · alumni ventures"
+              info="Ventures by who owns them and the founders' link to ALU.">
+              <ChartWithPlaceholder data={ventureOwnership} height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart layout="vertical" data={ventureOwnership || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                    <Bar dataKey="value" name="Ventures" fill={C_ACCENT} radius={[0, 4, 4, 0]} barSize={20}>
+                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartWithPlaceholder>
+            </Panel>
+            <Panel title="Venture Size & Location" subtitle="Micro · small · urban · rural · peri-urban"
+              info="Ventures by size and by where they operate.">
+              <ChartWithPlaceholder data={ventureSize} height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart layout="vertical" data={ventureSize || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                    <Bar dataKey="value" name="Ventures" fill={C_INDIGO} radius={[0, 4, 4, 0]} barSize={18}>
+                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartWithPlaceholder>
+            </Panel>
+          </div>
+          <Panel title="Venture Growth & Funding" subtitle="Growth, income and AHC funding of ventures"
+            info="Venture growth and funding figures, as reported in the workbook.">
+            <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all")} />
+          </Panel>
         </section>
         )}
 
@@ -487,7 +537,7 @@ export default function EntrepreneurshipPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             <Panel title="Capital Raised Over Time" subtitle="Total raised by year (USD)"
               info="Total capital raised by enterprises each year, in USD. Hover a point for the exact amount.">
-<ChartWithPlaceholder data={null} height={300}>
+<ChartWithPlaceholder data={growth.capital} height={300}>
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={growth.capital || []} margin={{ top: 10, right: 16, bottom: 14, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" />
@@ -529,7 +579,7 @@ export default function EntrepreneurshipPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             <Panel id="jobs-by-employment-type" title="Jobs by Employment Type" subtitle="Full-time · Part-time · Seasonal"
               info="Contract-type split of jobs created by enterprises.">
-<ChartWithPlaceholder data={null} height={300}>
+<ChartWithPlaceholder data={ji.byType} height={300}>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={ji.byType || []} margin={{ top: 18, right: 12, bottom: 0, left: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
@@ -546,7 +596,7 @@ export default function EntrepreneurshipPage() {
 </Panel>
 <Panel title="Jobs by Priority Groups" subtitle="Inclusive reach, ranked"
               info="Jobs reaching priority groups — women, youth, refugees/displaced, and persons with disability. Sorted by magnitude.">
-<ChartWithPlaceholder data={null} height={300}>
+<ChartWithPlaceholder data={ji.priority} height={300}>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart layout="vertical" data={ji.priority || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
                   <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
@@ -571,8 +621,8 @@ export default function EntrepreneurshipPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }} className="ep-two">
             <Panel id="founder-profile" title="Founder Inclusion Reach" subtitle="Female · PWD · Refugee / IDP"
               info="Reach across inclusion demographics: female founders, persons with disabilities, and refugees/displaced persons.">
-<ChartWithPlaceholder data={null} height={300}>
-              <Donut data={founders.inclusionReachData || []} colors={["#102C5E", "#479BD6", "#E0A458"]} total={total} totalLabel="Founders" height={340} legendPercent />
+<ChartWithPlaceholder data={founders.inclusionReachData} height={300}>
+              <Donut data={founders.inclusionReachData || []} colors={["#102C5E", "#479BD6", "#E0A458"]} total={ent("Entrepreneurs") ?? 0} totalLabel="Founders" height={340} legendPercent />
             </ChartWithPlaceholder>
 </Panel>
             <Panel title="Enterprise Work Indicators" subtitle="Share of founders reporting each, %"
