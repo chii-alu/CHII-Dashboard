@@ -666,7 +666,8 @@ export default function HEMPPage() {
         {/* Phones: a map preview that opens the full map page */}
         <div className="sm:hidden" style={{ marginBottom: 18 }}>
           <h2 style={{ fontSize: 15, fontWeight: 800, color: HEADER_NAVY, marginBottom: 8 }}>Where we reach</h2>
-          <PhoneMap variant="preview" layers={hempMapLayers(mapData)} href="/hemp/map" unit="students" />
+          <PhoneMap variant="preview" layers={hempMapLayers(mapData)} href="/hemp/map" unit="students"
+            headlines={{ students: { total: totalStudents, countries } }} />
         </div>
         <div className="chii-glance-grid" style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr) 220px", gap: 24, alignItems: "end", overflowX: "hidden" }}>
 

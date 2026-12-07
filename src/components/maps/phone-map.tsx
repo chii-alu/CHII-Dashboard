@@ -53,6 +53,7 @@ export function PhoneMap({
   backHref,
   backLabel = "At a Glance",
   unit = "reached",
+  headlines,
 }: {
   layers: MapLayer[];
   variant?: "full" | "preview";
@@ -63,6 +64,9 @@ export function PhoneMap({
   backLabel?: string;
   /** preview: the word after the total, e.g. "reached" or "students" */
   unit?: string;
+  /** The dashboard's own headline figures per layer key, shown instead of the sum of the mapped
+   *  countries (a participant with no country is in the headline but not on the map). */
+  headlines?: Record<string, { total?: number | null; countries?: number | null }>;
 }) {
   const full = variant === "full";
   const box = useRef<HTMLDivElement>(null);
@@ -74,6 +78,9 @@ export function PhoneMap({
   const layer = layers.find(l => l.key === layerKey) ?? layers[0];
   const rows = layer ? byCountry(layer.rows) : [];
   const total = rows.reduce((s, r) => s + r.value, 0);
+  const head = layer ? headlines?.[layer.key] : undefined;
+  const shownTotal = head?.total ?? total;
+  const shownCountries = head?.countries ?? rows.length;
   const others = layers.filter(l => l !== layer).map(l => ({ label: l.label, rows: byCountry(l.rows) }));
   const rowsKey = JSON.stringify(rows);
   const padding = full ? { top: 56, bottom: 20, left: 12, right: 12 } : { top: 8, bottom: 44, left: 8, right: 8 };
@@ -89,7 +96,7 @@ export function PhoneMap({
         fitBoundsOptions: { padding },
         projection: "mercator" as any,
         attributionControl: false,
-        logoPosition: full ? "bottom-left" : "top-right",
+        logoPosition: "bottom-left",
         interactive: full,
         cooperativeGestures: false,
       });
@@ -161,16 +168,16 @@ export function PhoneMap({
     const preview = (
       <div style={{ position: "relative", height: 210, borderRadius: 14, overflow: "hidden", backgroundColor: "#1f2937", boxShadow: "var(--shadow-md)" }}>
         <div ref={box} style={{ position: "absolute", inset: 0 }} />
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "22px 12px 10px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8,
-          background: "linear-gradient(to top, rgba(10,20,40,0.92), rgba(10,20,40,0))" }}>
-          <div style={{ color: "white", minWidth: 0 }}>
-            <p style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}>{rows.length ? total.toLocaleString() : "In coming data"} <span style={{ fontSize: 11, fontWeight: 600, opacity: 0.75 }}>{rows.length ? unit : ""}</span></p>
-            <p style={{ fontSize: 11, opacity: 0.75, marginTop: 2 }}>{rows.length} {rows.length === 1 ? "country" : "countries"}</p>
-          </div>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 800, color: NAVY, backgroundColor: "white", borderRadius: 999, padding: "7px 12px", flexShrink: 0 }}>
-            <Maximize2 size={13} /> Open map
-          </span>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "10px 12px 22px", color: "white",
+          background: "linear-gradient(to bottom, rgba(10,20,40,0.9), rgba(10,20,40,0))" }}>
+          <p style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1 }}>
+            {layer ? shownTotal.toLocaleString() : "In coming data"} <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}>{layer ? unit : ""}</span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}> · {shownCountries} {shownCountries === 1 ? "country" : "countries"}</span>
+          </p>
         </div>
+        <span style={{ position: "absolute", right: 10, bottom: 10, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 800, color: NAVY, backgroundColor: "white", borderRadius: 999, padding: "7px 12px", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>
+          <Maximize2 size={13} /> Open map
+        </span>
       </div>
     );
     return href ? <Link href={href} aria-label="Open the map" style={{ display: "block" }}>{preview}</Link> : preview;
@@ -222,8 +229,8 @@ export function PhoneMap({
 
       {/* Hint, then the tapped country's card */}
       {!pick && rows.length > 0 && (
-        <div style={{ position: "absolute", left: 10, bottom: 14, zIndex: 3, height: 34, display: "flex", alignItems: "center", padding: "0 12px", borderRadius: 999, backgroundColor: "rgba(15,23,42,0.7)", color: "white", fontSize: 11.5, fontWeight: 600, backdropFilter: "blur(6px)" }}>
-          {total.toLocaleString()} {layer?.label.toLowerCase()} · {rows.length} countries · tap one
+        <div style={{ position: "absolute", left: 10, top: 52, zIndex: 3, height: 28, display: "flex", alignItems: "center", padding: "0 11px", borderRadius: 999, backgroundColor: "rgba(15,23,42,0.7)", color: "white", fontSize: 11, fontWeight: 600, backdropFilter: "blur(6px)" }}>
+          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()} · {shownCountries} countries · tap one
         </div>
       )}
       {pick && (

@@ -550,21 +550,30 @@ function usePhone(): boolean | null {
 type KpiSpec = React.ComponentProps<typeof KPICard>;
 
 /** Phone KPIs: one segmented switch between the two groups, tiles two across. */
-function PhoneKpis({ groups }: { groups: { title: string; cards: KpiSpec[] }[] }) {
+function PhoneKpis({ groups }: { groups: { title: string; blurb: string; cards: KpiSpec[] }[] }) {
   const [tab, setTab] = useState(0);
   return (
     <div>
-      {/* Same look as the desktop section titles (uppercase navy); the chosen one is underlined */}
-      <div role="tablist" style={{ display: "flex", borderBottom: "1px solid var(--border-subtle)", marginBottom: 12 }}>
-        {groups.map((g, i) => (
-          <button key={g.title} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
-            style={{ flex: 1, position: "relative", padding: "10px 4px", background: "none", border: "none", cursor: "pointer",
-              fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em",
-              color: tab === i ? HEADER_NAVY : "rgba(16,44,94,0.45)" }}>
-            {g.title}
-            {tab === i && <span style={{ position: "absolute", left: "12%", right: "12%", bottom: -1, height: 2.5, borderRadius: "2px 2px 0 0", backgroundColor: HEADER_NAVY }} />}
-          </button>
-        ))}
+      {/* The standard section filter: pills, then the section title with its accent bar */}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+        {groups.map((g, i) => {
+          const on = tab === i;
+          return (
+            <button key={g.title} onClick={() => setTab(i)} aria-pressed={on}
+              style={{ fontSize: 11, fontWeight: on ? 700 : 600, padding: "8px 14px", borderRadius: 20, cursor: "pointer",
+                border: `1px solid ${on ? HEADER_NAVY : "rgba(16,44,94,0.18)"}`,
+                backgroundColor: on ? HEADER_NAVY : "white", color: on ? "white" : HEADER_NAVY, transition: "all 0.2s ease" }}>
+              {g.title}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 8, margin: "14px 0 12px" }}>
+        <span style={{ width: 3, height: 16, borderRadius: 999, backgroundColor: HEADER_NAVY, flexShrink: 0, alignSelf: "center" }} />
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: HEADER_NAVY, lineHeight: 1.2 }}>{groups[tab].title}</p>
+          <p style={{ fontSize: 11, color: "#6B7280", marginTop: 2 }}>{groups[tab].blurb}</p>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {groups[tab].cards.map(c => <KPICard key={c.label} {...c} compact />)}
@@ -859,13 +868,16 @@ export default function AtAGlancePage() {
               {filtersControl}
             </div>
             {mapLayers.length > 0
-              ? <PhoneMap variant="preview" layers={mapLayers} href="/executive/at-a-glance/map" />
+              ? <PhoneMap variant="preview" layers={mapLayers} href="/executive/at-a-glance/map"
+                  headlines={{ outreach: { total: totalBeneficiaries, countries }, youth: { total: youthInWorkTotal } }} />
               : <div style={{ height: 210, borderRadius: 16, border: "1px dashed var(--border-default)", display: "grid", placeItems: "center", fontSize: 12, color: "var(--text-muted)" }}>{outreachMapData ? "In coming data" : "Loading map…"}</div>}
           </section>
 
           <section>
-            <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 10 }}>Headline numbers</h2>
-            <PhoneKpis groups={[{ title: "Outreach & Access", cards: outreachCards }, { title: "Program Outcomes", cards: outcomeCards }]} />
+            <PhoneKpis groups={[
+              { title: "Outreach & Access", blurb: "Who we reach and who completes", cards: outreachCards },
+              { title: "Program Outcomes", blurb: "Where participants go next", cards: outcomeCards },
+            ]} />
           </section>
 
           <section>
