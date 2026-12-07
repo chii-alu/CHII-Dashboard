@@ -70,7 +70,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center h-14 md:h-16 gap-2 sm:gap-3">
 
         {/* Wordmark */}
-        <Link href={config.rootHref} className="flex items-center gap-2.5 flex-shrink-0 group">
+        <Link href={config.rootHref} className="flex items-center gap-2.5 flex-shrink-0 group min-h-[40px]">
           {portal === "hemp" ? (
             <span className="flex flex-col gap-0.5" style={{ color: accent }}>
               <span className="flex items-center gap-1">

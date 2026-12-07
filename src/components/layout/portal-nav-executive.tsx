@@ -107,7 +107,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center h-14 md:h-16 gap-2 sm:gap-3">
 
         {/* Logo */}
-        <Link href={logoHref} className="flex items-center gap-2.5 flex-shrink-0 group">
+        <Link href={logoHref} className="flex items-center gap-2.5 flex-shrink-0 group min-h-[40px]">
           <img src="/logos/CHII Logo (CLR).png" alt="CHII" width={24} height={24}
             style={{ height: 24, width: "auto", objectFit: "contain" }} />
         </Link>
@@ -117,7 +117,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
 
         {/* Phones: the portal and page you are on (the tabs live in the bottom bar) */}
         <div className="md:hidden min-w-0 flex-1 leading-tight">
-          <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-gray-400 truncate">{portalName}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400 truncate">{portalName}</p>
           <p className="text-[13px] font-extrabold truncate" style={{ color: NAVY }}>{activeLabel}</p>
         </div>
 

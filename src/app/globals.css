@@ -287,3 +287,30 @@ html {
 @media (max-width: 640px) {
   div.chii-heco-cards[style] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* ── Phones: readable small print and finger-sized tap targets ───────────
+   Nothing under 10px (logo wordmarks excepted), and small controls get a
+   hit area of at least ~32px without changing how they look. */
+@media (max-width: 640px) {
+  .text-\[8px\]:not(.tracking-tight), .text-\[8\.5px\]:not(.tracking-tight),
+  .text-\[9px\]:not(.tracking-tight), .text-\[9\.5px\]:not(.tracking-tight),
+  main [style*="font-size: 8px"], main [style*="font-size: 8.5px"],
+  main [style*="font-size: 9px"], main [style*="font-size: 9.5px"],
+  .chii-kpi .chii-kpi-label,
+  .chii-kpi-tile .chii-kpi-tile-sub { font-size: 10px !important; }
+
+  /* Buttons: Save, the period filter tabs on chart panels, footer contact link */
+  .chii-chart-save button { height: 32px; padding: 0 12px; }
+  main button[style*="padding: 5px 10px"] { min-height: 32px; }
+  .chii-footer-meta > a { display: inline-flex; align-items: center; min-height: 32px; }
+
+  /* Tiny round info buttons and hover info icons: invisible larger hit area */
+  button[style*="width: 11px"], .chii-kpi-tile-info,
+  span[style*="cursor: pointer"]:has(> svg:only-child) { position: relative; }
+  button[style*="width: 11px"]::after, .chii-kpi-tile-info::after,
+  span[style*="cursor: pointer"]:has(> svg:only-child)::after {
+    content: ""; position: absolute; inset: -11px;
+  }
+
+  main input[type="checkbox"] { width: 18px; height: 18px; }
+}

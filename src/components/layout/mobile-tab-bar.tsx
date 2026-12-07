@@ -223,7 +223,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 /** Small grey heading, as in the desktop Portals dropdown ("SWITCH PORTAL"). */
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="px-1 pb-1.5 text-[9px] font-bold uppercase tracking-[0.12em]" style={{ color: "#9CA3AF" }}>{children}</p>;
+  return <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: "#9CA3AF" }}>{children}</p>;
 }
 
 function List({ children }: { children: React.ReactNode }) {
