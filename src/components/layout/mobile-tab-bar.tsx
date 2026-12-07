@@ -56,6 +56,7 @@ function shortLabel(label: string) {
   if (label === "Entrepreneurship") return "Ventures";
   if (label === "Further Education") return "Education";
   if (label === "Youth in Work") return "Youth";
+  if (label === "Venture Funding") return "Funding";
   return label.length > 13 ? label.split(" ")[0] : label;
 }
 
