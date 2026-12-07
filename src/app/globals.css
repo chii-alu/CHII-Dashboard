@@ -249,3 +249,13 @@ html {
   .chii-long { display: none; }
   .chii-short { display: inline; }
 }
+
+/* ── Footers on phones: same look as the header (dominant colour + white pattern,
+   art hidden via .chii-header-art), info stacked one item per line. */
+@media (max-width: 640px) {
+  .chii-footer-text { padding: 18px 22px !important; gap: 10px !important; }
+  .chii-footer-text > span:first-child, .chii-footer-text > div:first-child span { font-size: 12.5px !important; line-height: 1.45; }
+  .chii-footer-meta { flex-direction: column; gap: 4px !important; }
+  .chii-footer-meta > span, .chii-footer-meta > a { font-size: 11px !important; }
+  .chii-footer-meta > a { margin-top: 4px; }
+}
