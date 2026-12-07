@@ -113,10 +113,16 @@ html {
   }
 
   /* Phone headers: tighter hero, metadata as a short stacked list */
-  .chii-meta-sep { display: none; }
-  .chii-meta-row { flex-direction: column; gap: 1px !important; font-size: 11px !important; margin-top: 6px !important; }
-  /* Phone headers are plain brand blue: no side artwork or pattern */
-  .chii-header-art { display: none !important; }
+  .chii-meta-row { font-size: 10.5px !important; column-gap: 6px !important; row-gap: 0 !important; margin-top: 5px !important; line-height: 1.5; }
+  /* Phone headers: the desktop design, scaled down. Each side artwork keeps its shape (no squashing)
+     and only peeks in from its edge, as it bleeds off the edges on desktop; the navy middle is wider
+     so the text sits on plain navy. */
+  img.chii-header-art { max-width: none !important; height: 100% !important; width: auto !important; }
+  img.chii-header-art-left { transform: translate(-62%, -50%) !important; }
+  img.chii-header-art-right { transform: translate(62%, -50%) scaleX(-1) !important; }
+  .chii-header-fade {
+    background: linear-gradient(90deg, rgba(16,44,94,0) 0%, #102C5E 15%, #102C5E 85%, rgba(16,44,94,0) 100%) !important;
+  }
 
   /* HEMP At a Glance: map moves to its own page; cards two across, at phone size */
   .chii-glance-map { display: none !important; }
@@ -145,6 +151,10 @@ html {
   .chii-section-pills {
     flex-wrap: nowrap !important; gap: 6px !important; min-width: 0; flex: 1 1 auto;
     overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    /* a soft fade at the right edge shows there are more pills to slide to */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+    padding-right: 14px;
   }
   .chii-section-pills::-webkit-scrollbar { display: none; }
   /* One pill style on every dashboard (each keeps its own colour for the chosen pill) */
@@ -160,7 +170,8 @@ html {
   .chii-section-bar > button {
     font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 0 !important;
     padding: 7px 11px !important; border-radius: 999px !important; text-transform: none !important;
-    border-width: 1px !important; gap: 5px !important; line-height: 1.2 !important; height: auto !important;
+    border-width: 1px !important; border-color: rgba(0,33,71,0.15) !important;
+    gap: 5px !important; line-height: 1.2 !important; height: auto !important;
   }
   .chii-section-bar > :not(.chii-section-pills) > button svg,
   .chii-section-bar > button svg { width: 12px !important; height: 12px !important; }
