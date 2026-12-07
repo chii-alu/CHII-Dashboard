@@ -54,6 +54,7 @@ export function PhoneMap({
   backLabel = "At a Glance",
   unit = "reached",
   headlines,
+  color = "#479BD6",
 }: {
   layers: MapLayer[];
   variant?: "full" | "preview";
@@ -67,6 +68,8 @@ export function PhoneMap({
   /** The dashboard's own headline figures per layer key, shown instead of the sum of the mapped
    *  countries (a participant with no country is in the headline but not on the map). */
   headlines?: Record<string, { total?: number | null; countries?: number | null }>;
+  /** Marker colour (HENT uses its green). */
+  color?: string;
 }) {
   const full = variant === "full";
   const box = useRef<HTMLDivElement>(null);
@@ -126,7 +129,7 @@ export function PhoneMap({
       const el = document.createElement("div");
       const size = full ? Math.round(20 + 18 * Math.sqrt(r.value / max)) : Math.round(8 + 10 * Math.sqrt(r.value / max));
       Object.assign(el.style, {
-        width: `${size}px`, height: `${size}px`, borderRadius: "50%", background: "#479BD6",
+        width: `${size}px`, height: `${size}px`, borderRadius: "50%", background: color,
         border: full ? "2px solid white" : "1.5px solid white", boxShadow: "0 0 0 3px rgba(71,155,214,0.28)",
         color: "white", display: "flex", alignItems: "center", justifyContent: "center",
         fontSize: "9.5px", fontWeight: "800", cursor: full ? "pointer" : "default",
@@ -152,7 +155,7 @@ export function PhoneMap({
     markers.current.forEach(x => {
       const on = x.country === selected;
       x.el.style.transform = on ? "scale(1.25)" : "scale(1)";
-      x.el.style.background = on ? "#F59E0B" : "#479BD6";
+      x.el.style.background = on ? "#F59E0B" : color;
       x.el.style.zIndex = on ? "2" : "1";
     });
     if (!selected) { showAfrica(); return; }

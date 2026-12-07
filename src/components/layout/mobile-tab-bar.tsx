@@ -10,6 +10,7 @@ import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
   MoreHorizontal, ChevronRight, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
   Presentation, CalendarDays, Lightbulb, Image as ImageIcon, Map as MapIcon, Building2,
+  Zap, Handshake,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
@@ -23,6 +24,13 @@ type Portal = { label: string; desc: string; href: string; color?: string };
 function iconFor(label: string): LucideIcon {
   const l = label.toLowerCase();
   if (l.includes("glance")) return LayoutDashboard;
+  if (l.includes("overview")) return BarChart3;
+  if (l.includes("funding") || l.includes("capital")) return Wallet;
+  if (l.includes("incubator")) return Lightbulb;
+  if (l.includes("masterclass")) return GraduationCap;
+  if (l.includes("hackathon")) return Zap;
+  if (l.includes("mentor")) return Users;
+  if (l.includes("network")) return Handshake;
   if (l.includes("workshop")) return Presentation;
   if (l.includes("event")) return CalendarDays;
   if (l.includes("internship")) return Building2;

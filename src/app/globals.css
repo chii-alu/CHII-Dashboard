@@ -120,15 +120,9 @@ html {
   .chii-header-sub { font-size: 12px !important; line-height: 1.4 !important; margin-top: 6px !important; }
   .chii-meta-optional, .chii-meta-sep { display: none !important; }
   .chii-meta-row { flex-direction: column; font-size: 11px !important; gap: 2px !important; margin-top: 10px !important; line-height: 1.4; }
-  /* Phone headers: the desktop design, scaled down. Each side artwork keeps its shape (no squashing)
-     and only peeks in from its edge, as it bleeds off the edges on desktop; the navy middle is wider
-     so the text sits on plain navy. */
-  img.chii-header-art { max-width: none !important; height: 100% !important; width: auto !important; }
-  img.chii-header-art-left { transform: translate(-62%, -50%) !important; }
-  img.chii-header-art-right { transform: translate(62%, -50%) scaleX(-1) !important; }
-  .chii-header-fade {
-    background: linear-gradient(90deg, rgba(16,44,94,0) 0%, #102C5E 15%, #102C5E 85%, rgba(16,44,94,0) 100%) !important;
-  }
+  /* Phone headers: the header's main colour with its white triangle pattern; the coloured
+     side shapes are left out (they crowd a narrow header). */
+  .chii-header-art { display: none !important; }
 
   /* HEMP At a Glance: map moves to its own page; cards two across, at phone size */
   .chii-glance-map, .chii-glance-heading { display: none !important; }

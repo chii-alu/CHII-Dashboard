@@ -8,6 +8,7 @@ import { Users, Briefcase, TrendingUp, Zap, Target, Award, Handshake, Info, Chev
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import PortalNav from "@/components/layout/portal-nav";
+import { PhoneMap } from "@/components/maps/phone-map";
 import PortalFooter from "@/components/layout/portal-footer";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { getPortalTheme } from "@/theme/portals";
@@ -51,6 +52,7 @@ function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
   const [isHovered, setIsHovered] = useState(false);
   return (
     <div
+      className="chii-kpi"
       style={{
         backgroundColor: isHovered ? "#f9fafb" : "#fff",
         borderRadius: 10,
@@ -70,7 +72,7 @@ function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 3, marginBottom: 6 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2, flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.03em", color: "#06241A", lineHeight: 1.1, margin: 0 }}>{label}</p>
+          <p className="chii-kpi-label" style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.03em", color: "#06241A", lineHeight: 1.1, margin: 0 }}>{label}</p>
           {info && (
             <div style={{ position: "relative", flexShrink: 0, cursor: "pointer" }}>
               <button
@@ -94,7 +96,7 @@ function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flex: 1 }}>
         {Icon && <Icon size={16} color={HEADER_NAVY} style={{ flexShrink: 0, strokeWidth: 2 }} />}
-        <p style={{ fontSize: value === null ? 14 : 28, fontWeight: 800, color: HEADER_NAVY, lineHeight: 1, margin: 0 }}>
+        <p className={value === null ? undefined : "chii-kpi-value"} style={{ fontSize: value === null ? 14 : 28, fontWeight: 800, color: HEADER_NAVY, lineHeight: 1, margin: 0 }}>
           {value === null ? NOT_AVAILABLE : `${value.toLocaleString()}${unit ?? ""}`}
         </p>
       </div>
@@ -230,7 +232,26 @@ function HentMap({ countries }: { countries: HentCountry[] }) {
   );
 }
 
+/** Phones (≤640px) get the same At a Glance layout as the Executive and HEMP dashboards. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
+const GLANCE_GROUPS = ["Participation", "HENT Engagement"] as const;
+
 export default function HENTAtAGlance() {
+  const phone = usePhone();
+  const [glanceTab, setGlanceTab] = useState(0);
+  // Phones show one card group at a time, picked with the section pills.
+  const groupStyle = (i: number): React.CSSProperties => (phone && glanceTab !== i ? { display: "none" } : {});
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT");
   const dataSource = useDataSource("HENT");
@@ -276,22 +297,22 @@ export default function HENTAtAGlance() {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2">
         <header style={{ position: "relative", overflow: "hidden", backgroundColor: HERO, borderRadius: 12, minHeight: 120, display: "flex", alignItems: "center" }}>
           <div style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", backgroundImage: "url('/images/Pat.png')", backgroundSize: "auto 100%", backgroundRepeat: "repeat", backgroundPosition: "center", opacity: 0.12 }} />
-          <img src="/images/design1.png" alt="" aria-hidden="true"
+          <img className="chii-header-art chii-header-art-left" src="/images/design1.png" alt="" aria-hidden="true"
             style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", height: "100%", width: "auto", zIndex: 1, pointerEvents: "none", userSelect: "none" }} />
-          <img src="/images/design1.png" alt="" aria-hidden="true"
+          <img className="chii-header-art chii-header-art-right" src="/images/design1.png" alt="" aria-hidden="true"
             style={{ position: "absolute", right: 0, top: "50%", transform: "translateY(-50%) scaleX(-1)", height: "100%", width: "auto", zIndex: 1, pointerEvents: "none", userSelect: "none" }} />
-          <div style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none", background: "linear-gradient(90deg, rgba(45,106,79,0) 0%, #2D6A4F 34%, #2D6A4F 66%, rgba(45,106,79,0) 100%)" }} />
-          <div className="px-4 sm:px-6 py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
+          <div className="chii-header-fade" style={{ ["--chii-fade" as any]: HERO, position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none", background: "linear-gradient(90deg, rgba(45,106,79,0) 0%, #2D6A4F 34%, #2D6A4F 66%, rgba(45,106,79,0) 100%)" }} />
+          <div className="chii-header-text px-4 sm:px-6 py-6" style={{ position: "relative", zIndex: 10, width: "100%" }}>
             <div style={{ textAlign: "center" }}>
               <h1 className="text-lg font-black leading-tight" style={{ color: "white", letterSpacing: "0.01em" }}>HENT At a Glance</h1>
-              <p className="text-[13px] mt-2 font-medium" style={{ color: "rgba(190,228,214,0.78)" }}>
+              <p className="chii-header-sub text-[13px] mt-2 font-medium" style={{ color: "rgba(190,228,214,0.78)" }}>
                 Health Entrepreneurship Programme Dashboard
               </p>
-              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(190,228,214,0.5)" }}>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
-                <span aria-hidden="true">·</span>
+              <div className="chii-meta-row mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(190,228,214,0.5)" }}>
+                <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
+                <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
             </div>
@@ -299,10 +320,34 @@ export default function HENTAtAGlance() {
         </header>
       </div>
 
-      <div className="max-w-[1600px] mx-auto px-10 py-7">
-        <div style={{ display: "grid", gridTemplateColumns: "210px minmax(0, 1fr) 210px", gap: 24, alignItems: "stretch" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>Participation</h2>
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-10 py-5 sm:py-7">
+        {/* Phones: map preview (opens the map page), then the section pills */}
+        {phone && (
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ marginBottom: 10 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)" }}>Where we reach</h2>
+              <p style={{ fontSize: 11.5, color: "#6B7280" }}>Tap the map to explore by country</p>
+            </div>
+            <PhoneMap variant="preview" href="/hent/map" unit="participants" color={HERO}
+              layers={[{ key: "participants", label: "Participants", rows: hentCountries ?? [] }]}
+              headlines={{ participants: { total: totalParticipants, countries: headline("Countries Reached") } }} />
+            {/* The standard section filter pills; they name the group, so no section title below */}
+            <div className="chii-section-pills" style={{ display: "flex", gap: 8, marginTop: 18 }}>
+              {GLANCE_GROUPS.map((g, i) => {
+                const on = glanceTab === i;
+                return (
+                  <button key={g} onClick={() => setGlanceTab(i)} aria-pressed={on}
+                    style={{ border: `1px solid ${on ? HERO : "rgba(45,106,79,0.25)"}`, backgroundColor: on ? HERO : "white", color: on ? "white" : HERO, cursor: "pointer" }}>
+                    {g}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <div className="chii-glance-grid" style={{ display: "grid", gridTemplateColumns: "210px minmax(0, 1fr) 210px", gap: 24, alignItems: "stretch" }}>
+          <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 12, ...groupStyle(0) }}>
+            <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>Participation</h2>
             <KPICard label="Total Participants" insight={progressInsight(progressFor(progressRows, "Total Participants"))} value={totalParticipants} Icon={Users} info="Total participants across all HENT programmes." />
             <KPICard label="Countries Reached" insight={progressInsight(progressFor(progressRows, "Countries Reached"))} value={headline("Countries Reached")} Icon={Target} info="Countries where HENT participants are based." />
             <KPICard label="Ventures Supported" insight={progressInsight(progressFor(progressRows, "Ventures Supported"))} value={headline("Ventures Supported")} Icon={Briefcase} info="Ventures receiving HENT support." />
@@ -312,10 +357,10 @@ export default function HENTAtAGlance() {
             <KPICard label="Employment Rate" insight={progressInsight(progressFor(progressRows, "Employment Rate"))} value={headline("Employment Rate")} unit="%" Icon={Briefcase} info="Share of participants in employment." />
           </div>
 
-          <HentMap countries={hentCountries || []} />
+          <div className="chii-glance-map" style={{ display: "flex", minHeight: 0 }}><HentMap countries={hentCountries || []} /></div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <h2 style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>HENT ENGAGEMENT</h2>
+          <div className="chii-glance-cards" style={{ display: "flex", flexDirection: "column", gap: 12, ...groupStyle(1) }}>
+            <h2 className="chii-glance-heading" style={{ fontSize: 11, fontWeight: 800, color: HEADER_NAVY, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "center" }}>HENT ENGAGEMENT</h2>
             {PROGRAMMES.map(name => (
               <KPICard key={name} label={name} insight={progressInsight(progressFor(progressRows, name))} value={headline(name)} Icon={Users} />
             ))}
@@ -323,6 +368,23 @@ export default function HENTAtAGlance() {
         </div>
       </div>
 
+      {phone && (
+        <div className="px-4" style={{ marginTop: 6 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)", marginBottom: 8 }}>Key insights</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {insights.map((insight, i) => (
+              <div key={insight.title} style={{ display: "flex", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 12, border: "1px solid #E5E7EB", borderLeft: `4px solid ${["#042C53", "#16A34A", "#3B82F6", "#9333EA"][i % 4]}`, padding: "10px 12px" }}>
+                <p style={{ fontSize: insight.figure ? 19 : 11, fontWeight: 800, color: "#042C53", lineHeight: 1.1, minWidth: 58, flexShrink: 0 }}>{insight.figure ?? NOT_AVAILABLE}</p>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 12, fontWeight: 700, color: "#042C53", lineHeight: 1.25 }}>{insight.title}</p>
+                  {insight.detail && <p style={{ fontSize: 10.5, fontWeight: 500, color: "#6B7280", marginTop: 2, lineHeight: 1.35 }}>{insight.detail}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!phone && (
       <div className="max-w-[1600px] mx-auto px-10" style={{ marginTop: 24, marginBottom: 0 }}>
         <div style={{
           display: "grid",
@@ -370,6 +432,8 @@ export default function HENTAtAGlance() {
           ))}
         </div>
       </div>
+
+      )}
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
         <PortalFooter source={dataSource} portal="hent" synced={syncedAt} />
