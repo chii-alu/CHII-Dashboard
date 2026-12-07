@@ -167,14 +167,25 @@ export default function HEMPCourses() {
     });
   }, [filterYear, ghCohorts]);
 
-  const totalEnrolled = filteredCohorts.reduce((s, c) => s + c.enrolled, 0);
-  const totalCompleted = filteredCohorts.reduce((s, c) => s + c.completed, 0);
-  const totalCertified = filteredCohorts.reduce((s, c) => s + c.certified, 0);
-  const femaleStudents = filteredCohorts.reduce((s, c) => s + c.female, 0);
-  const femalePct = hasData && totalEnrolled ? Math.round((femaleStudents / totalEnrolled) * 100) : null;
-  const avgScore = hasData && filteredCohorts.length ? Math.round(filteredCohorts.reduce((s, c) => s + c.avgScore, 0) / filteredCohorts.length) : null;
-  const avgSatisfaction = hasData && filteredCohorts.length ? parseFloat((filteredCohorts.reduce((s, c) => s + c.satisfaction, 0) / filteredCohorts.length).toFixed(1)) : null;
-  const totalVentureProgression = filteredCohorts.reduce((s, c) => s + c.progressedToVenture, 0);
+  // A field only adds up when at least one cohort has it; missing fields stay null ("In coming data"), never NaN or 0.
+  const sumOf = (list: typeof filteredCohorts, key: "enrolled" | "completed" | "certified" | "female" | "progressedToVenture"): number | null => {
+    const vals = list.map(c => c[key]).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+  const meanOf = (key: "avgScore" | "satisfaction"): number | null => {
+    const vals = filteredCohorts.map(c => c[key]).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  };
+  const totalEnrolled = sumOf(filteredCohorts, "enrolled") ?? 0;
+  const totalCompleted = sumOf(filteredCohorts, "completed");
+  const totalCertified = sumOf(filteredCohorts, "certified");
+  const femaleStudents = sumOf(filteredCohorts, "female");
+  const femalePct = femaleStudents !== null && totalEnrolled ? Math.round((femaleStudents / totalEnrolled) * 100) : null;
+  const avgScoreRaw = meanOf("avgScore");
+  const avgScore = avgScoreRaw === null ? null : Math.round(avgScoreRaw);
+  const avgSatisfactionRaw = meanOf("satisfaction");
+  const avgSatisfaction = avgSatisfactionRaw === null ? null : parseFloat(avgSatisfactionRaw.toFixed(1));
+  const totalVentureProgression = sumOf(filteredCohorts, "progressedToVenture");
 
   const [filterOutcomeYear, setFilterOutcomeYear] = useState(ALL_PERIODS);
   const [filterProgrammeYear, setFilterProgrammeYear] = useState(ALL_PERIODS);
@@ -216,9 +227,9 @@ export default function HEMPCourses() {
   const msFemaleStudents = femaleStudents;
   const msFemalePct = femalePct;
   const msCompleted = totalCompleted;
-  const msCompletionRate = hasData && totalEnrolled > 0 ? Math.round((totalCompleted / totalEnrolled) * 100) : null;
+  const msCompletionRate = totalCompleted !== null && totalEnrolled > 0 ? Math.round((totalCompleted / totalEnrolled) * 100) : null;
   const msEmployed: number | null = null;
-  const msEmploymentRate: number | null = msEmployed !== null && msCompleted > 0 ? Math.round((msEmployed / msCompleted) * 100) : null;
+  const msEmploymentRate: number | null = msEmployed !== null && msCompleted ? Math.round((msEmployed / msCompleted) * 100) : null;
   const msAvgGPA = "3.2";
   const msVenturesCreated = totalVentureProgression;
 
@@ -278,18 +289,18 @@ export default function HEMPCourses() {
             },
             {
               label: "Completion Rate",
-              num: hasData && totalEnrolled ? Math.round((totalCompleted / totalEnrolled) * 100) : null,
+              num: totalCompleted !== null && totalEnrolled ? Math.round((totalCompleted / totalEnrolled) * 100) : null,
               icon: Target,
               displayFmt: (n) => n + "%",
-              sub: hasData ? `${totalCompleted} completed the course` : "In coming data",
+              sub: totalCompleted !== null ? `${totalCompleted} completed the course` : "In coming data",
               tip: "Percentage of enrolled students who completed the course",
             },
             {
               label: "Graduation Rate",
-              num: hasData && totalEnrolled ? Math.round((totalCertified / totalEnrolled) * 100) : null,
+              num: totalCertified !== null && totalEnrolled ? Math.round((totalCertified / totalEnrolled) * 100) : null,
               icon: Briefcase,
               displayFmt: (n) => n + "%",
-              sub: hasData ? `Graduated: ${totalCertified} of ${totalEnrolled} enrolled` : "In coming data",
+              sub: totalCertified !== null ? `Graduated: ${totalCertified} of ${totalEnrolled} enrolled` : "In coming data",
               tip: "Percentage of enrolled students who completed all graduation requirements (Graduated Enrolment Funnel)",
             },
             {

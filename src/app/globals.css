@@ -308,10 +308,10 @@ html {
   .chii-footer-meta > a { display: inline-flex; align-items: center; min-height: 32px; }
 
   /* Tiny round info buttons and hover info icons: invisible larger hit area */
-  button[style*="width:11px"], .chii-kpi-tile-info,
-  [style*="cursor:pointer"]:has(> svg:only-child) { position: relative; }
-  button[style*="width:11px"]::after, .chii-kpi-tile-info::after,
-  [style*="cursor:pointer"]:has(> svg:only-child)::after {
+  button[style*="width:11px"], button[style*="width: 11px"], .chii-kpi-tile-info,
+  [style*="cursor:pointer"]:has(> svg:only-child), [style*="cursor: pointer"]:has(> svg:only-child) { position: relative; }
+  button[style*="width:11px"]::after, button[style*="width: 11px"]::after, .chii-kpi-tile-info::after,
+  [style*="cursor:pointer"]:has(> svg:only-child)::after, [style*="cursor: pointer"]:has(> svg:only-child)::after {
     content: ""; position: absolute; inset: -11px;
   }
 
