@@ -323,3 +323,9 @@ html {
 @media (max-width: 1023px) {
   .chii-header-art { display: none !important; }
 }
+
+/* Tablets and desktop: filled (navy / brand) stat cards always show white numbers.
+   Phones keep the white cards with navy numbers (rules above). */
+@media (min-width: 641px) {
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #FFFFFF !important; }
+}
