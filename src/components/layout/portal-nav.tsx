@@ -13,6 +13,7 @@ import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
 import { dashboardsFor, isRole, type DashboardCode, type Role } from "@/lib/access";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 
 // Every portal the Portals switcher can open. Each user sees only the ones their role allows.
 const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: string }[] = [
@@ -60,12 +61,13 @@ export default function PortalNav({ portal }: { portal: Portal }) {
     return () => { active = false; };
   }, []);
 
+  const activeLabel = config.items.find(i => i.href === activeHref)?.label ?? config.items[0].label;
   const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role).includes(c.code)
     && (c.portal !== "alu" || aluChii));
 
   return (
     <div data-export-ignore className="border-b border-gray-200 sticky top-0 z-50" style={{ backgroundColor: "var(--bg-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center h-16 gap-2 sm:gap-3">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center h-14 md:h-16 gap-2 sm:gap-3">
 
         {/* Wordmark */}
         <Link href={config.rootHref} className="flex items-center gap-2.5 flex-shrink-0 group">
@@ -92,6 +94,9 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         </Link>
 
         <div className="h-6 w-px bg-gray-200 flex-shrink-0" />
+
+        {/* Phones: the page you are on (the tabs live in the bottom bar) */}
+        <p className="md:hidden min-w-0 flex-1 truncate text-[13px] font-extrabold" style={{ color: tabAccent }}>{activeLabel}</p>
 
         {/* Tabs — full row once there's room for the longest portal's items, collapses to a hamburger menu below */}
         <nav className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
@@ -122,7 +127,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             onClick={() => setMenuOpen(open => !open)}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
-            className="xl:hidden flex items-center justify-center w-8 h-8 rounded-md border transition-colors flex-shrink-0"
+            className="hidden md:flex xl:hidden items-center justify-center w-8 h-8 rounded-md border transition-colors flex-shrink-0"
             style={{ borderColor: "var(--border-default)", color: accent, backgroundColor: "var(--bg-surface)" }}
           >
             {menuOpen ? <X size={16} /> : <Menu size={16} />}
@@ -171,7 +176,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             href="/sign-in"
             title="Sign out"
             onClick={e => { e.preventDefault(); signOutToSignIn(); }}
-            className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-bold uppercase tracking-wide transition-colors flex-shrink-0"
+            className="hidden md:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-bold uppercase tracking-wide transition-colors flex-shrink-0"
             style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
           >
             <LogOut size={10} />
@@ -180,9 +185,18 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         </div>
       </div>
 
-      {/* Mobile/tablet menu — mirrors the desktop tabs as a vertical list */}
+      {/* Phones: Program Manager style bottom tab bar with a "More" sheet */}
+      <MobileTabBar
+        tabs={config.items}
+        activeLabel={activeLabel}
+        portals={switchChoices.map(c => ({ label: c.label, desc: c.desc, href: PORTAL_NAVS[c.portal].rootHref, color: getPortalTheme(c.portal).brand }))}
+        onDownload={() => downloadDashboard(document.title || "dashboard")}
+        onSignOut={() => signOutToSignIn()}
+      />
+
+      {/* Tablet menu — mirrors the desktop tabs as a vertical list */}
       {menuOpen && (
-        <nav className="xl:hidden border-t border-gray-200 px-3 py-2 flex flex-col max-h-[calc(100vh-4rem)] overflow-y-auto" style={{ backgroundColor: "var(--bg-surface)" }}>
+        <nav className="hidden md:flex xl:hidden border-t border-gray-200 px-3 py-2 flex flex-col max-h-[calc(100vh-4rem)] overflow-y-auto" style={{ backgroundColor: "var(--bg-surface)" }}>
           {config.items.map(({ label, href }) => {
             const isActive = href === activeHref;
             return (

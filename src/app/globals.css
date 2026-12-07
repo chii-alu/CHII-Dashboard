@@ -114,7 +114,17 @@ html {
 
   /* Phone headers: tighter hero, metadata as a short stacked list */
   .chii-meta-sep { display: none; }
-  .chii-meta-row { flex-direction: column; gap: 2px !important; }
+  .chii-meta-row { flex-direction: column; gap: 1px !important; font-size: 11px !important; margin-top: 6px !important; }
+  /* Phone headers are plain brand blue: no side artwork or pattern */
+  .chii-header-art { display: none !important; }
+
+  /* HEMP At a Glance: map moves to its own page; cards two across, at phone size */
+  .chii-glance-map { display: none !important; }
+  .chii-glance-grid { gap: 18px !important; }
+  .chii-glance-cards { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; }
+  .chii-kpi { min-height: 104px !important; padding: 9px 9px 8px 10px !important; border-left-width: 4px !important; }
+  .chii-kpi .chii-kpi-label { font-size: 9px !important; }
+  .chii-kpi .chii-kpi-value { font-size: 20px !important; }
 
   /* Every multi-column grid (stats cards, chart panels, filters) stacks into one column */
   div[style*="grid-template-columns"] {
@@ -155,3 +165,13 @@ html {
 }
 .chii-rail::-webkit-scrollbar { display: none; }
 .chii-rail > * { scroll-snap-align: center; flex-shrink: 0; }
+
+/* Map pages (/executive/at-a-glance/map, /hemp/map): the map fills the screen between the bars */
+.chii-map-page {
+  height: calc(100vh - 64px);
+}
+@media (max-width: 767px) {
+  .chii-map-page {
+    height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom));
+  }
+}

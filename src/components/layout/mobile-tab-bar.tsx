@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
   MoreHorizontal, LayoutGrid, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
+  Presentation, CalendarDays, Lightbulb, Image as ImageIcon, Map as MapIcon, Building2,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
@@ -16,12 +17,19 @@ import { useTheme } from "@/hooks/use-theme";
 const NAVY = "#042C53";
 
 type Tab = { label: string; href: string };
-type Portal = { label: string; desc: string; href: string; color: string };
+type Portal = { label: string; desc: string; href: string; color?: string };
 
 /** An icon for a tab, picked from its name so new tabs still get a sensible one. */
 function iconFor(label: string): LucideIcon {
   const l = label.toLowerCase();
   if (l.includes("glance")) return LayoutDashboard;
+  if (l.includes("workshop")) return Presentation;
+  if (l.includes("event")) return CalendarDays;
+  if (l.includes("internship")) return Building2;
+  if (l === "sie" || l.includes("innovation")) return Lightbulb;
+  if (l.includes("course")) return GraduationCap;
+  if (l.includes("gallery")) return ImageIcon;
+  if (l === "map") return MapIcon;
   if (l.includes("outreach")) return Megaphone;
   if (l.includes("youth") || l.includes("work")) return Briefcase;
   if (l.includes("wage") || l.includes("employ")) return Wallet;
@@ -162,7 +170,7 @@ export function MobileTabBar({
                       className="flex items-center gap-3 px-3 py-3"
                       style={{ borderTop: i ? "1px solid #F3F4F6" : "none" }}
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: p.color, color: "white" }}>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: p.color ?? NAVY, color: "white" }}>
                         <LayoutGrid size={15} />
                       </span>
                       <span>

@@ -10,6 +10,7 @@ import HeaderDesign from "@/components/layout/header-design";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import { COUNTRY_COORDS } from "@/lib/country-coords";
+import { PhoneMap, type MapLayer } from "@/components/maps/phone-map";
 import { useCountUp } from "@/components/ui/stat-kpi-card";
 import { getHeadlines } from "@/lib/dashboardData";
 import { useDashboardData } from "@/hooks/useDashboardData";
@@ -385,6 +386,7 @@ function KPICard({
   href,
   secondaryText,
   metric,
+  compact,
 }: {
   label: string;
   value: number | string | null;
@@ -398,7 +400,10 @@ function KPICard({
   secondaryText?: string;
   /** The At a Glance metric this card shows; used to find its target for the chosen year. */
   metric?: string;
+  /** Phones: the same card, smaller (two across). */
+  compact?: boolean;
 }) {
+  const c = !!compact;
   const yearProgress = useContext(YearProgressContext);
   const progress = yearProgress && metric ? yearProgress[metric] ?? progressInsight(null) : null;
   const animated = useCountUp(typeof value === "number" ? value : 0);
@@ -412,12 +417,13 @@ function KPICard({
         backgroundColor: "var(--bg-surface-raised)",
         borderRadius: 10,
         border: "1px solid var(--border-subtle)",
-        borderLeft: "5px solid var(--brand-secondary)",
+        borderLeft: `${c ? 4 : 5}px solid var(--brand-secondary)`,
         position: "relative",
         display: "flex",
         flexDirection: "column",
-        minHeight: 130,
-        padding: "14px 16px",
+        minHeight: c ? 104 : 130,
+        height: c ? "100%" : undefined,
+        padding: c ? "9px 9px 8px 10px" : "14px 16px",
         transition: "all 200ms ease",
         boxShadow: "var(--shadow-md)",
       }}
@@ -431,10 +437,10 @@ function KPICard({
       }}
     >
       {/* Row 1: Label + Info icon + Chevron */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 3, marginBottom: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 3, flex: 1 }}>
-          <p style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--brand-secondary)", lineHeight: 1.2 }}>{label}</p>
-          {info && (
+      <div style={{ display: "flex", alignItems: c ? "flex-start" : "center", justifyContent: "space-between", gap: 3, marginBottom: c ? 4 : 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: c ? 9 : 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--brand-secondary)", lineHeight: 1.2 }}>{label}</p>
+          {info && !c && (
             <div style={{ position: "relative", flexShrink: 0, cursor: "pointer" }}>
               <button
                 onMouseEnter={() => setShowTooltip(true)}
@@ -454,17 +460,17 @@ function KPICard({
         </div>
         {href ? (
           <Link href={href} style={{ display: "flex", cursor: "pointer", flexShrink: 0, transition: "all 200ms ease" }}>
-            <ChevronRight size={16} color="var(--brand-secondary)" style={{ flexShrink: 0 }} />
+            <ChevronRight size={c ? 13 : 16} color="var(--brand-secondary)" style={{ flexShrink: 0 }} />
           </Link>
         ) : (
-          <ChevronRight size={16} color="#D1D5DB" style={{ flexShrink: 0 }} />
+          <ChevronRight size={c ? 13 : 16} color="#D1D5DB" style={{ flexShrink: 0 }} />
         )}
       </div>
 
       {/* Row 2: Icon + value (centered, navy) */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 8, flex: 1 }}>
-        {Icon && <Icon size={18} color="var(--brand-secondary)" style={{ flexShrink: 0, strokeWidth: 2 }} />}
-        <p style={{ fontSize: value === null ? 13 : 28, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: c ? 5 : 8, marginBottom: c ? 4 : 8, flex: 1 }}>
+        {Icon && <Icon size={c ? 14 : 18} color="var(--brand-secondary)" style={{ flexShrink: 0, strokeWidth: 2 }} />}
+        <p style={{ fontSize: value === null ? (c ? 11 : 13) : (c ? 20 : 28), fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1 }}>
           {value === null ? (kpiLoading ? "" : "In coming data") : typeof value === "number" ? Math.round(animated).toLocaleString() : value}
         </p>
       </div>
@@ -489,7 +495,7 @@ function KPICard({
       )}
 
       {/* Row 4: Gender split or secondary text */}
-      <div style={{ display: "flex", gap: 8, paddingTop: 8, justifyContent: "center", alignItems: "center", minHeight: 16 }}>
+      <div style={{ display: "flex", gap: c ? 6 : 8, paddingTop: c ? 2 : 8, justifyContent: "center", alignItems: "center", minHeight: c ? 14 : 16 }}>
         {femalePct !== undefined && malePct !== undefined ? (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
@@ -517,7 +523,7 @@ function KPICard({
             )}
           </>
         ) : (
-          <p style={{ fontSize: 10, fontWeight: 500, color: "var(--text-muted)", lineHeight: 1 }}>
+          <p style={{ fontSize: c ? 9 : 10, fontWeight: 500, color: "var(--text-muted)", lineHeight: c ? 1.2 : 1, textAlign: "center" }}>
             {secondaryText || "—"}
           </p>
         )}
@@ -541,260 +547,27 @@ function usePhone(): boolean | null {
   return phone;
 }
 
-type MapLayer = { key: string; label: string; rows: any[] };
-type CountryRow = { country: string; value: number; female: number | null };
-
-/** One row per country (the API can send a country more than once), largest first, only countries we can place. */
-function byCountry(rows: any[]): CountryRow[] {
-  const m = new Map<string, CountryRow>();
-  for (const r of rows ?? []) {
-    if (!r?.country || !COUNTRY_COORDS[r.country]) continue;
-    const prev = m.get(r.country) ?? { country: r.country, value: 0, female: null };
-    prev.value += Number(r.value) || 0;
-    if (r.female != null) prev.female = (prev.female ?? 0) + Number(r.female);
-    m.set(r.country, prev);
-  }
-  return Array.from(m.values()).sort((a, b) => b.value - a.value);
-}
-
-/**
- * Phone reach map: the map fills the card; chips on top switch what it shows (Outreach, Youth in Work…);
- * a rail of country cards along the bottom is the legend. Swiping the rail flies the map to that
- * country, tapping a marker brings its card into view, and the first card shows every country.
- */
-function PhoneReachMap({ layers }: { layers: MapLayer[] }) {
-  const box = useRef<HTMLDivElement>(null);
-  const rail = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const markers = useRef<{ country: string; el: HTMLDivElement; marker: any }[]>([]);
-  const [ready, setReady] = useState(false);
-  const [layerKey, setLayerKey] = useState<string | null>(null);
-  const [selected, setSelected] = useState(0); // 0 = all countries, n = the nth country
-  const layer = layers.find(l => l.key === layerKey) ?? layers[0];
-  const rows = layer ? byCountry(layer.rows) : [];
-  const total = rows.reduce((s, r) => s + r.value, 0);
-  const others = layers.filter(l => l !== layer).map(l => ({ label: l.label, rows: byCountry(l.rows) }));
-  const rowsKey = JSON.stringify(rows);
-
-  // The map is made once.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      await initMapboxToken().catch(() => null);
-      if (cancelled || !box.current || !mapboxTokenReady) return;
-      const m = new mapboxgl.Map({
-        container: box.current,
-        style: "mapbox://styles/mapbox/dark-v11",
-        center: [20, 2],
-        zoom: 1.9,
-        projection: "mercator" as any,
-        attributionControl: false,
-        cooperativeGestures: true,
-      });
-      mapRef.current = m;
-      m.on("load", () => { if (!cancelled) setReady(true); });
-    })();
-    return () => {
-      cancelled = true;
-      mapRef.current?.remove();
-      mapRef.current = null;
-      markers.current = [];
-    };
-  }, []);
-
-  const showAll = (animate = true) => {
-    const m = mapRef.current;
-    if (!m || !rows.length) return;
-    const b = new mapboxgl.LngLatBounds();
-    // Frame Africa, where nearly all participants are; countries elsewhere are a swipe away on the rail.
-    const inAfrica = (r: CountryRow) => { const [lat, lng] = COUNTRY_COORDS[r.country]; return lat > -36 && lat < 38 && lng > -20 && lng < 55; };
-    const framed = rows.some(inAfrica) ? rows.filter(inAfrica) : rows;
-    framed.forEach(r => { const [lat, lng] = COUNTRY_COORDS[r.country]; b.extend([lng, lat]); });
-    m.fitBounds(b, { padding: { top: 60, bottom: 110, left: 30, right: 30 }, maxZoom: 4, duration: animate ? 900 : 0 });
-  };
-
-  // Markers follow the chosen layer.
-  useEffect(() => {
-    const m = mapRef.current;
-    if (!ready || !m) return;
-    markers.current.forEach(x => x.marker.remove());
-    const max = Math.max(1, ...rows.map(r => r.value));
-    markers.current = rows.map((r, i) => {
-      const [lat, lng] = COUNTRY_COORDS[r.country];
-      const el = document.createElement("div");
-      const size = Math.round(22 + 20 * Math.sqrt(r.value / max));
-      Object.assign(el.style, {
-        width: `${size}px`, height: `${size}px`, borderRadius: "50%", background: "#479BD6",
-        border: "2px solid white", boxShadow: "0 0 0 4px rgba(71,155,214,0.28)", color: "white",
-        display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: "800",
-        transition: "transform 200ms ease, background 200ms ease", cursor: "pointer",
-      } as CSSStyleDeclaration);
-      el.textContent = r.value >= 1000 ? `${(r.value / 1000).toFixed(1)}k` : String(r.value);
-      el.setAttribute("aria-label", `${r.country}: ${r.value.toLocaleString()}`);
-      el.addEventListener("click", e => { e.stopPropagation(); scrollToCard(i + 1); });
-      const marker = new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(m);
-      return { country: r.country, el, marker };
-    });
-    setSelected(0);
-    rail.current?.scrollTo({ left: 0 });
-    showAll(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, rowsKey]);
-
-  // The chosen card drives the map.
-  useEffect(() => {
-    const m = mapRef.current;
-    if (!ready || !m) return;
-    markers.current.forEach((x, i) => {
-      const on = i + 1 === selected;
-      x.el.style.transform = on ? "scale(1.25)" : "scale(1)";
-      x.el.style.background = on ? "#F59E0B" : "#479BD6";
-      x.el.style.zIndex = on ? "2" : "1";
-    });
-    if (selected === 0) return showAll();
-    const r = rows[selected - 1];
-    if (!r) return;
-    const [lat, lng] = COUNTRY_COORDS[r.country];
-    m.flyTo({ center: [lng, lat], zoom: 4.2, offset: [0, -35], duration: 900 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, ready]);
-
-  const scrollToCard = (i: number) => {
-    const card = rail.current?.children[i] as HTMLElement | undefined;
-    if (!card || !rail.current) return;
-    rail.current.scrollTo({ left: card.offsetLeft - (rail.current.clientWidth - card.clientWidth) / 2, behavior: "smooth" });
-    setSelected(i);
-  };
-
-  // Which card is in the middle of the rail once a swipe settles.
-  const settle = useRef<ReturnType<typeof setTimeout>>();
-  const onRailScroll = () => {
-    clearTimeout(settle.current);
-    settle.current = setTimeout(() => {
-      const el = rail.current;
-      if (!el) return;
-      const mid = el.scrollLeft + el.clientWidth / 2;
-      let best = 0, dist = Infinity;
-      Array.from(el.children).forEach((c, i) => {
-        const h = c as HTMLElement;
-        const d = Math.abs(h.offsetLeft + h.clientWidth / 2 - mid);
-        if (d < dist) { dist = d; best = i; }
-      });
-      setSelected(best);
-    }, 120);
-  };
-
-  const cardStyle: React.CSSProperties = {
-    width: "58%", backgroundColor: "var(--bg-surface)", borderRadius: 11, padding: "7px 10px",
-    boxShadow: "0 4px 14px rgba(0,0,0,0.3)", border: "1px solid var(--border-subtle)",
-  };
-
-  return (
-    <div style={{ position: "relative", height: "min(56vh, 480px)", minHeight: 380, borderRadius: 16, overflow: "hidden", backgroundColor: "#1f2937", boxShadow: "var(--shadow-md)" }}>
-      <div ref={box} style={{ position: "absolute", inset: 0 }} />
-
-      {/* Layer chips */}
-      <div className="chii-rail" style={{ position: "absolute", top: 10, left: 0, right: 0, gap: 6, padding: "0 10px", zIndex: 3 }}>
-        {layers.map(l => {
-          const on = l === layer;
-          return (
-            <button key={l.key} onClick={() => setLayerKey(l.key)}
-              style={{ fontSize: 12, fontWeight: 700, padding: "7px 12px", borderRadius: 999, whiteSpace: "nowrap", cursor: "pointer",
-                border: on ? "1px solid white" : "1px solid rgba(255,255,255,0.25)",
-                backgroundColor: on ? "white" : "rgba(15,23,42,0.6)", color: on ? HEADER_NAVY : "white", backdropFilter: "blur(6px)" }}>
-              {l.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Country rail */}
-      <div ref={rail} onScroll={onRailScroll} className="chii-rail"
-        style={{ position: "absolute", left: 0, right: 0, bottom: 10, gap: 8, padding: "0 21%", zIndex: 3 }}>
-        <div style={cardStyle} onClick={() => scrollToCard(0)}>
-          <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{layer?.label ?? "Reach"} · all countries</p>
-          <p style={{ fontSize: 17, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.15, marginTop: 1 }}>
-            {layer ? total.toLocaleString() : "In coming data"}
-          </p>
-          <p style={{ fontSize: 10, color: "var(--text-secondary)", marginTop: 1, whiteSpace: "nowrap" }}>
-            {rows.length ? `${rows.length} ${rows.length === 1 ? "country" : "countries"} · swipe →` : "No country data yet"}
-          </p>
-        </div>
-        {rows.map((r, i) => {
-          const pct = r.female != null && r.value ? Math.round((r.female / r.value) * 1000) / 10 : null;
-          const more = others
-            .map(o => ({ label: o.label, v: o.rows.find(x => x.country === r.country)?.value }))
-            .filter(o => o.v != null);
-          return (
-            <div key={r.country} style={cardStyle} onClick={() => scrollToCard(i + 1)}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <p style={{ fontSize: 12, fontWeight: 800, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.country}</p>
-                <span style={{ fontSize: 9, fontWeight: 800, color: "var(--text-muted)" }}>#{i + 1}</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 1 }}>
-                <span style={{ fontSize: 17, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.15 }}>{r.value.toLocaleString()}</span>
-                <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text-secondary)" }}>{layer?.label}</span>
-              </div>
-              <p style={{ fontSize: 9.5, color: "var(--text-muted)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {pct !== null && <span style={{ color: RED_FEMALE, fontWeight: 700 }}>{pct}% female · </span>}
-                {more.length ? more.map(o => `${o.label} ${o.v!.toLocaleString()}`).join(" · ") : `${Math.round((r.value / Math.max(total, 1)) * 100)}% of all ${layer?.label.toLowerCase()}`}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 type KpiSpec = React.ComponentProps<typeof KPICard>;
-
-/** Phone KPI tile: the same numbers as KPICard, half the size, the whole tile is the link. */
-function MiniKpi({ label, value, femalePct, malePct, Icon, href, secondaryText, metric }: KpiSpec) {
-  const yearProgress = useContext(YearProgressContext);
-  const progress = yearProgress && metric ? yearProgress[metric] ?? progressInsight(null) : null;
-  const animated = useCountUp(typeof value === "number" ? value : 0);
-  const loading = useContext(KpiLoadingContext);
-  const body = (
-    <div style={{ height: "100%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 12, border: "1px solid var(--border-subtle)", padding: "11px 12px", display: "flex", flexDirection: "column", gap: 6, boxShadow: "var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05))" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        {Icon && <span style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: "var(--bg-tint)", display: "grid", placeItems: "center", flexShrink: 0 }}><Icon size={12} color="var(--brand-secondary)" /></span>}
-        <p style={{ fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-secondary)", lineHeight: 1.15, flex: 1 }}>{label}</p>
-      </div>
-      <p style={{ fontSize: value === null ? 12 : 22, fontWeight: 800, color: "var(--brand-secondary)", lineHeight: 1.1, minHeight: 24 }}>
-        {value === null ? (loading ? "" : "In coming data") : typeof value === "number" ? Math.round(animated).toLocaleString() : value}
-      </p>
-      {progress?.barPct != null && (
-        <div style={{ height: 3, borderRadius: 2, backgroundColor: "var(--border-subtle)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${progress.barPct}%`, backgroundColor: PROGRESS_COLOR[progress.status] }} />
-        </div>
-      )}
-      <p style={{ fontSize: 10.5, fontWeight: 600, color: "var(--text-muted)", lineHeight: 1.25, marginTop: "auto" }}>
-        {femalePct !== undefined && malePct !== undefined
-          ? <><span style={{ color: RED_FEMALE }}>●</span> {femalePct ?? "—"}{femalePct != null && "%"} &nbsp;<span style={{ color: BLUE_MALE }}>●</span> {malePct ?? "—"}{malePct != null && "%"}</>
-          : progress?.caption ?? secondaryText ?? "—"}
-      </p>
-    </div>
-  );
-  return href ? <Link href={href} style={{ display: "block" }}>{body}</Link> : body;
-}
 
 /** Phone KPIs: one segmented switch between the two groups, tiles two across. */
 function PhoneKpis({ groups }: { groups: { title: string; cards: KpiSpec[] }[] }) {
   const [tab, setTab] = useState(0);
   return (
     <div>
-      <div style={{ display: "flex", padding: 3, borderRadius: 12, backgroundColor: "var(--bg-surface-raised)", border: "1px solid var(--border-subtle)", marginBottom: 12 }}>
+      {/* Same look as the desktop section titles (uppercase navy); the chosen one is underlined */}
+      <div role="tablist" style={{ display: "flex", borderBottom: "1px solid var(--border-subtle)", marginBottom: 12 }}>
         {groups.map((g, i) => (
-          <button key={g.title} onClick={() => setTab(i)}
-            style={{ flex: 1, padding: "8px 6px", borderRadius: 9, fontSize: 12, fontWeight: 800, cursor: "pointer", border: "none",
-              backgroundColor: tab === i ? "var(--brand-secondary)" : "transparent", color: tab === i ? "white" : "var(--text-secondary)" }}>
+          <button key={g.title} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
+            style={{ flex: 1, position: "relative", padding: "10px 4px", background: "none", border: "none", cursor: "pointer",
+              fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em",
+              color: tab === i ? HEADER_NAVY : "rgba(16,44,94,0.45)" }}>
             {g.title}
+            {tab === i && <span style={{ position: "absolute", left: "12%", right: "12%", bottom: -1, height: 2.5, borderRadius: "2px 2px 0 0", backgroundColor: HEADER_NAVY }} />}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        {groups[tab].cards.map(c => <MiniKpi key={c.label} {...c} />)}
+      <div className="grid grid-cols-2 gap-2">
+        {groups[tab].cards.map(c => <KPICard key={c.label} {...c} compact />)}
       </div>
     </div>
   );
@@ -1000,7 +773,7 @@ export default function AtAGlancePage() {
     : Object.fromEntries(Object.entries(yearProgressRows).map(([m, row]) => [m, progressInsight(row)]));
   const periodLabel = periodText(year);
 
-  // The 14 headline cards, shown as KPICards on desktop and MiniKpi tiles on phones.
+  // The 14 headline cards, shown as KPICards (compact, two across, on phones).
   const outreachCards: KpiSpec[] = [
     { label: "Total Outreach", metric: outreachRow, value: totalBeneficiaries, femalePct: femaleShare, malePct: maleShare, info: "Total individuals reached across all CHII outreach programs.", Icon: Users, href: "/executive/outreach" },
     { label: "Youth w/ Disability", metric: "Youth with Disability", value: youthDisability, femalePct: disabilityFemalePct, malePct: disabilityMalePct, info: "Youth with disability reached through outreach.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
@@ -1081,13 +854,13 @@ export default function AtAGlancePage() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
               <div>
                 <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)" }}>Where we reach</h2>
-                <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>Swipe the cards or tap a country</p>
+                <p style={{ fontSize: 11.5, color: "var(--text-muted)" }}>Tap the map to explore by country</p>
               </div>
               {filtersControl}
             </div>
             {mapLayers.length > 0
-              ? <PhoneReachMap layers={mapLayers} />
-              : <div style={{ height: 120, borderRadius: 16, border: "1px dashed var(--border-default)", display: "grid", placeItems: "center", fontSize: 12, color: "var(--text-muted)" }}>{outreachMapData ? "In coming data" : "Loading map…"}</div>}
+              ? <PhoneMap variant="preview" layers={mapLayers} href="/executive/at-a-glance/map" />
+              : <div style={{ height: 210, borderRadius: 16, border: "1px dashed var(--border-default)", display: "grid", placeItems: "center", fontSize: 12, color: "var(--text-muted)" }}>{outreachMapData ? "In coming data" : "Loading map…"}</div>}
           </section>
 
           <section>
@@ -1097,13 +870,12 @@ export default function AtAGlancePage() {
 
           <section>
             <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary)", marginBottom: 10 }}>Key insights</h2>
-            <div className="chii-rail" style={{ gap: 10, margin: "0 -16px", padding: "0 16px 4px" }}>
+            <div className="chii-rail" style={{ gap: 8, margin: "0 -16px", padding: "0 16px 4px", alignItems: "stretch" }}>
               {insightCards.map((insight, i) => (
-                <div key={i} style={{ width: "82%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 14, border: "1px solid var(--border-subtle)", borderTop: `4px solid ${insight.accentColor}`, padding: "14px 14px 12px", boxShadow: "var(--shadow-md)" }}>
-                  <p style={{ fontSize: insight.figure === null ? 14 : 26, fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.1 }}>{insight.figure ?? "In coming data"}</p>
-                  <p style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)", marginTop: 6 }}>{insight.title}</p>
-                  {insight.detail && <p style={{ fontSize: 11.5, fontWeight: 500, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.35 }}>{insight.detail}</p>}
-                  {insight.copy && <p style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.45 }}>{insight.copy}</p>}
+                <div key={i} style={{ width: "62%", backgroundColor: "var(--bg-surface-raised)", borderRadius: 12, border: "1px solid var(--border-subtle)", borderTop: `3px solid ${insight.accentColor}`, padding: "9px 11px", boxShadow: "var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.06))" }}>
+                  <p style={{ fontSize: insight.figure === null ? 12 : 19, fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.1 }}>{insight.figure ?? "In coming data"}</p>
+                  <p style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-primary)", marginTop: 3, lineHeight: 1.25 }}>{insight.title}</p>
+                  {insight.detail && <p style={{ fontSize: 10, fontWeight: 500, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{insight.detail}</p>}
                 </div>
               ))}
             </div>
