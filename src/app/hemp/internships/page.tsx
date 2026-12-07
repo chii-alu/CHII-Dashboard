@@ -1,4 +1,5 @@
 "use client";
+import { useScrollToHash } from "@/lib/scroll-to-hash";
 import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
@@ -378,13 +379,13 @@ function DotTrack({ data, color }: { data: NamedValue[] | null; color: (name: st
   );
 }
 
-function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, center }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void;
+function Panel({ id, title, subtitle, info, children, filterOptions, filterValue, onFilterChange, center }: { id?: string; title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void;
   /** Centre the chart vertically when the card is stretched taller by a neighbour in the same row. */
   center?: boolean }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden", ...(center ? { display: "flex", flexDirection: "column" } : {}) }}>
+    <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden", ...(center ? { display: "flex", flexDirection: "column" } : {}) }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2.5, minWidth: 0, flex: 1 }}>
           <div style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: "#479BD6", flexShrink: 0 }} />
@@ -481,6 +482,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
 }
 
 export default function HEMPInternships() {
+  useScrollToHash();
   // Page period filter: Cumulative Total, a year, or a half. Drives the stat cards, their targets and the header period.
   const [filterYear, setFilterYear] = useState(ALL_PERIODS);
   const progressRows = useProgress("HEMP", "Internships", undefined, undefined, filterYear);
@@ -951,7 +953,7 @@ export default function HEMPInternships() {
                   </div>
                 </div>
               </Panel>
-              <Panel title="Participant Trend" subtitle="Interns per internship window, on a timeline" info="Each bar is one internship window, from its first to its last month, with its number of interns. Overlapping bars ran at the same time. The filter picks windows by the half-year they start in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
+              <Panel id="interns-per-window" title="Participant Trend" subtitle="Interns per internship window, on a timeline" info="Each bar is one internship window, from its first to its last month, with its number of interns. Overlapping bars ran at the same time. The filter picks windows by the half-year they start in." filterOptions={trendFilterOptions} filterValue={filterTrend} onFilterChange={setFilterTrend}>
                 <ChartWithPlaceholder data={trendTimeline.length ? trendTimeline : null} height={250}>
                   <WindowTimeline windows={trendTimeline} />
                 </ChartWithPlaceholder>

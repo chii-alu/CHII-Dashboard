@@ -1,4 +1,5 @@
 "use client";
+import { useScrollToHash } from "@/lib/scroll-to-hash";
 import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
@@ -64,11 +65,11 @@ function CwBars({ data, unit = "", color = "#479BD6", legend, labelWidth = 210 }
   );
 }
 
-function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
+function Panel({ id, title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { id?: string; title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
+    <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2.5, minWidth: 0, flex: 1 }}>
           <div style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: "#479BD6", flexShrink: 0 }} />
@@ -218,6 +219,7 @@ const QUALITY_BY_TYPE: any[] = [];
 
 
 export default function CareerWorkshopsPage() {
+  useScrollToHash();
   // Page period filter: Cumulative Total, a year, or a half. Drives the stat cards, their targets and the header period.
   const [filterYear, setFilterYear] = useState(ALL_PERIODS);
   const progressRows = useProgress("HEMP", "Career Workshops", undefined, undefined, filterYear);
@@ -501,7 +503,7 @@ export default function CareerWorkshopsPage() {
             </div>
             <div style={{ marginBottom: 24 }} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Career workshop participants by health interest" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterHealthInterestYear} onFilterChange={setFilterHealthInterestYear}>
+              <Panel id="participants-by-health-interest" title="Participants by Health Interest Area" subtitle="Distribution across health specializations" info="Career workshop participants by health interest" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterHealthInterestYear} onFilterChange={setFilterHealthInterestYear}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   <ChartWithPlaceholder data={healthInterestRows} height={300}>
                   <ResponsiveContainer width="100%" height={300}>

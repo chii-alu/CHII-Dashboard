@@ -1,4 +1,5 @@
 "use client";
+import { useScrollToHash } from "@/lib/scroll-to-hash";
 import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
@@ -125,11 +126,11 @@ function SieColumns({ data, max, color = "#479BD6", legend, height = 250 }: { da
   );
 }
 
-function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
+function Panel({ id, title, subtitle, info, children, filterOptions, filterValue, onFilterChange, filterContent }: { id?: string; title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void; filterContent?: React.ReactNode }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
+    <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 2.5, minWidth: 0, flex: 1 }}>
           <div style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: "#479BD6", flexShrink: 0 }} />
@@ -257,6 +258,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
 }
 
 export default function HEMPSie() {
+  useScrollToHash();
   // Page period filter: Cumulative Total, a year, or a half. Drives the stat cards, their targets and the header period.
   const [filterYear, setFilterYear] = useState(ALL_PERIODS);
   const progressRows = useProgress("HEMP", "SIE", undefined, undefined, filterYear);
@@ -728,7 +730,7 @@ export default function HEMPSie() {
               <Panel title="Participants by Academic Programmes" subtitle="Academic background distribution" info="Number of participants from each academic programme" {...academicPeriod.panel}>
                 <SieColumns data={toBars(academicPeriod.rows)} color={BRAND} legend="Participants" height={300} />
               </Panel>
-              <Panel title="Recruitment Funnel" subtitle="From application to selection to feedback" info="Participants at each stage: Applied, Selected, and Feedback (participants who gave feedback). Hover a point to see the share kept from the stage before." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
+              <Panel id="sie-funnel" title="Recruitment Funnel" subtitle="From application to selection to feedback" info="Participants at each stage: Applied, Selected, and Feedback (participants who gave feedback). Hover a point to see the share kept from the stage before." filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
                 <ChartWithPlaceholder data={funnelData} height={250}><ResponsiveContainer width="100%" height={250}>
                   <LineChart data={funnelData ?? []} margin={{ top: 22, right: 30, bottom: 0, left: -10 }}>
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
