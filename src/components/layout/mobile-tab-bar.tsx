@@ -10,7 +10,7 @@ import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
   MoreHorizontal, ChevronRight, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
   Presentation, CalendarDays, Lightbulb, Image as ImageIcon, Map as MapIcon, Building2,
-  Zap, Handshake, Landmark, Stethoscope, FlaskConical,
+  Zap, Handshake, Landmark, Stethoscope, FlaskConical, UserPlus, LifeBuoy, ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
@@ -24,6 +24,11 @@ type Portal = { label: string; desc: string; href: string; color?: string };
 function iconFor(label: string): LucideIcon {
   const l = label.toLowerCase();
   if (l.includes("glance")) return LayoutDashboard;
+  if (l.includes("onboarding")) return UserPlus;
+  if (l.includes("mission support")) return LifeBuoy;
+  if (l.includes("training")) return GraduationCap;
+  if (l.includes("experiential")) return Lightbulb;
+  if (l.includes("progress")) return ClipboardCheck;
   if (l.includes("fellowship")) return Landmark;
   if (l.includes("expert") || l.includes("residence")) return Stethoscope;
   if (l.includes("research")) return FlaskConical;
@@ -61,6 +66,13 @@ function shortLabel(label: string) {
   if (label === "Youth in Work") return "Youth";
   if (label === "Venture Funding") return "Funding";
   if (label === "Public Sector Fellowship") return "Fellowship";
+  if (label === "Onboarding & Orientation") return "Onboarding";
+  if (label === "Mission Support") return "Support";
+  if (label === "Training & Capacity") return "Training";
+  if (label === "Mentorship & Guidance") return "Mentorship";
+  if (label === "Experiential Learning") return "Learning";
+  if (label === "Research & Innovation") return "Research";
+  if (label === "Progress Monitoring") return "Progress";
   if (label === "Health Expert in Residence Programme") return "Experts";
   if (label === "Research Activities") return "Research";
   if (label === "Executive Courses") return "Courses";

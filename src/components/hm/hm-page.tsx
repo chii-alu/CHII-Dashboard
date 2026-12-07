@@ -19,6 +19,25 @@ import { periodHasTargets } from "@/lib/filter-years";
 import { HM_PAGES, sampleTarget, sampleValue, type HMChart, type HMUnit } from "@/config/hm";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
+/** Shorter section names on phones (the full name stays on desktop). */
+const SHORT_SECTION: Record<string, string> = {
+  "Engagement & Trends": "Trends",
+  "Census & Orientation": "Census",
+  "Support Delivered": "Support",
+  "Mission Progress": "Progress",
+  "Elective Courses": "Electives",
+  "Masterclasses & New Courses": "Masterclasses",
+  "Guidance & Referrals": "Guidance",
+  "Exposure Activities": "Exposure",
+  "Learning & Feedback": "Learning",
+  "Capstone Research": "Capstone",
+  "Support & Connections": "Connections",
+  "Mission & Session Tracking": "Tracking",
+  "Feedback & Follow-up": "Follow-up",
+};
+const sectionLabel = (name: string) =>
+  SHORT_SECTION[name] ? <><span className="chii-long">{name}</span><span className="chii-short">{SHORT_SECTION[name]}</span></> : name;
+
 /* ── HEMP palette ────────────────────────────────────── */
 const BRAND = "#14306B";
 const BRAND_DK = "#0C447C";
@@ -210,21 +229,21 @@ export default function HMPage({ page }: { page: keyof typeof HM_PAGES }) {
         dataSource={DATA_SOURCE.hm}
         lastUpdated="Not yet updated"
         period={period}
-        customContent={<><span aria-hidden="true">·</span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Sample data</span></>}
+        customContent={<><span aria-hidden="true" className="chii-meta-sep">·</span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Sample data</span></>}
       />
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-7">
         <HeaderStatsPanel title="Programme Overview" nowrap={false} columns={config.slug === "glance" ? cards.length : undefined} cards={cards} />
 
         {/* Section pills (left) and the Filters button (right), as on the HEMP pages */}
-        <div style={{ marginBottom: 32, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: 1 }}>
+        <div className="chii-section-bar" style={{ marginBottom: 32, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div className="chii-section-pills" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: 1 }}>
             {config.sections.map(s => {
               const on = s.name === active.name;
               return (
                 <button key={s.name} type="button" onClick={() => setSection(s.name)}
                   style={{ fontSize: 11, fontWeight: on ? 700 : 600, padding: "8px 14px", borderRadius: 20, border: `1px solid ${on ? BRAND : LIGHT_BORDER}`, backgroundColor: on ? BRAND : "white", color: on ? "white" : BRAND_DK, cursor: "pointer", transition: "all 0.2s ease" }}>
-                  {s.name}
+                  {sectionLabel(s.name)}
                 </button>
               );
             })}
