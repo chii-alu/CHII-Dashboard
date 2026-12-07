@@ -282,7 +282,7 @@ function DrillDown({ tables, year }: { tables: AluTable[]; year: string }) {
 /** Section pills, the same style as Outreach. Used for the tabs of a section and for the overview panels. */
 function Pills<K extends string>({ items, active, onChange }: { items: { key: K; label: string }[]; active: K; onChange: (k: K) => void }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {items.map(t => {
         const on = t.key === active;
         return (
@@ -307,8 +307,8 @@ function Pills<K extends string>({ items, active, onChange }: { items: { key: K;
 /** The row of section pills on the left and the Filters button on the right, as on Outreach. */
 function PillRow({ children, filters, onFilters }: { children: React.ReactNode; filters: Filters; onFilters: (f: Filters) => void }) {
   return (
-    <div className="flex flex-wrap lg:flex-nowrap items-center justify-between" style={{ gap: 10 }}>
-      <div className="min-w-0">{children}</div>
+    <div className="chii-section-bar flex flex-wrap lg:flex-nowrap items-center justify-between" style={{ gap: 10 }}>
+      <div className="min-w-0" style={{ display: "flex", flex: "1 1 auto" }}>{children}</div>
       <FiltersMenu filters={filters} onChange={onFilters} />
     </div>
   );

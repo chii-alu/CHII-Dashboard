@@ -388,7 +388,7 @@ export default function MasterclassesPage() {
         />
 
         {/* Section pills (left) + outreach-style filters popover (right) */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div className="chii-section-bar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
           <SectionPills
             accent="#0E4633"
             value={String(activeSection)}

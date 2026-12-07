@@ -280,8 +280,12 @@ html {
   .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-info { color: #102C5E !important; border-color: rgba(16, 44, 94, 0.45) !important; background-color: transparent !important; }
   .chii-kpi-tile[style*="--chii-tile"] svg:not(.chii-kpi-tile-icon) { color: #102C5E !important; stroke: #102C5E !important; opacity: 0.6; }
 }
-:root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
-:root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: var(--text-primary) !important; }
+/* Phones in dark theme: the white cards turn dark, so their numbers go light. Phones only —
+   outside this block it turned the white numbers on the navy desktop cards dark. */
+@media (max-width: 640px) {
+  :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
+  :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: var(--text-primary) !important; }
+}
 
 /* HECO At a Glance (phones): headline cards two to a row, beating the one-column grid rule. */
 @media (max-width: 640px) {
@@ -327,5 +331,6 @@ html {
 /* Tablets and desktop: filled (navy / brand) stat cards always show white numbers.
    Phones keep the white cards with navy numbers (rules above). */
 @media (min-width: 641px) {
-  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #FFFFFF !important; }
+  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
+  :root[data-theme] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #FFFFFF !important; }
 }
