@@ -253,8 +253,8 @@ export default function WageEmploymentPage() {
               tooltip="Median number of months from completing a program to first wage employment." />
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div className="chii-section-bar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {WE_SECTIONS.map(({ n, label }) => (
                 <button key={n} onClick={() => setActiveSection(n)}
                   style={{ fontSize: 11.5, fontWeight: 700, padding: "7px 13px", borderRadius: 999, cursor: "pointer",

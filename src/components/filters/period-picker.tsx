@@ -1,6 +1,7 @@
 "use client";
 // Two-step period filter: pick a year first, then (for years reported in halves) Full Year, H1 or H2.
 // The value is the same period label used everywhere (see lib/filter-years), so pages filter as before.
+import { useEffect, useState } from "react";
 import { ALL_PERIODS, FILTER_YEARS, HALF_YEARS, PERIOD_FILTER_OPTIONS, parsePeriod, type Half } from "@/lib/filter-years";
 
 /** True when an option list is the period list, so a renderer should show the PeriodPicker instead. */
@@ -35,6 +36,10 @@ export function PeriodPicker({
   /** Only offer these periods (labels such as "2025", "H1 2026", "2026 (Full Year)"). Omit to offer every year and half. */
   options?: readonly string[];
 }) {
+  // Phones always get the year pills: a native dropdown there renders at 16px (to stop iOS zooming)
+  // and looks out of place next to the rest of the filter.
+  const phone = usePhone();
+  if (phone) variant = "pills";
   const { year, half } = parsePeriod(value === allValue ? null : value);
   // Periods on offer: every year and half, or only those named in `options`.
   const offered = options ? options.map(o => parsePeriod(o === allValue ? null : o)).filter(p => p.year !== null) : null;
@@ -91,4 +96,16 @@ export function PeriodPicker({
       )}
     </div>
   );
+}
+
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return phone;
 }

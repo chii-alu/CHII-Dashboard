@@ -496,8 +496,8 @@ export default function OutreachPage() {
           </div>
 
           {/* Section pills (left) + compact filters dropdown (right) */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div className="chii-section-bar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {OA_SECTIONS.map(({ n, label }) => {
                 const on = activeSection === n;
                 return (

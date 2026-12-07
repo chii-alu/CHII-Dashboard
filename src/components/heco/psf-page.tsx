@@ -98,7 +98,7 @@ export default function PsfPage() {
           <HeaderStatsPanel title="Programme Overview" progressRows={progressRows} columns={6} cards={statCards} />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="chii-section-pills flex flex-wrap items-center gap-2">
           {CATEGORIES.map(category => {
             const on = activeCategory === category.name;
             return (

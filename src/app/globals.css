@@ -139,6 +139,32 @@ html {
   .chii-kpi-tile .chii-kpi-tile-value { font-size: 19px !important; }
   .chii-kpi-tile .chii-kpi-tile-icon { width: 16px; height: 16px; }
 
+  /* Section pills under the stats: one row. Smaller pills; if they still do not fit, the row
+     slides sideways inside itself (the Filters button stays put on the right). */
+  .chii-section-bar { flex-wrap: nowrap !important; gap: 8px !important; }
+  .chii-section-pills {
+    flex-wrap: nowrap !important; gap: 6px !important; min-width: 0; flex: 1 1 auto;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chii-section-pills::-webkit-scrollbar { display: none; }
+  /* One pill style on every dashboard (each keeps its own colour for the chosen pill) */
+  .chii-section-pills > button {
+    flex-shrink: 0; white-space: nowrap; line-height: 1.2 !important;
+    font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+    padding: 7px 11px !important; border-radius: 999px !important; text-transform: none !important;
+    transition: none !important;
+  }
+  .chii-section-bar > :not(.chii-section-pills) { flex-shrink: 0; }
+  /* ...and the Filters button beside them, the same size and shape */
+  .chii-section-bar > :not(.chii-section-pills) > button,
+  .chii-section-bar > button {
+    font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+    padding: 7px 11px !important; border-radius: 999px !important; text-transform: none !important;
+    border-width: 1px !important; gap: 5px !important; line-height: 1.2 !important; height: auto !important;
+  }
+  .chii-section-bar > :not(.chii-section-pills) > button svg,
+  .chii-section-bar > button svg { width: 12px !important; height: 12px !important; }
+
   /* Every multi-column grid (stats cards, chart panels, filters) stacks into one column */
   div[style*="grid-template-columns"] {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -164,7 +190,7 @@ html {
 /* Phones: room for the fixed bottom tab bar (components/layout/mobile-tab-bar) */
 @media (max-width: 767px) {
   body.chii-has-tabbar {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
 }
 
@@ -185,6 +211,6 @@ html {
 }
 @media (max-width: 767px) {
   .chii-map-page {
-    height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 56px - 56px - env(safe-area-inset-bottom));
   }
 }

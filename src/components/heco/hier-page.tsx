@@ -83,7 +83,7 @@ export default function HierPage() {
       <div className="max-w-[1440px] mx-auto px-6 py-7 space-y-7">
         <HeaderStatsPanel title="Programme Overview" progressRows={progressRows} columns={6} cards={statCards} />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="chii-section-pills flex flex-wrap items-center gap-2">
           {CATEGORIES.map(category => {
             const on = activeCategory === category.name;
             return (

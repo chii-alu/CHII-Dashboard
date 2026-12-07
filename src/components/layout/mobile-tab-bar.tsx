@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Megaphone, Briefcase, Wallet, Rocket, GraduationCap, FileText, BookOpen,
-  MoreHorizontal, LayoutGrid, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
+  MoreHorizontal, ChevronRight, Download, LogOut, Sun, Moon, X, Circle, Users, Globe2, BarChart3,
   Presentation, CalendarDays, Lightbulb, Image as ImageIcon, Map as MapIcon, Building2,
   type LucideIcon,
 } from "lucide-react";
@@ -86,73 +86,65 @@ export function MobileTabBar({
 
   return (
     <>
+      {/* Bottom bar: the desktop tab style turned on its side. Navy active tab with the same
+          2.5px bar (on top here), muted navy for the rest. */}
       <nav
         aria-label="Dashboard sections"
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 backdrop-blur"
-        style={{ backgroundColor: "rgba(255,255,255,0.95)", paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
+        style={{ backgroundColor: "var(--bg-surface, #fff)", borderColor: "var(--border-default, #E5E7EB)", boxShadow: "0 -1px 3px rgba(0,0,0,0.06)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-5">
           {primary.map(t => (
             <BottomLink key={t.label} href={t.href} label={shortLabel(t.label)} Icon={iconFor(t.label)} active={t.label === activeLabel} />
           ))}
-          <button
-            onClick={() => setMoreOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            className="flex h-16 flex-col items-center justify-center gap-1"
-            style={{ color: activeInMore || moreOpen ? NAVY : "#6B7280" }}
-          >
-            <Pill active={activeInMore || moreOpen}><MoreHorizontal size={20} strokeWidth={2.2} /></Pill>
-            <span className="text-[11px] font-semibold leading-none">{activeInMore ? shortLabel(activeLabel) : "More"}</span>
-          </button>
+          <TabButton onClick={() => setMoreOpen(true)} label={activeInMore ? shortLabel(activeLabel) : "More"} Icon={MoreHorizontal}
+            active={activeInMore || moreOpen} aria-haspopup="dialog" aria-expanded={moreOpen} />
         </div>
       </nav>
 
-      {/* "More" bottom sheet */}
-      <div
-        className="md:hidden fixed inset-0 z-[60]"
-        style={{ pointerEvents: moreOpen ? "auto" : "none" }}
-        aria-hidden={!moreOpen}
-      >
-        <div
-          onClick={() => setMoreOpen(false)}
-          className="absolute inset-0 transition-opacity duration-200"
-          style={{ backgroundColor: "rgba(4,20,45,0.45)", opacity: moreOpen ? 1 : 0 }}
-        />
+      {/* "More" sheet, built from the dashboard's own pieces: section header, card tiles, the Portals list */}
+      <div className="md:hidden fixed inset-0 z-[60]" style={{ pointerEvents: moreOpen ? "auto" : "none" }} aria-hidden={!moreOpen}>
+        <div onClick={() => setMoreOpen(false)} className="absolute inset-0 transition-opacity duration-200"
+          style={{ backgroundColor: "rgba(4,20,45,0.45)", opacity: moreOpen ? 1 : 0 }} />
         <div
           role="dialog"
           aria-modal="true"
           aria-label="More"
-          className="absolute inset-x-0 bottom-0 flex max-h-[88%] flex-col rounded-t-2xl bg-white shadow-2xl transition-transform duration-300"
+          className="absolute inset-x-0 bottom-0 flex max-h-[88%] flex-col transition-transform duration-300"
           style={{
+            backgroundColor: "var(--bg-page, #F8FAFC)",
+            borderRadius: "14px 14px 0 0",
+            boxShadow: "0 -8px 32px rgba(4,20,45,0.18)",
             transform: moreOpen ? "translateY(0)" : "translateY(105%)",
             transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1)",
-            paddingBottom: "max(env(safe-area-inset-bottom), 16px)",
+            paddingBottom: "max(env(safe-area-inset-bottom), 14px)",
           }}
         >
-          <button onClick={() => setMoreOpen(false)} aria-label="Close" className="mx-auto mt-2.5 block h-1.5 w-10 rounded-full bg-gray-300" />
-          <div className="flex items-center justify-between px-5 pt-3 pb-2">
-            <p className="text-[15px] font-extrabold" style={{ color: NAVY }}>All sections</p>
-            <button onClick={() => setMoreOpen(false)} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600">
-              <X size={16} />
+          <span className="mx-auto mt-2 block h-1 w-9 rounded-full" style={{ backgroundColor: "#D1D5DB" }} />
+          <div className="flex items-center justify-between px-4 pt-3 pb-3">
+            <SectionTitle>All sections</SectionTitle>
+            <button onClick={() => setMoreOpen(false)} aria-label="Close" className="flex h-7 w-7 items-center justify-center rounded-md border"
+              style={{ borderColor: "var(--border-default, #E5E7EB)", color: NAVY, backgroundColor: "var(--bg-surface, #fff)" }}>
+              <X size={14} />
             </button>
           </div>
 
-          <div className="overflow-y-auto px-4 pb-2">
-            <div className="grid grid-cols-3 gap-2">
+          <div className="overflow-y-auto px-4 pb-1">
+            {/* Section tiles: the KPI card look (white, navy left edge, uppercase label) */}
+            <div className="grid grid-cols-2 gap-2">
               {tabs.map(t => {
                 const Icon = iconFor(t.label);
                 const active = t.label === activeLabel;
                 return (
-                  <Link
-                    key={t.label}
-                    href={t.href}
-                    onClick={() => setMoreOpen(false)}
-                    className="flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center"
-                    style={{ borderColor: active ? NAVY : "#E5E7EB", backgroundColor: active ? "#EFF6FF" : "white", color: active ? NAVY : "#374151" }}
-                  >
-                    <Icon size={20} strokeWidth={2} />
-                    <span className="text-[11.5px] font-bold leading-tight">{t.label}</span>
+                  <Link key={t.label} href={t.href} onClick={() => setMoreOpen(false)}
+                    className="flex items-center gap-2.5 px-3"
+                    style={{
+                      height: 46, borderRadius: 10, backgroundColor: active ? "#EFF6FF" : "var(--bg-surface, #fff)",
+                      border: "1px solid var(--border-subtle, #E5E7EB)", borderLeft: `4px solid ${active ? NAVY : "rgba(4,44,83,0.18)"}`,
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.06)", color: NAVY,
+                    }}>
+                    <Icon size={15} strokeWidth={2.2} />
+                    <span className="truncate" style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em" }}>{t.label}</span>
                   </Link>
                 );
               })}
@@ -160,33 +152,28 @@ export function MobileTabBar({
 
             {portals.length > 0 && (
               <div className="mt-4">
-                <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">Switch portal</p>
-                <div className="overflow-hidden rounded-xl border border-gray-200">
-                  {portals.map((p, i) => (
-                    <Link
-                      key={p.label}
-                      href={p.href}
-                      onClick={() => setMoreOpen(false)}
-                      className="flex items-center gap-3 px-3 py-3"
-                      style={{ borderTop: i ? "1px solid #F3F4F6" : "none" }}
-                    >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: p.color ?? NAVY, color: "white" }}>
-                        <LayoutGrid size={15} />
-                      </span>
+                <Eyebrow>Switch portal</Eyebrow>
+                <List>
+                  {portals.map(p => (
+                    <Link key={p.label} href={p.href} onClick={() => setMoreOpen(false)} className="flex items-center justify-between px-3 py-2.5">
                       <span>
-                        <span className="block text-[13px] font-bold text-gray-900 leading-none">{p.label}</span>
-                        <span className="block text-[11px] text-gray-500 mt-1">{p.desc}</span>
+                        <span className="block text-[12px] font-bold leading-none" style={{ color: "var(--text-primary, #111827)" }}>{p.label}</span>
+                        <span className="block text-[10px] mt-1" style={{ color: "var(--text-muted, #9CA3AF)" }}>{p.desc}</span>
                       </span>
+                      <ChevronRight size={14} color="#9CA3AF" />
                     </Link>
                   ))}
-                </div>
+                </List>
               </div>
             )}
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <SheetAction onClick={() => { setMoreOpen(false); onDownload(); }} Icon={Download} label="Download" />
-              <SheetAction onClick={toggleTheme} Icon={dark ? Sun : Moon} label={dark ? "Light mode" : "Dark mode"} />
-              <SheetAction onClick={() => { setMoreOpen(false); onSignOut(); }} Icon={LogOut} label="Sign out" danger />
+            <div className="mt-4">
+              <Eyebrow>Account</Eyebrow>
+              <List>
+                <ActionRow onClick={() => { setMoreOpen(false); onDownload(); }} Icon={Download} label="Download this page" />
+                <ActionRow onClick={toggleTheme} Icon={dark ? Sun : Moon} label={dark ? "Light mode" : "Dark mode"} />
+                <ActionRow onClick={() => { setMoreOpen(false); onSignOut(); }} Icon={LogOut} label="Logout" />
+              </List>
             </div>
           </div>
         </div>
@@ -195,40 +182,64 @@ export function MobileTabBar({
   );
 }
 
-function Pill({ active, children }: { active: boolean; children: React.ReactNode }) {
+/** Section header used across the dashboard: navy accent bar + uppercase title. */
+function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className="flex h-7 w-12 items-center justify-center rounded-full transition-colors"
-      style={{ backgroundColor: active ? "#DBEAFE" : "transparent" }}
-    >
+    <div className="flex items-center gap-2">
+      <span style={{ width: 3, height: 16, borderRadius: 999, backgroundColor: NAVY }} />
+      <p style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: NAVY, lineHeight: 1.2 }}>{children}</p>
+    </div>
+  );
+}
+
+/** Small grey heading, as in the desktop Portals dropdown ("SWITCH PORTAL"). */
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="px-1 pb-1.5 text-[9px] font-bold uppercase tracking-[0.12em]" style={{ color: "#9CA3AF" }}>{children}</p>;
+}
+
+function List({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden divide-y" style={{ borderRadius: 10, border: "1px solid var(--border-subtle, #E5E7EB)", backgroundColor: "var(--bg-surface, #fff)", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", borderColor: "var(--border-subtle, #E5E7EB)" }}>
       {children}
-    </span>
+    </div>
+  );
+}
+
+function ActionRow({ onClick, Icon, label }: { onClick: () => void; Icon: LucideIcon; label: string }) {
+  return (
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left" style={{ borderColor: "var(--border-subtle, #F3F4F6)" }}>
+      <Icon size={13} color="#6B7280" />
+      <span className="text-[12px] font-bold" style={{ color: "var(--text-primary, #111827)" }}>{label}</span>
+    </button>
+  );
+}
+
+const INACTIVE = "rgba(4,44,83,0.45)";
+
+function TabInner({ label, Icon, active }: { label: string; Icon: LucideIcon; active: boolean }) {
+  return (
+    <>
+      {active && <span className="absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full" style={{ backgroundColor: NAVY }} />}
+      <Icon size={19} strokeWidth={active ? 2.3 : 2} />
+      <span className="max-w-full truncate px-1" style={{ fontSize: 10.5, fontWeight: 700, lineHeight: 1 }}>{label}</span>
+    </>
   );
 }
 
 function BottomLink({ href, label, Icon, active }: { href: string; label: string; Icon: LucideIcon; active: boolean }) {
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className="flex h-16 flex-col items-center justify-center gap-1"
-      style={{ color: active ? NAVY : "#6B7280" }}
-    >
-      <Pill active={active}><Icon size={20} strokeWidth={active ? 2.4 : 2} /></Pill>
-      <span className={`text-[11px] leading-none ${active ? "font-extrabold" : "font-semibold"}`}>{label}</span>
+    <Link href={href} aria-current={active ? "page" : undefined}
+      className="relative flex h-14 flex-col items-center justify-center gap-1" style={{ color: active ? NAVY : INACTIVE }}>
+      <TabInner label={label} Icon={Icon} active={active} />
     </Link>
   );
 }
 
-function SheetAction({ onClick, Icon, label, danger }: { onClick: () => void; Icon: LucideIcon; label: string; danger?: boolean }) {
+function TabButton({ onClick, label, Icon, active, ...aria }: { onClick: () => void; label: string; Icon: LucideIcon; active: boolean } & React.AriaAttributes) {
   return (
-    <button
-      onClick={onClick}
-      className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-gray-50 px-2 py-3"
-      style={{ color: danger ? "#B42318" : "#374151" }}
-    >
-      <Icon size={18} />
-      <span className="text-[11.5px] font-bold">{label}</span>
+    <button onClick={onClick} {...aria}
+      className="relative flex h-14 flex-col items-center justify-center gap-1" style={{ color: active ? NAVY : INACTIVE }}>
+      <TabInner label={label} Icon={Icon} active={active} />
     </button>
   );
 }

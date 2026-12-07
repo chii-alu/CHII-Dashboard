@@ -171,7 +171,7 @@ export function SectionTabs({ categories, active, onChange }: { categories: Sect
   const current = categories.find(c => c.name === active) ?? categories[0];
   return (
     <>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="chii-section-pills" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {categories.map(category => {
           const on = current.name === category.name;
           return (
