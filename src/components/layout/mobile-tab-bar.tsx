@@ -119,7 +119,7 @@ export function MobileTabBar({
           2.5px bar (on top here), muted navy for the rest. */}
       <nav
         aria-label="Dashboard sections"
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t"
+        className="xl:hidden fixed inset-x-0 bottom-0 z-40 border-t"
         style={{ backgroundColor: "var(--bg-surface, #fff)", borderColor: "var(--border-default, #E5E7EB)", boxShadow: "0 -1px 3px rgba(0,0,0,0.06)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-5">
@@ -132,7 +132,7 @@ export function MobileTabBar({
       </nav>
 
       {/* "More" sheet, built from the dashboard's own pieces: section header, card tiles, the Portals list */}
-      <div className="md:hidden fixed inset-0 z-[60]" style={{ pointerEvents: moreOpen ? "auto" : "none" }} aria-hidden={!moreOpen}>
+      <div className="xl:hidden fixed inset-0 z-[60]" style={{ pointerEvents: moreOpen ? "auto" : "none" }} aria-hidden={!moreOpen}>
         <div onClick={() => setMoreOpen(false)} className="absolute inset-0 transition-opacity duration-200"
           style={{ backgroundColor: "rgba(4,20,45,0.45)", opacity: moreOpen ? 1 : 0 }} />
         <div

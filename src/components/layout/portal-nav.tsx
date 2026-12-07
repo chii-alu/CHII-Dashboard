@@ -6,7 +6,7 @@ import { downloadDashboard } from "@/lib/download-dashboard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Download, LayoutGrid, LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, Download, LayoutGrid, LogOut } from "lucide-react";
 import { getPortalTheme, type Portal } from "@/theme/portals";
 import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
@@ -28,7 +28,6 @@ const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: str
 
 export default function PortalNav({ portal }: { portal: Portal }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [aluChii, setAluChii] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -41,9 +40,8 @@ export default function PortalNav({ portal }: { portal: Portal }) {
   const tabAccent = portal === "hemp" ? "#042C53" : accent;
   const activeHref = resolveActiveHref(pathname, config.items.map(i => i.href), config.rootHref);
 
-  // Route changes should close any open mobile menu.
+  // Route changes close the portal switcher.
   useEffect(() => {
-    setMenuOpen(false);
     setSwitchOpen(false);
   }, [pathname]);
 
@@ -67,7 +65,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
 
   return (
     <div data-export-ignore className="border-b border-gray-200 sticky top-0 z-50" style={{ backgroundColor: "var(--bg-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center h-14 md:h-16 gap-2 sm:gap-3">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center h-14 xl:h-16 gap-2 sm:gap-3">
 
         {/* Wordmark */}
         <Link href={config.rootHref} className="flex items-center gap-2.5 flex-shrink-0 group min-h-[40px]">
@@ -96,7 +94,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         <div className="h-6 w-px bg-gray-200 flex-shrink-0" />
 
         {/* Phones: the page you are on (the tabs live in the bottom bar) */}
-        <p className="md:hidden min-w-0 flex-1 truncate text-[13px] font-extrabold" style={{ color: tabAccent }}>{activeLabel}</p>
+        <p className="xl:hidden min-w-0 flex-1 truncate text-[13px] font-extrabold" style={{ color: tabAccent }}>{activeLabel}</p>
 
         {/* Tabs — full row once there's room for the longest portal's items, collapses to a hamburger menu below */}
         <nav className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
@@ -123,20 +121,11 @@ export default function PortalNav({ portal }: { portal: Portal }) {
 
         {/* Controls */}
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
-          <button
-            onClick={() => setMenuOpen(open => !open)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={menuOpen}
-            className="hidden md:flex xl:hidden items-center justify-center w-8 h-8 rounded-md border transition-colors flex-shrink-0"
-            style={{ borderColor: "var(--border-default)", color: accent, backgroundColor: "var(--bg-surface)" }}
-          >
-            {menuOpen ? <X size={16} /> : <Menu size={16} />}
-          </button>
 
           <button
             title="Download this dashboard as PNG"
             onClick={() => downloadDashboard(document.title || "dashboard")}
-            className="hidden sm:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
+            className="hidden xl:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
             style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
           >
             <Download size={12} />
@@ -146,7 +135,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             <div className="relative flex-shrink-0" ref={switchRef}>
               <button
                 onClick={() => setSwitchOpen(v => !v)}
-                className="hidden sm:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors"
+                className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors"
                 style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
               >
                 <LayoutGrid size={10} />
@@ -176,7 +165,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             href="/sign-in"
             title="Sign out"
             onClick={e => { e.preventDefault(); signOutToSignIn(); }}
-            className="hidden md:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-bold uppercase tracking-wide transition-colors flex-shrink-0"
+            className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-bold uppercase tracking-wide transition-colors flex-shrink-0"
             style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
           >
             <LogOut size={10} />
@@ -193,28 +182,6 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         onDownload={() => downloadDashboard(document.title || "dashboard")}
         onSignOut={() => signOutToSignIn()}
       />
-
-      {/* Tablet menu — mirrors the desktop tabs as a vertical list */}
-      {menuOpen && (
-        <nav className="hidden md:flex xl:hidden border-t border-gray-200 px-3 py-2 flex flex-col max-h-[calc(100vh-4rem)] overflow-y-auto" style={{ backgroundColor: "var(--bg-surface)" }}>
-          {config.items.map(({ label, href }) => {
-            const isActive = href === activeHref;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className="flex items-center px-3 py-3 rounded-md text-[13px] font-bold transition-colors"
-                style={{
-                  color: isActive ? tabAccent : "var(--text-secondary)",
-                  backgroundColor: isActive ? `${tabAccent}14` : "transparent",
-                }}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
     </div>
   );
 }

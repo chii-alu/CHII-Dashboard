@@ -13,7 +13,7 @@ function seed(text: string): number {
 }
 
 // The card counts up to its value, so each format rounds to whole numbers.
-const usd = (n: number) => `$${Math.round(n / 1000).toLocaleString("en-US")}K`;
+const usd = (n: number) => `${Math.round(n / 1000).toLocaleString("en-US")}K`; // no $ on stats cards
 const pct = (n: number) => `${Math.round(n)}%`;
 const count = (n: number) => Math.round(n).toLocaleString("en-US");
 

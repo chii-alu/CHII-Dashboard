@@ -204,8 +204,8 @@ html {
   }
 }
 
-/* Phones: room for the fixed bottom tab bar (components/layout/mobile-tab-bar) */
-@media (max-width: 767px) {
+/* Phones and tablets: room for the fixed bottom tab bar (components/layout/mobile-tab-bar) */
+@media (max-width: 1279px) {
   body.chii-has-tabbar {
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
@@ -226,7 +226,7 @@ html {
 .chii-map-page {
   height: calc(100vh - 64px);
 }
-@media (max-width: 767px) {
+@media (max-width: 1279px) {
   .chii-map-page {
     height: calc(100dvh - 56px - 56px - env(safe-area-inset-bottom));
   }
@@ -316,4 +316,10 @@ html {
   }
 
   input[type="checkbox"]:not([class*="mapbox"]) { width: 18px; height: 18px; }
+}
+
+/* Tablets: the header art overlaps the meta line at this width, so drop it as on phones
+   (the white pattern stays). */
+@media (max-width: 1023px) {
+  .chii-header-art { display: none !important; }
 }
