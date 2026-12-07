@@ -72,7 +72,7 @@ export function computeHentInsights(rows: HentRow[], periodValue: string | null)
     const womenShare = ventures && women !== null ? pct(women, ventures) : null;
     const gap = share === null ? "" : share >= GENDER_PARITY_TARGET
       ? `At or above the ${GENDER_PARITY_TARGET}% parity target`
-      : `${Math.round(GENDER_PARITY_TARGET - share)} pts below ${GENDER_PARITY_TARGET}% parity`;
+      : `${Math.round(GENDER_PARITY_TARGET - share)} ${Math.round(GENDER_PARITY_TARGET - share) === 1 ? "pt" : "pts"} below ${GENDER_PARITY_TARGET}% parity`;
     out.push({
       key: "gender",
       title: "Gender Balance",
