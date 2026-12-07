@@ -4,7 +4,7 @@ import { progressFor } from "@/lib/progressLabels";
 import { useProgress } from "@/hooks/useProgress";
 import { useEffect, useRef, useState } from "react";
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
-import { Users, Briefcase, TrendingUp, Zap, Target, Award, Handshake, Info, ChevronRight, type LucideIcon } from "lucide-react";
+import { Users, Briefcase, TrendingUp, Zap, Target, Award, Handshake, Info, type LucideIcon } from "lucide-react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import PortalNav from "@/components/layout/portal-nav";
@@ -99,7 +99,6 @@ function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
             </div>
           )}
         </div>
-        <ChevronRight size={16} color="#D1D5DB" style={{ flexShrink: 0 }} />
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flex: 1 }}>

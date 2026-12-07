@@ -174,9 +174,7 @@ function KPICard({
           <Link href={href} style={{ display: "flex", cursor: "pointer", flexShrink: 0, transition: "all 200ms ease" }}>
             <ChevronRight size={16} color={HEADER_NAVY} style={{ flexShrink: 0 }} />
           </Link>
-        ) : (
-          <ChevronRight size={16} color="#D1D5DB" style={{ flexShrink: 0 }} />
-        )}
+        ) : null}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flex: 1 }}>
@@ -784,7 +782,7 @@ export default function HEMPPage() {
                 value={headlineValue("Career Exposure") ?? "In coming data"}
                 info="Exposure events and workshop participation toward 2030 target."
                 Icon={BookOpen}
-                href="/hemp/career-workshops"
+                href="/hemp/career-workshops#participants-by-health-interest"
               />
               <KPICard
                 label="Internships"
@@ -792,7 +790,7 @@ export default function HEMPPage() {
                 value={headlineValue("Internships") ?? "In coming data"}
                 info="Internship placements toward 2030 target."
                 Icon={Briefcase}
-                href="/hemp/internships"
+                href="/hemp/internships#interns-per-window"
               />
               <KPICard
                 label="SIE Placements"
@@ -800,7 +798,7 @@ export default function HEMPPage() {
                 value={headlineValue("SIE placements") ?? "In coming data"}
                 info="SIE programme placements toward 2030 target."
                 Icon={TrendingUp}
-                href="/hemp/sie"
+                href="/hemp/sie#sie-funnel"
               />
               <KPICard
                 label="Courses"
@@ -808,7 +806,7 @@ export default function HEMPPage() {
                 value={headlineValue("Courses") ?? "In coming data"}
                 info="Course enrollments toward 2030 target."
                 Icon={BookOpen}
-                href="/hemp/course"
+                href="/hemp/course#enrolment-funnel"
               />
               <KPICard
                 label="Event Registrations"

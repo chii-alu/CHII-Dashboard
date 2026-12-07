@@ -462,9 +462,7 @@ function KPICard({
           <Link href={href} style={{ display: "flex", cursor: "pointer", flexShrink: 0, transition: "all 200ms ease" }}>
             <ChevronRight size={c ? 13 : 16} color="var(--brand-secondary)" style={{ flexShrink: 0 }} />
           </Link>
-        ) : (
-          <ChevronRight size={c ? 13 : 16} color="#D1D5DB" style={{ flexShrink: 0 }} />
-        )}
+        ) : null}
       </div>
 
       {/* Row 2: Icon + value (centered, navy) */}
@@ -777,19 +775,19 @@ export default function AtAGlancePage() {
 
   // The 14 headline cards, shown as KPICards (compact, two across, on phones).
   const outreachCards: KpiSpec[] = [
-    { label: "Total Outreach", metric: outreachRow, value: totalBeneficiaries, femalePct: femaleShare, malePct: maleShare, info: "Total individuals reached across all CHII outreach programs.", Icon: Users, href: "/executive/outreach" },
+    { label: "Total Outreach", metric: outreachRow, value: totalBeneficiaries, femalePct: femaleShare, malePct: maleShare, info: "Total individuals reached across all CHII outreach programs.", Icon: Users, href: "/executive/outreach#participants-by-program" },
     { label: "Youth w/ Disability", metric: "Youth with Disability", value: youthDisability, femalePct: disabilityFemalePct, malePct: disabilityMalePct, info: "Youth with disability reached through outreach.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
     { label: "Refugee / IDP", metric: "Refugee / IDP", value: refugeeIdp, femalePct: refugeeFemalePct, malePct: refugeeMalePct, info: "Refugees and internally displaced persons reached.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
     { label: "Currently Enrolled", metric: "Currently Enrolled", value: currentlyEnrolled, femalePct: enrolledFemalePct, malePct: enrolledMalePct, info: "Participants currently active in outreach programs.", Icon: BookOpen, href: "/executive/outreach#graduation-status" },
     { label: "Graduates", metric: "Graduates", value: graduates, femalePct: graduatesFemalePct, malePct: graduatesMalePct, info: "Participants who completed outreach programs.", Icon: Award, href: "/executive/outreach#graduation-status" },
-    { label: "CSAT Score", metric: "CSAT Score", value: csatScore === null ? null : csatScore.toFixed(2), secondaryText: csatSources ?? (csatScore !== null ? "Out of 5" : undefined), info: "Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally.", Icon: MessageCircle, href: "/executive/outreach" },
-    { label: "Employer Rating", metric: "Employer Rating", value: null, info: "Employer satisfaction with graduate preparedness.", Icon: Award, href: "/executive/outreach" },
+    { label: "CSAT Score", metric: "CSAT Score", value: csatScore === null ? null : csatScore.toFixed(2), secondaryText: csatSources ?? (csatScore !== null ? "Out of 5" : undefined), info: "Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally.", Icon: MessageCircle },
+    { label: "Employer Rating", metric: "Employer Rating", value: null, info: "Employer satisfaction with graduate preparedness.", Icon: Award },
   ];
   const outcomeCards: KpiSpec[] = [
     { label: "Youth in Work", metric: "Youth in Work (Total)", value: youthInWorkTotal, info: "Participants employed or running enterprises.", Icon: Briefcase, href: "/executive/youth-in-work#work-pathway-distribution", secondaryText: "Active workforce" },
     { label: "Wage Employment", metric: "Wage Employment", value: wageEmploymentTotal, info: "Participants in paid employment.", Icon: Briefcase, href: "/executive/wage-employment#employment-rate-by-program", secondaryText: "Employed" },
     { label: "Entrepreneurs", metric: "Entrepreneurs", value: entrepreneursTotal, info: "Participants running their own enterprise.", Icon: TrendingUp, href: "/executive/entrepreneurship#founder-profile", secondaryText: "Business owners" },
-    { label: "Jobs Created", metric: "Jobs Created (Total)", value: jobsCreatedTotal, info: "Jobs created by founders: the founders themselves (self-employed, including secondary jobs) plus the people they employ.", Icon: Zap, href: "/executive/entrepreneurship#jobs-by-employment-type", secondaryText: "Direct employment · Founders + their employees" },
+    { label: "Jobs Created", metric: "Jobs Created (Total)", value: jobsCreatedTotal, info: "Jobs created by founders: the founders themselves (self-employed, including secondary jobs) plus the people they employ.", Icon: Zap, href: "/executive/entrepreneurship#jobs-by-employment-type", secondaryText: "Jobs created by enterprises" },
     { label: "Enterprises Supported", metric: enterprisesRow, value: enterprisesTotal, info: "Enterprises supported by CHII programmes.", Icon: Target, href: "/executive/entrepreneurship#enterprise-status", secondaryText: "Active ventures" },
     { label: "Job Seeking", metric: "Job Seeking", value: jobSeekingTotal, info: "Participants actively seeking employment.", Icon: Users, href: "/executive/youth-in-work#work-pathway-distribution", secondaryText: "In transition" },
     { label: "Further Education", metric: "Further Education", value: furtherEducationTotal, info: "Participants pursuing further study.", Icon: BookOpen, href: "/executive/further-education#qualification-level", secondaryText: "Continuing studies" },
