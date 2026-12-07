@@ -26,6 +26,7 @@ import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Portfolio Composition": "Composition",
@@ -201,13 +202,8 @@ function median(values: number[]): number | null {
 }
 
 export default function HENTVentures() {
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: ventureHeadlines } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    ventureHeadlines?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Ventures" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const categories = ["Portfolio Composition", "Portfolio Health"];

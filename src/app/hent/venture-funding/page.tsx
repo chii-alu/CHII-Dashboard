@@ -19,6 +19,7 @@ import {
 import type { Stage } from "@/types";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const ALL_VENTURES: Row[] = [];
@@ -139,13 +140,8 @@ function derive(rows: typeof ALL_VENTURES) {
 export default function VentureFundingPage() {
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT");
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: headlineRows } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    headlineRows?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Venture Funding" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [fCohort, setFCohort] = useState("All Cohorts");

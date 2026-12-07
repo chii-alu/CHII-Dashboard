@@ -30,6 +30,7 @@ import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Reach & Enterprise": "Reach & Ventures",
@@ -198,13 +199,8 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
 // ──────────────────────────────────────────────────────────
 
 export default function HENTOverview() {
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: overviewHeadlines } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    overviewHeadlines?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Overview" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   // Two section pills (like HEMP); each holds the sub-sections listed under it.

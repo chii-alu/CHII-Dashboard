@@ -28,6 +28,7 @@ import {
 import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -151,13 +152,8 @@ function SectionFilter({ label, value, options, onChange }: { label: string; val
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function ExposureNetworkingPage() {
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: headlineRows } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    headlineRows?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Exposure & Networking" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [fYear, setFYear]       = useState(ALL_PERIODS);

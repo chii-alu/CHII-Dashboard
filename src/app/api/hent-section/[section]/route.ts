@@ -29,7 +29,7 @@ export async function GET(
     const rows = data ?? [];
     const headlines = rows
       .filter((row: any) => row.segment === "all")
-      .map((row: any) => ({ metric: row.metric, value: row.value }));
+      .map((row: any) => ({ metric: row.metric, value: row.value, intervention: row.intervention ?? null, unit: row.unit ?? null }));
     const segments = rows
       .filter((row: any) => row.segment !== "all")
       .map((row: any) => ({ metric: row.metric, segment: row.segment, value: row.value }));

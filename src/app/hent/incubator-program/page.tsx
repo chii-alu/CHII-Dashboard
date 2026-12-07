@@ -20,6 +20,7 @@ import {
   Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend,
 } from "recharts";
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 // ─── Theme (HENT green) ──────────────────────────────────────────────────────
 const HERO     = "#2D6A4F";
 const BRAND    = "#2D6A4F";
@@ -93,13 +94,8 @@ function CategoryBars({ data, name }: { data: { name: string; value: number }[];
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function IncubatorProgramPage() {
-  // Headline values from HENT At a Glance; a card with no row shows "In coming data".
-  const { data: headlineRows } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    headlineRows?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Incubator" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
 

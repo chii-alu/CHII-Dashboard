@@ -21,6 +21,7 @@ import { DonutRing } from "@/components/charts/donut-chart";
 import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const hackathons: any[] = [];
@@ -178,13 +179,8 @@ const KPI_TILES = [
 
 // â”€â”€â”€ page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function HackathonsPage() {
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: headlineRows } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    headlineRows?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Hackathon" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [activeSection, setActiveSection] = useState<number>(1);
@@ -312,7 +308,7 @@ export default function HackathonsPage() {
           title="Hackathons Metrics"
           cards={[
             { label: "Total Hackathons", num: headline("Total Hackathons"), displayFmt: (n) => String(Math.round(n)), icon: Briefcase, tip: "Innovation events conducted across all years." },
-            { label: "Total Participants", num: headline("Participants"), displayFmt: (n) => Math.round(n) >= 1000 ? `${(Math.round(n) / 1000).toFixed(1)}k` : String(Math.round(n)), icon: Users, tip: "Total founder and team member participation across all events." },
+            { label: "Total Participants", num: headline("Total Participants"), displayFmt: (n) => Math.round(n) >= 1000 ? `${(Math.round(n) / 1000).toFixed(1)}k` : String(Math.round(n)), icon: Users, tip: "Total founder and team member participation across all events." },
             { label: "Winning Teams", num: headline("Winning Teams"), displayFmt: (n) => String(Math.round(n)), icon: Trophy, tip: "Teams selected as winners across all hackathons." },
             { label: "Projects Developed", num: headline("Projects Developed"), displayFmt: (n) => String(Math.round(n)), icon: Lightbulb, tip: "Project submissions across all events." },
             { label: "Startups Created", num: headline("Startups Created"), displayFmt: (n) => String(Math.round(n)), icon: Zap, tip: "Ventures founded from hackathon projects." },

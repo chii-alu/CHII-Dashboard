@@ -36,6 +36,7 @@ import { DonutRing } from "@/components/charts/donut-chart";
 import { ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, halfOfMonth } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
+import { useHentHeadline } from "@/lib/hent-headlines";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -231,13 +232,8 @@ function Stars({ score }: { score: number }) {
 
 // â”€â”€â”€ Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function MasterclassesPage() {
-  // Headline values for the stat cards, from HENT At a Glance (actual values only).
-  const { data: headlineRows } = useDashboardData(
-    () => fetch("/api/hent-section/At%20a%20Glance").then(r => r.json()).then(r => r.headlines || []),
-    []
-  );
-  const headline = (metric: string): number | null =>
-    headlineRows?.find((h: any) => h.metric === metric)?.value ?? null;
+  // Stat card values from Supabase (this page's section first, then At a Glance).
+  const headline = useHentHeadline({ section: "Intervention", intervention: "Masterclasses" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [yearFilter,  setYearFilter]  = useState<string>(ALL_PERIODS);
@@ -384,7 +380,7 @@ export default function MasterclassesPage() {
             { label: "Total Masterclasses", num: headline("Total Masterclasses"), displayFmt: (n) => String(Math.round(n)), icon: Briefcase, tip: "Capacity-building sessions delivered across all periods." },
             { label: "Total Attendees", num: headline("Total Attendees"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: Users, tip: "Cumulative participant attendance across all sessions." },
             { label: "Ventures Represented", num: headline("Ventures Represented"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: TrendingUp, tip: "Unique ventures with founder/team attendance." },
-            { label: "Female Participants", num: headline("Female Participants"), displayFmt: (n) => `${Math.round(n)}%`, icon: WomanIcon, tip: "Share of female attendees." },
+            { label: "Female Participants", num: (() => { const f = headline("Female Participants"), t = headline("Total Attendees"); return f != null && t ? (f / t) * 100 : null; })(), displayFmt: (n) => `${Math.round(n)}%`, icon: WomanIcon, tip: "Share of female attendees." },
             { label: "Alumni Participants", num: headline("Alumni Participants"), displayFmt: (n) => `${Math.round(n)}%`, icon: CheckCircle2, tip: "Share of alumni attendees." },
             { label: "Inclusion Reach", num: headline("Inclusion Reach"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: Users, tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once." },
             { label: "Attendance Rate", num: headline("Attendance Rate"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: TrendingUp, tip: "Share of registered attendees who attended." },
