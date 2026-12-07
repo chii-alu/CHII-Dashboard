@@ -11,6 +11,8 @@ import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 
+import TableFigures from "@/components/charts/table-figures";
+import { useExecSection, tableRows, items, trend } from "@/lib/exec-rows";
 import { useState, useMemo, useEffect } from "react";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -398,41 +400,53 @@ export default function YouthInWorkPage() {
   }), [totals]);
 
 
+  /* Every chart below reads its own workbook table from Supabase (lib/exec-rows); a table with
+     no rows stays null and the chart shows "In coming data". */
+  const { rows, yearRows } = useExecSection("Youth in Work", year);
+  const OUTCOME_KEY = (b: string | null) => (b === "Enterprise" ? "Ventures" : b);
+  const GROUP_NAME: Record<string, string> = { female: "Women", refugee_idp: "Refugees / displaced", pwd: "Persons w/ disability" };
+  const asPct = (list: { name: string; value: number }[] | null) =>
+    list && list.every(d => d.value <= 1) ? list.map(d => ({ ...d, value: Math.round(d.value * 100) })) : list;
+
   /* ── Section 1: work pathways ──────────────────────── */
-  const pathwayDist = useMemo(() => {
-    // No actual Supabase breakdown data for Work Pathway Distribution
-    return null;
-  }, []);
+  const pathwayDist = useMemo(() => items(rows, "Pathway Distribution"), [rows]);
 
   const byProgram = useMemo(() => {
-    // No actual Supabase breakdown data for Employment Outcomes by Program
-    // Return null to show "In coming data" placeholder
-    return null;
-  }, []);
+    const t = tableRows(rows, "Employment Outcomes By Programme").filter(r => r.segment === "all" && r.pillar);
+    if (!t.length) return null;
+    const by = new Map<string, Record<string, number | string>>();
+    t.forEach(r => {
+      const rec = by.get(r.pillar!) ?? { program: r.pillar!, Total: 0 };
+      const k = OUTCOME_KEY(r.breakdown ?? r.item);
+      if (k) { rec[k] = Number(r.value); rec.Total = Number(rec.Total) + Number(r.value); }
+      by.set(r.pillar!, rec);
+    });
+    return Array.from(by.values());
+  }, [rows]);
 
-  const pathwayTrend = useMemo(() => {
-    // No actual Supabase trend data for Employment Pathway by year
-    // Return null to show "In coming data" placeholder
-    return null;
-  }, []);
+  const pathwayTrend = useMemo(() => trend(yearRows, "Employment Pathway Trend",
+    r => (r.item === "Enterprise" ? "Ventures" : r.item === "Further Education" ? "Further Ed." : r.item)), [yearRows]);
 
   /* ── Section 2: jobs created ───────────────────────── */
   const jobs = useMemo(() => {
-    const primary = totals.primaryJobs ?? null;
-    const secondary = totals.secondaryJobs ?? null;
+    const psItems = items(rows, "Primary & Secondary Jobs");
+    const pick = (re: RegExp) => psItems?.find(d => re.test(d.name))?.value ?? null;
+    const primaryJobs = pick(/^primary/i) ?? totals.primaryJobs ?? null;
+    const secondaryJobs = pick(/^secondary/i) ?? totals.secondaryJobs ?? null;
     return {
-      primary,
-      secondary,
+      primary: primaryJobs,
+      secondary: secondaryJobs,
       jobsCreated: totals.jobsCreated ?? null,
       youthEmployed: null,
       primaryFemale: null,
       secondaryFemale: null,
-      primarySecondary: primary !== null && secondary !== null
-        ? [{ name: "Primary Jobs", Total: primary }, { name: "Secondary Jobs", Total: secondary }]
+      primarySecondary: primaryJobs !== null && secondaryJobs !== null
+        ? [{ name: "Primary Jobs", Total: primaryJobs }, { name: "Secondary Jobs", Total: secondaryJobs }]
         : null,
-      byCategory: null,
-      createdByProgram: null,
-      jobCategories: null,
+      byCategory: items(rows, "Job Categories - Full-Time, Part-Time, Seasonal"),
+      createdByProgram: items(rows, "Jobs Created By Pillar", { nameOf: r => r.pillar ?? r.item })?.map(d => ({ program: d.name, jobs: d.value })) ?? null,
+      // Totals only: the gender rows ("New - Female") are a split of these.
+      jobCategories: items(rows, "Job Categories - New, Additional, Improved")?.filter(d => !d.name.includes(" - ")) ?? null,
       youthTrend: totals.femaleYouthInWork != null || totals.refugeeYouthInWork != null || totals.pwdYouthInWork != null
         ? [
             { name: "Female", Total: totals.femaleYouthInWork ?? null },
@@ -440,14 +454,24 @@ export default function YouthInWorkPage() {
             { name: "Refugee", Total: totals.refugeeYouthInWork ?? null },
           ]
         : null,
-      psTrend: null,
+      psTrend: trend(yearRows, "Primary & Secondary Jobs", r => (/^primary/i.test(r.item ?? "") ? "Primary" : /^secondary/i.test(r.item ?? "") ? "Secondary" : null)),
     };
-  }, [totals]);
+  }, [totals, rows, yearRows]);
 
   /* ── Section 3: inclusion ──────────────────────────── */
   const inclusion = useMemo(() => {
-    const femalePrimary = totals.femalePrimaryJobs ?? null;
-    const femaleSecondary = totals.femaleSecondaryJobs ?? null;
+    const groupRows = (group: string, keyOf: (r: { item: string | null; breakdown?: string | null }) => string | null) => {
+      const by = new Map<string, Record<string, number | string>>();
+      tableRows(rows, group).filter(r => r.segment !== "all").forEach(r => {
+        const k = keyOf(r);
+        if (!k) return;
+        const rec = by.get(r.segment) ?? { name: GROUP_NAME[r.segment] ?? r.segment };
+        rec[k] = Number(r.value);
+        by.set(r.segment, rec);
+      });
+      const out = Array.from(by.values());
+      return out.length ? out : null;
+    };
     return {
       cards: {
         female: totals.femaleYouthInWork ?? null,
@@ -458,28 +482,27 @@ export default function YouthInWorkPage() {
       },
       priorityGroups: null,
       genderByPathway: null,
-      africaSplit: null,
+      africaSplit: items(rows, "Geographic Distribution"),
       topCountries: null,
       byProgram: null,
-      primaryByGroup: femalePrimary !== null || femaleSecondary !== null
-        ? [{ name: "Women", Primary: femalePrimary, Secondary: femaleSecondary }]
-        : null,
+      primaryByGroup: groupRows("Primary & Secondary Jobs By Priority Group",
+        r => (/^primary/i.test(r.item ?? "") ? "Primary" : /^secondary/i.test(r.item ?? "") ? "Secondary" : null)),
       femaleShare: null,
-      outcomesByPriorityGroup: null,
+      outcomesByPriorityGroup: groupRows("Work Outcomes By Priority Group", r => r.breakdown ?? r.item),
     };
-  }, [totals]);
+  }, [totals, rows]);
 
   /* ── Section 4: quality of work ────────────────────── */
-  const quality = useMemo(() => {
-    // No actual Supabase breakdown data - return nulls for all charts
-    return {
-      empType: null,             // Show "In coming data"
-      dignified: null,           // Show "In coming data"
-      beforeAfter: null,         // Show "In coming data"
-      sectors: null,             // Show "In coming data"
-      employers: null,           // Show "In coming data"
-    };
-  }, []);
+  const quality = useMemo(() => ({
+    empType: null,
+    dignified: asPct(items(rows, "Dignified Work Status")),
+    beforeAfter: null,
+    sectors: null,
+    employers: items(rows, "Employer Type"),
+    location: items(rows, "Work Location (Primary Pathway)"),
+    stability: items(rows, "Work Stability (Primary + Secondary)"),
+    survey: tableRows(rows, "AHC Outcomes Survey - Work Status").filter(r => r.segment === "all"),
+  }), [rows]);
 
   const activeCount = [program, ptype, gender, country, cohort, pathway].filter(v => v !== "all").length;
   const reset = () => { setYear("all"); setProgram("all"); setPtype("all"); setGender("all"); setCountry("all"); setCohort("all"); setPathway("all"); };
@@ -773,7 +796,8 @@ export default function YouthInWorkPage() {
                     <Legend wrapperStyle={{ fontSize: 10 }} />
                     <Bar dataKey="Employment" name="Employment" stackId="o" fill={OUTCOME_COLOR.Employment} barSize={20} />
                     <Bar dataKey="Internships" name="Internships" stackId="o" fill={OUTCOME_COLOR.Internships} barSize={20} />
-                    <Bar dataKey="Enterprise" name="Enterprise" stackId="o" fill={OUTCOME_COLOR.Ventures} radius={[0, 4, 4, 0]} barSize={20} />
+                    <Bar dataKey="Enterprise" name="Enterprise" stackId="o" fill={OUTCOME_COLOR.Ventures} barSize={20} />
+                    <Bar dataKey="Freelance" name="Freelance" stackId="o" fill="#E0A458" radius={[0, 4, 4, 0]} barSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartWithPlaceholder>
@@ -857,7 +881,27 @@ export default function YouthInWorkPage() {
                 )}
               </ChartWithPlaceholder>
             </Panel>
+            <Panel title="Work Location" subtitle="Urban · Rural · Peri-urban (primary pathway)"
+              info="Where youth in work are based, for their primary pathway.">
+              <ChartWithPlaceholder data={quality.location || []} height={340}>
+                {(quality.location || []).length > 0 && (
+                  <Donut data={quality.location || []} colors={EMPLOYER_PALETTE} total={(quality.location || []).reduce((s: number, d: any) => s + d.value, 0)} totalLabel="Youth" height={340} legendPercent />
+                )}
+              </ChartWithPlaceholder>
+            </Panel>
+            <Panel title="Work Stability" subtitle="Permanent · Temporary · Seasonal (primary + secondary)"
+              info="How stable the work is, across primary and secondary jobs.">
+              <ChartWithPlaceholder data={quality.stability || []} height={340}>
+                {(quality.stability || []).length > 0 && (
+                  <Donut data={quality.stability || []} colors={WORKCAT_COLOR} total={(quality.stability || []).reduce((s: number, d: any) => s + d.value, 0)} totalLabel="Jobs" height={340} legendPercent />
+                )}
+              </ChartWithPlaceholder>
+            </Panel>
           </div>
+          <Panel title="AHC Outcomes Survey" subtitle="Work status of survey respondents"
+            info="Results of the AHC Outcomes Survey, as reported in the workbook.">
+            <TableFigures rows={quality.survey} />
+          </Panel>
         </section>
         )}
 

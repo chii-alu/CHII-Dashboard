@@ -11,6 +11,7 @@ import { ChartTip } from "@/components/ui/executive";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import { useState, useMemo, useEffect } from "react";
+import { useExecSection, figure, items, segments, trend } from "@/lib/exec-rows";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList,
@@ -77,6 +78,8 @@ const GENDER_COLOR: Record<Gender, string> = { Female: "#102C5E", Male: "#479BD6
 const EMP_COLOR: Record<string, string> = {
   "Full-time": "#102C5E", "Part-time": "#479BD6", "Seasonal": "#E0A458",
 };
+// Colours for contract types beyond the three named ones (e.g. "Uncategorised").
+const EXTRA_COLORS = ["#A6C13C", "#9CA3AF", "#7C3AED", "#0F766E"];
 const ARR_COLOR: Record<string, string> = { Remote: "#102C5E", "On-site": "#479BD6", Hybrid: "#D45F2C" };
 
 const share = (c: number, t: number) => (t ? Math.round((c / t) * 100) : 0);
@@ -196,27 +199,44 @@ export default function WageEmploymentPage() {
     setLastUpdated("Data available");
   }, []);
 
-  const kpis = useMemo(() => {
-    // No Supabase data for Wage Employment yet - return null values
-    return {
-      female: null,
-      femalePct: null,
-      decentPct: null,
-      techPct: null,
-      medMonths: null,
-      medSalary: null,
-    };
-  }, []);
+  // Every figure below comes from the Wage Employment rows in Supabase; a table with no rows
+  // stays null and its chart shows "In coming data".
+  const { rows, yearRows, loaded } = useExecSection("Wage Employment", year);
+  const pctOf = (v: number | null) => (v === null ? null : v <= 1 ? v * 100 : v); // workbook rates come as 0–1 or 0–100
 
-  // No actual Supabase breakdown data - return nulls for charts
-  const inclusionReachData = null;
-  const empTypeData = null;
+  const kpis = useMemo(() => {
+    const employed = figure(rows, "Wage Employment Metrics", "Waged Employed");
+    const female = figure(rows, "Wage Employment Metrics", "Female Waged Employed");
+    return {
+      employed,
+      female,
+      femalePct: female !== null && employed ? Math.round((female / employed) * 100) : null,
+      decentPct: null as number | null,
+      techPct: null as number | null,
+      medMonths: null as number | null,
+      medSalary: figure(rows, "Wage Employment Metrics", "Average salary"),
+    };
+  }, [rows]);
+
+  const DONUT_GROUP: Record<string, string> = { female: "Female", refugee_idp: "Refugee", pwd: "PWD" };
+  const inclusionReachData = useMemo(() => {
+    const out = segments(rows, "Inclusion Reach").filter(r => DONUT_GROUP[r.segment])
+      .map(r => ({ name: DONUT_GROUP[r.segment], value: r.value }));
+    return out.length ? out : null;
+  }, [rows]);
+  const empTypeData = useMemo(() => items(rows, "Wage Employment By Contract Type"), [rows]);
+  const placementData = useMemo(() => {
+    const out = items(rows, "Employment Placement Rate");
+    return out ? out.map(r => ({ name: r.name, value: Math.round(pctOf(r.value)!) })) : null;
+  }, [rows]);
   const orgByArr = null;
-  const trends = null;
-  const sectorData = null;
+  const TREND_KEY: Record<string, string> = { all: "Total", female: "Female", pwd: "PWD", refugee_idp: "Refugee/IDP" };
+  const trends = useMemo(() => trend(yearRows, "Yearly Wage Job Trend", r => TREND_KEY[r.segment] ?? null), [yearRows]);
+  const placementTrend = useMemo(() => trend(yearRows, "Employment Placement Rate", r => (/12/.test(r.item ?? "") ? "12mo%" : null))
+    ?.map(p => ({ ...p, "12mo%": typeof p["12mo%"] === "number" ? Math.round(pctOf(p["12mo%"] as number)!) : p["12mo%"] })) ?? null, [yearRows]);
   const programOutcomes = useMemo(() => ({ rateData: null, typeData: null, count: null as number | null }), []);
 
-  // No actual Supabase data for quality indicators
+  // Quality indicators: not in the workbook yet.
   const quality = useMemo(() => ({
     indicators: null,
     accessing: null as number | null,
@@ -240,11 +260,11 @@ export default function WageEmploymentPage() {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-7 space-y-10">
         <section className="space-y-4">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))", gap: 12 }}>
-            <StatsKpiCard label="Wage Employed" progress={progressInsight(progressFor(progressRows, "Wage Employed"))} num={null} sub="participants in work" Icon={Briefcase}
+            <StatsKpiCard label="Wage Employed" progress={progressInsight(progressFor(progressRows, "Wage Employed"))} num={kpis.employed} missingText={loaded ? "In coming data" : ""} sub="participants in work" Icon={Briefcase}
               tooltip="Total CHII participants currently in wage employment within the active filters." />
-            <StatsKpiCard label="Female Wage Employed" progress={progressInsight(progressFor(progressRows, "Female Wage Employed"))} num={kpis.female} sub={`${kpis.femalePct}% of employed`} Icon={WomanIcon}
+            <StatsKpiCard label="Female Wage Employed" progress={progressInsight(progressFor(progressRows, "Female Wage Employed"))} num={kpis.female} missingText={loaded ? "In coming data" : ""} sub={kpis.femalePct === null ? "of employed" : `${kpis.femalePct}% of employed`} Icon={WomanIcon}
               tooltip="Number and share of female participants in wage employment." />
-            <StatsKpiCard label="Average Salary" progress={progressInsight(progressFor(progressRows, "Average salary"))} num={kpis.medSalary} displayFmt={(n) => `${(n / 1000).toFixed(1)}k`} sub="monthly" Icon={ArrowUpRight}
+            <StatsKpiCard label="Average Salary" progress={progressInsight(progressFor(progressRows, "Average salary"))} num={kpis.medSalary} displayFmt={(n) => Math.round(n).toLocaleString()} missingText={loaded ? "In coming data" : ""} sub="average salary (USD)" Icon={ArrowUpRight}
               tooltip="Average monthly salary of wage-employed participants." />
             <StatsKpiCard label="Decent Work Rate" progress={progressInsight(progressFor(progressRows, "Decent Work Rate"))} num={kpis.decentPct} displayFmt={(n) => `${Math.round(n)}%`} sub="of employed" Icon={ShieldCheck}
               tooltip="Share of employed participants in roles meeting decent-work criteria." />
@@ -305,11 +325,11 @@ export default function WageEmploymentPage() {
               <style>{`@media (max-width: 720px){ .we-two{ grid-template-columns: 1fr !important; } }`}</style>
               <Panel title="Inclusion Reach" subtitle="Female · Refugee · PWD"
                 info="Distribution of wage-employed participants from inclusion-focused priority groups.">
-                <Donut data={inclusionReachData || []} colors={{ Female: "#102C5E", Refugee: "#E0A458", PWD: "#479BD6" }} total={0} totalLabel="Employed" height={340} legendPercent />
+                <Donut data={inclusionReachData || []} colors={{ Female: "#102C5E", Refugee: "#E0A458", PWD: "#479BD6" }} total={kpis.employed ?? 0} totalLabel="Employed" height={340} legendPercent />
               </Panel>
               <Panel title="Contract Type" subtitle="Full-time · Part-time · Seasonal"
                 info="Contract-type split across the employed population.">
-                <Donut data={empTypeData || []} colors={EMP_COLOR} total={0} totalLabel="Employed" height={340} legendPercent />
+                <Donut data={empTypeData || []} colors={(empTypeData ?? []).map((d, i) => EMP_COLOR[d.name] ?? EXTRA_COLORS[i % EXTRA_COLORS.length])} total={(empTypeData ?? []).reduce((a, d) => a + d.value, 0)} totalLabel="Employed" height={340} legendPercent />
               </Panel>
               <Panel title="Employer Type & Working Arrangement" subtitle="Employer type, broken down by on-site · hybrid · remote"
                 info="Each employer type split by working arrangement.">
@@ -329,17 +349,17 @@ export default function WageEmploymentPage() {
                   </ResponsiveContainer>
                 </ChartWithPlaceholder>
               </Panel>
-              <Panel title="Time to Employment after Graduation" subtitle="When graduates found employment"
-                info="Distribution of time between graduation and first employment.">
-                <ChartWithPlaceholder data={null} height={260}>
+              <Panel title="Time to Employment after Graduation" subtitle="% of graduates employed within 6, 12 and 24 months"
+                info="Share of graduates in employment by each point after graduation (Employment Placement Rate).">
+                <ChartWithPlaceholder data={placementData} height={260}>
                   <ResponsiveContainer width="100%" height={260}>
-                    <BarChart data={[]} margin={{ top: 16, right: 10, bottom: 0, left: -16 }} barCategoryGap="26%">
+                    <BarChart data={placementData || []} margin={{ top: 16, right: 10, bottom: 0, left: -16 }} barCategoryGap="26%">
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
                       <XAxis dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                       <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
                       <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10 }} />
-                      <Bar dataKey="value" name="Graduates" fill={C_TOTAL} radius={[4, 4, 0, 0]} barSize={48}>
+                      <Bar dataKey="value" name="Employed (%)" fill={C_TOTAL} radius={[4, 4, 0, 0]} barSize={48}>
                         <LabelList dataKey="value" position="top" fontSize={10.5} fill={NAVY} fontWeight={700} />
                       </Bar>
                     </BarChart>
@@ -364,23 +384,24 @@ export default function WageEmploymentPage() {
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
                     <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10 }} />
-                    <Line type="monotone" dataKey="Female" stroke="#479BD6" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="PWD" stroke="#102C5E" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="Refugee/IDP" stroke="#E0A458" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="Total" stroke={C_TOTAL} strokeWidth={2} dot />
+                    <Line type="monotone" dataKey="Female" stroke="#479BD6" strokeWidth={2} dot />
+                    <Line type="monotone" dataKey="PWD" stroke="#102C5E" strokeWidth={2} dot />
+                    <Line type="monotone" dataKey="Refugee/IDP" stroke="#E0A458" strokeWidth={2} dot />
                   </LineChart>
                   </ResponsiveContainer>
                 </ChartWithPlaceholder>
               </Panel>
               <Panel title="12-Month Placement Rate" subtitle="% employed within 12 months of graduation"
                 info="Trend in quick employment placement outcomes.">
-                <ChartWithPlaceholder data={trends || []} height={280}>
+                <ChartWithPlaceholder data={placementTrend || []} height={280}>
                   <ResponsiveContainer width="100%" height={280}>
-                  <LineChart data={trends || []} margin={{ top: 16, right: 10, bottom: 0, left: -16 }}>
+                  <LineChart data={placementTrend || []} margin={{ top: 16, right: 10, bottom: 0, left: -16 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
                     <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#374151" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Line type="monotone" dataKey="12mo%" stroke={C_TOTAL} strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="12mo%" name="Employed within 12 months (%)" stroke={C_TOTAL} strokeWidth={2} dot />
                   </LineChart>
                   </ResponsiveContainer>
                 </ChartWithPlaceholder>

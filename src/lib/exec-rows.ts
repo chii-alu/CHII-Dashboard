@@ -7,7 +7,7 @@ import { periodQuery } from "@/lib/filter-years";
 import { useRefreshTick } from "@/hooks/useRefreshTick";
 
 export interface ExecRow {
-  metric_group: string | null; metric: string; segment: string; item: string | null;
+  metric_group: string | null; metric: string; segment: string; item: string | null; breakdown: string | null;
   pillar: string | null; program: string | null; intervention: string | null; country: string | null;
   year: number | null; period: string | null; unit: string | null; value: number | null;
 }

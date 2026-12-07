@@ -56,7 +56,7 @@ export async function GET(
 
     // Every row as stored, so breakdown charts can read their items, pillars and years.
     const rows = data.map((row: any) => ({
-      metric_group: row.metric_group, metric: row.metric, segment: row.segment, item: row.item ?? row.label ?? null,
+      metric_group: row.metric_group, metric: row.metric, segment: row.segment, item: row.item ?? row.label ?? null, breakdown: row.breakdown ?? null,
       pillar: row.pillar, program: row.program, intervention: row.intervention, country: row.country,
       year: row.year, period: row.period, unit: row.unit, value: row.value,
     }));

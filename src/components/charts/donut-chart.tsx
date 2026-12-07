@@ -210,6 +210,8 @@ function ShareTip({ active, payload, total }: any) {
    Panels. Same behaviour (draw-on-load once, hover dim + pop-out,
    share tooltip, centre total), with the legend below.
 ═══════════════════════════════════════════════════════ */
+const DONUT_FALLBACK = ["#102C5E", "#479BD6", "#D17A86", "#E0A458", "#A6C13C", "#7C3AED", "#0F766E", "#9CA3AF"];
+
 export function DonutRing({
   data, colors, total, totalLabel, height = 230, labels = false,
   innerRadius = 56, outerRadius = 86, labelOffset = 14, legendPercent = false,
@@ -228,7 +230,8 @@ export function DonutRing({
   useEffect(() => { const t = setTimeout(() => setFirstRun(false), 1080); return () => clearTimeout(t); }, []);
   const counted = useCountUp(total, 1000, firstRun);
   const centre = firstRun ? counted : total;
-  const colorFor = (name: string, i: number) => Array.isArray(colors) ? colors[i % colors.length] : colors[name];
+  // Names missing from a colour map (new rows in the workbook) still get a distinct colour.
+  const colorFor = (name: string, i: number) => Array.isArray(colors) ? colors[i % colors.length] : colors[name] ?? DONUT_FALLBACK[i % DONUT_FALLBACK.length];
 
   const renderLabel = labels
     ? ({ cx, cy, midAngle, outerRadius: or, name }: any) => {
