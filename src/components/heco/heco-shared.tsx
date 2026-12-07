@@ -36,10 +36,11 @@ export function useHecoHeadlines(intervention?: string) {
 /** The workbook's insight cards for HECO At a Glance, in sheet order. */
 export function useHecoInsights() {
   const { data } = useDashboardData<{ insights: any[] }>(
-    () => fetch("/api/insights?dashboard=HECO").then(r => r.json()),
+    () => fetch("/api/heco-insights").then(r => r.json()),
     []
   );
-  return data?.insights ?? [];
+  // Calculated from the synced HECO data (lib/hent-insights). Same fields the page already reads.
+  return (data?.insights ?? []).map((r: any) => ({ title: r.title, value_display: r.figure, description: r.detail, detail: r.copy }));
 }
 
 export const formatPercent = (n: number) => `${Math.round(n * 10) / 10}%`;

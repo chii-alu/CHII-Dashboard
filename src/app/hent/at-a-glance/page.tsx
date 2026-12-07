@@ -287,14 +287,14 @@ export default function HENTAtAGlance() {
   const femaleShare = segmentPct("Total Participants", "female");
   const maleShare = segmentPct("Total Participants", "male");
 
-  // Insight cards come from the workbook (v_insights), in the order set there.
+  // Key insights are calculated from the synced HENT data (lib/hent-insights), like the Executive's.
   const { data: insightResult } = useDashboardData<{ insights: any[] }>(
-    () => fetch("/api/insights?dashboard=HENT").then(r => r.json()),
+    () => fetch("/api/hent-insights").then(r => r.json()),
     []
   );
   const insightRows = insightResult?.insights ?? [];
   const insights = insightRows.length > 0
-    ? insightRows.map((row: any) => ({ title: row.title, figure: row.value_display ?? null, detail: row.description, copy: row.detail }))
+    ? insightRows.map((row: any) => ({ title: row.title, figure: row.figure ?? null, detail: row.detail, copy: row.copy }))
     : [
         { title: "In coming data", figure: null, detail: "", copy: "" },
       ];
