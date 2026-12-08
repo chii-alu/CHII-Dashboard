@@ -5,17 +5,16 @@
 //     then is signed in -> { ok, role: "EXEC" }.
 //   - Any other role (HEMP, HENT, HECO, HM): -> { needsPassword: true }.
 //  Any other email:
-//   - Approved in the Control Panel (or an Executive account): a one-time sign-in link is emailed
-//     -> { checkEmail: true }. Clicking it opens /auth/confirm.
-//   - Another role with a password: -> { needsPassword: true }.
+//   - Already given access (approved in the Control Panel, so it has a role): signed in straight away
+//     -> { ok, role, landing }. No new request and no emailed link.
 //   - Not approved yet: recorded as an access request for the Control Panel -> { requested: true }.
 //   - Rejected: -> { rejected: true }.
-// ALU-CHII is not opened from here; it has its own sign-in page (/alu-chii/sign-in).
+// ALU-CHII has no separate sign-in: accounts given it in the Control Panel open it from the Portals menu.
 import { NextResponse } from "next/server";
 import { isAluEmail, validateAnyEmail } from "@/lib/auth-rules";
 import { EMAIL_ONLY_ROLES, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { ensureAccount, findAccount, startSession } from "@/lib/email-session";
-import { isApproved, recordRequest, sendSignInLink } from "@/lib/access-requests";
+import { recordRequest } from "@/lib/access-requests";
 import { tagSignInLocation } from "@/lib/geo";
 import { landingFor, portalNameFor } from "@/lib/landing";
 
@@ -34,12 +33,13 @@ export async function POST(request: Request) {
     let account = await findAccount(email);
 
     if (!isAluEmail(email)) {
+      // Already given access (approved in the Control Panel, so the account has a role): straight in,
+      // no new permission and no emailed link each time.
       if (account?.role) {
-        if (EMAIL_ONLY_ROLES.includes(account.role) || (await isApproved(email))) {
-          await sendSignInLink(email, new URL(request.url).origin);
-          return NextResponse.json({ checkEmail: true });
-        }
-        return NextResponse.json({ needsPassword: true });
+        const role = account.role;
+        const token = await startSession(email);
+        await tagSignInLocation(token, request.headers);
+        return NextResponse.json({ ok: true, role, landing: landingFor(role, account.dashboards), portal: portalNameFor(role, account.dashboards) });
       }
       const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin, request.headers);
       if (status === "rejected") return NextResponse.json({ rejected: true });

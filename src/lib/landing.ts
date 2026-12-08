@@ -46,5 +46,5 @@ export const PORTAL_NAME: Record<Role, string> = {
   HM: "HM",
 };
 
-/** ALU-CHII opens only from its own sign-in page (/alu-chii/sign-in), for the accounts in ALU_CHII_USERS. */
+/** ALU-CHII's first page (opened from the Portals menu by accounts given ALU-CHII). */
 export const ALU_CHII_LANDING = "/alu-chii/at-a-glance";

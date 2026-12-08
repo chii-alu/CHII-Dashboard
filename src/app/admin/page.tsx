@@ -13,6 +13,7 @@ import { DonutRing as Donut } from "@/components/charts/donut-chart";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import { FilterSelect } from "@/components/ui/executive";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
+import { canOpenAluChii } from "@/lib/alu-chii-access";
 import { ROLES, NEW_ALU_EMAIL_ROLE, DASHBOARDS, dashboardsFor, roleDashboards, type DashboardCode, type Role } from "@/lib/access";
 import {
   type Where, C_BLUE, DAY, METHOD_COLOR, methodName, PROVIDER_LABEL, ROLE_LABEL, ROLE_COLOR, DASH_LABEL,
@@ -25,6 +26,8 @@ type AdminUser = {
   createdAt: string | null; lastSignInAt: string | null; signIns90d: number;
   /** Dashboards set by hand in the Control Panel (null = the role's dashboards). */
   dashboards: string[] | null;
+  /** ALU-CHII set by hand (null = the default email list). */
+  aluChii: boolean | null;
 };
 type AccessRequest = Where & {
   id: number; email: string; method: string | null; status: "pending" | "approved" | "rejected"; role: Role | null;
@@ -99,7 +102,8 @@ export default function ControlPanelPage() {
   }
 
   /** Turn one dashboard on or off for an account (`null` = back to the role's dashboards). */
-  async function changeDashboards(u: AdminUser, next: DashboardCode[] | null) {
+  async function changeDashboards(u: AdminUser, change: { dashboards?: DashboardCode[] | null; aluChii?: boolean | null; reset?: true }) {
+    const next = change.dashboards;
     if (next && next.length === 0) {
       setNotice(`${u.email ?? "The account"} needs at least one dashboard. To remove all access, set the role to No access.`);
       return;
@@ -107,12 +111,13 @@ export default function ControlPanelPage() {
     setSaving(u.id);
     setNotice(null);
     try {
-      const res = await fetch("/api/admin/dashboards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: u.id, dashboards: next }) });
+      const res = await fetch("/api/admin/dashboards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: u.id, ...change }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error ?? "Could not save the dashboards.");
-      setUsers(list => (list ?? []).map(x => (x.id === u.id ? { ...x, dashboards: next } : x)));
+      setUsers(list => (list ?? []).map(x => (x.id !== u.id ? x : change.reset ? { ...x, dashboards: null, aluChii: null }
+        : { ...x, ...("dashboards" in change ? { dashboards: change.dashboards ?? null } : {}), ...("aluChii" in change ? { aluChii: change.aluChii ?? null } : {}) })));
       const names = (json.dashboards as string[]).map(d => DASH_LABEL[d] ?? d).join(", ");
-      setNotice(`${u.email ?? "Account"} can now open: ${names}${next === null ? " (role default)" : ""}. It applies on their next page load.`);
+      setNotice(`${u.email ?? "Account"} can now open: ${names}${change.reset ? " (defaults)" : ""}. It applies on their next page load.`);
     } catch (e: any) {
       setNotice(e.message);
     } finally {
@@ -425,14 +430,15 @@ export default function ControlPanelPage() {
                             const role = u.role;
                             const allowed = dashboardsFor(role, u.dashboards);
                             const locked = u.id === me || saving === u.id;
-                            const custom = !!u.dashboards;
+                            const custom = !!u.dashboards || u.aluChii !== null;
+                            const aluOn = canOpenAluChii(u.email, u.aluChii);
                             return (
                               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
                                 {DASHBOARDS.map(d => {
                                   const on = allowed.includes(d);
                                   return (
                                     <button key={d} type="button" disabled={locked} aria-pressed={on}
-                                      onClick={() => changeDashboards(u, on ? allowed.filter(x => x !== d) : DASHBOARDS.filter(x => x === d || allowed.includes(x)))}
+                                      onClick={() => changeDashboards(u, { dashboards: on ? allowed.filter(x => x !== d) : DASHBOARDS.filter(x => x === d || allowed.includes(x)) })}
                                       title={locked ? (u.id === me ? "You can't change your own dashboards" : undefined) : `${on ? "Remove" : "Give"} ${DASH_LABEL[d] ?? d}`}
                                       style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "2px 8px", cursor: locked ? "default" : "pointer", whiteSpace: "nowrap",
                                         border: `1px solid ${on ? C_BLUE : "rgba(0,33,71,0.15)"}`, backgroundColor: on ? C_BLUE : "transparent",
@@ -441,11 +447,19 @@ export default function ControlPanelPage() {
                                     </button>
                                   );
                                 })}
+                                <button type="button" disabled={locked} aria-pressed={aluOn}
+                                  onClick={() => changeDashboards(u, { aluChii: !aluOn })}
+                                  title={locked ? (u.id === me ? "You can't change your own dashboards" : undefined) : `${aluOn ? "Remove" : "Give"} ALU-CHII`}
+                                  style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "2px 8px", cursor: locked ? "default" : "pointer", whiteSpace: "nowrap",
+                                    border: `1px solid ${aluOn ? "#D17A86" : "rgba(0,33,71,0.15)"}`, backgroundColor: aluOn ? "#D17A86" : "transparent",
+                                    color: aluOn ? "white" : "#9CA3AF", opacity: locked && u.id !== me ? 0.6 : 1 }}>
+                                  ALU-CHII
+                                </button>
                                 {custom && (
                                   <span style={{ fontSize: 10.5, color: "#B7791F", fontWeight: 700, marginLeft: 2 }}>
                                     Custom
                                     {!locked && (
-                                      <button type="button" onClick={() => changeDashboards(u, null)} title={`Back to the ${ROLE_LABEL[role]} role's dashboards: ${roleDashboards(role).map(d => DASH_LABEL[d] ?? d).join(", ")}`}
+                                      <button type="button" onClick={() => changeDashboards(u, { reset: true })} title={`Back to the ${ROLE_LABEL[role]} role's dashboards (${roleDashboards(role).map(d => DASH_LABEL[d] ?? d).join(", ")}) and the default ALU-CHII list`}
                                         style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 600, color: C_BLUE, textDecoration: "underline", background: "none", border: "none", padding: 0, cursor: "pointer" }}>
                                         Reset
                                       </button>

@@ -109,8 +109,8 @@ export default function LoginPage() {
   }
 
   /** Email sign-in: ALU emails open their dashboard (new ones get the EXEC role: Executive, HEMP, HENT
-   *  and HECO). Other emails get an emailed link once approved, or become an access request.
-   *  ALU-CHII opens only from its own sign-in page. */
+   *  and HECO). Other emails open theirs once approved, or become an access request.
+   *  ALU-CHII opens from the Portals menu for accounts given it in the Control Panel. */
   async function signInWithEmailOnly(em: string) {
     setError(null);
     const update = (i: number, patch: Partial<Step>) =>

@@ -29,10 +29,11 @@ export async function GET(request: Request) {
       if (data.users.length < 1000) break;
     }
 
-    const { data: profiles, error: pErr } = await admin.from("profiles").select("id, role, dashboards");
+    const { data: profiles, error: pErr } = await admin.from("profiles").select("id, role, dashboards, alu_chii");
     if (pErr) throw pErr;
     const roleOf = new Map((profiles ?? []).map((p: any) => [p.id, isRole(p.role) ? p.role : null]));
     const customOf = new Map((profiles ?? []).map((p: any) => [p.id, Array.isArray(p.dashboards) ? p.dashboards : null]));
+    const aluChiiOf = new Map((profiles ?? []).map((p: any) => [p.id, typeof p.alu_chii === "boolean" ? p.alu_chii : null]));
 
     // Sign-in log: the last 90 days (enough for the chart and the recent list).
     const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
@@ -61,6 +62,7 @@ export async function GET(request: Request) {
         email: u.email ?? null,
         role: roleOf.get(u.id) ?? null,
         dashboards: customOf.get(u.id) ?? null,
+        aluChii: aluChiiOf.get(u.id) ?? null,
         providers: (u.app_metadata?.providers as string[] | undefined) ?? (u.app_metadata?.provider ? [u.app_metadata.provider] : []),
         createdAt: u.created_at ?? null,
         lastSignInAt: u.last_sign_in_at ?? null,

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server
 import { createServerClient } from "@supabase/ssr";
 import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi } from "@/lib/access";
 import { landingFor } from "@/lib/landing";
-import { ALU_CHII_SIGN_IN, canOpenAluChii } from "@/lib/alu-chii-access";
+import { canOpenAluChii } from "@/lib/alu-chii-access";
 import { logSecurity } from "@/lib/security-log";
 
 // Checks every dashboard page and data request: the visitor must be signed in,
@@ -31,23 +31,22 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const isApi = pathname.startsWith("/api/");
   const isAluChii = pathname.startsWith("/alu-chii");
 
-  // The ALU-CHII email sign-in page and its email route need no account.
-  // So does the email-only sign-in route (Executive and ALU-CHII).
-  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method" || pathname === "/api/sign-in-failed") return response;
+  // The sign-in routes need no account.
+  if (pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method" || pathname === "/api/sign-in-failed") return response;
 
   const { data: { user } } = await supabase.auth.getUser();
 
   // ALU-CHII: for now only the signed-in accounts in ALU_CHII_USERS. The ALU email cookie
   // no longer opens it (that email is never verified). Everyone else goes back to their own dashboard.
   if (isAluChii) {
-    if (user && canOpenAluChii(user.email)) return response;
+    const { data: p } = user
+      ? await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle()
+      : { data: null };
+    if (user && canOpenAluChii(user.email, p?.alu_chii)) return response;
     const url = request.nextUrl.clone();
     url.search = "";
     url.pathname = "/sign-in";
-    if (user) {
-      const { data: p } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
-      if (isRole(p?.role)) url.pathname = landingFor(p.role, p.dashboards);
-    }
+    if (user && isRole(p?.role)) url.pathname = landingFor(p.role, p.dashboards);
     return NextResponse.redirect(url);
   }
 

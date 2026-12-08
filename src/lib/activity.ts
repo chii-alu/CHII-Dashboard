@@ -6,7 +6,7 @@ const newId = () =>
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (+c ^ (Math.random() * 16) >> (+c / 4)).toString(16));
 
 /** Pages that are not part of a dashboard (no one is signed in there yet). */
-export const UNTRACKED = /^\/(sign-in|auth|reset-password|alu-chii\/sign-in)(\/|$)|^\/$/;
+export const UNTRACKED = /^\/(sign-in|auth|reset-password)(\/|$)|^\/$/;
 
 /** Posts to /api/activity. `beacon` survives the page closing. */
 export function sendActivity(payload: Record<string, unknown>, beacon = false) {

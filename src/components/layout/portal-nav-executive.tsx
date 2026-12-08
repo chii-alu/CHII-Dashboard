@@ -65,9 +65,9 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle();
       if (!active) return;
-      setAluChii(canOpenAluChii(user.email));
+      setAluChii(canOpenAluChii(user.email, data?.alu_chii));
       setAllowed(dashboardsFor(isRole(data?.role) ? data.role : null, data?.dashboards));
       setIsAdmin(canOpenControlPanel(isRole(data?.role) ? data.role : null, user.email));
     })();

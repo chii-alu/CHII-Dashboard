@@ -5,7 +5,7 @@ import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
 import { isRole, type Role } from "@/lib/access";
 
 /** `dashboards`: the account's own dashboards from the Control Panel (null = its role's). */
-export interface Account { id: string; role: Role | null; dashboards?: string[] | null }
+export interface Account { id: string; role: Role | null; dashboards?: string[] | null; aluChii?: boolean | null }
 
 /** The account for this email and its role, or null when there is no account. */
 export async function findAccount(email: string): Promise<Account | null> {
@@ -14,8 +14,8 @@ export async function findAccount(email: string): Promise<Account | null> {
   if (error) throw error;
   const user = data.users.find(u => u.email?.toLowerCase() === email);
   if (!user) return null;
-  const { data: profile } = await admin.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
-  return { id: user.id, role: isRole(profile?.role) ? profile.role : null, dashboards: profile?.dashboards ?? null };
+  const { data: profile } = await admin.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle();
+  return { id: user.id, role: isRole(profile?.role) ? profile.role : null, dashboards: profile?.dashboards ?? null, aluChii: profile?.alu_chii ?? null };
 }
 
 /** Creates the account if needed (confirmed, no password) and gives it this role. */
@@ -29,7 +29,7 @@ export async function ensureAccount(email: string, existing: Account | null, rol
   }
   const { error } = await admin.from("profiles").upsert({ id, role });
   if (error) throw error;
-  return { id, role, dashboards: existing?.dashboards ?? null };
+  return { id, role, dashboards: existing?.dashboards ?? null, aluChii: existing?.aluChii ?? null };
 }
 
 /** Signs this email in: a one-time token, used at once on the server (no email is sent).

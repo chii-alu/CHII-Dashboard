@@ -54,8 +54,9 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      if (active) { setAluChii(canOpenAluChii(user.email)); setEmail(user.email ?? null); }
-      const { data } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
+      if (active) setEmail(user.email ?? null);
+      const { data } = await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle();
+      if (active) setAluChii(canOpenAluChii(user.email, data?.alu_chii));
       if (active && isRole(data?.role)) { setRole(data.role); setCustom(data.dashboards ?? null); }
     })();
     return () => { active = false; };

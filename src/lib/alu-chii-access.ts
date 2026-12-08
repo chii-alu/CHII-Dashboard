@@ -1,29 +1,18 @@
-// ALU-CHII access. For now it opens only for the signed-in accounts in ALU_CHII_USERS, who sign
-// in on /alu-chii/sign-in with their email alone (the "Only need ALU-CHII?" link).
-// The ALU email cookie helpers below are no longer used to open it; they are kept so open
-// access can be switched back on later (sign-out still clears the cookie).
-import { isAluEmail } from "@/lib/auth-rules";
+// ALU-CHII access. Everyone signs in on the main sign-in page; ALU-CHII then opens for the accounts given it
+// in the Control Panel (Accounts → Can open → ALU-CHII, stored in profiles.alu_chii). Accounts with no
+// Control Panel setting fall back to ALU_CHII_USERS.
 
-export const ALU_CHII_COOKIE = "alu_chii_email";
-export const ALU_CHII_SIGN_IN = "/alu-chii/sign-in";
-export const ALU_CHII_COOKIE_DAYS = 30;
-
-/** For now ALU-CHII is open only to these signed-in accounts (Caling, Geofrey, Patadja).
- *  Other Executive accounts and the ALU email cookie no longer open it. Add an email here to give access. */
+/** ALU-CHII is open to these accounts by default (Caling, Geofrey, Patadja). Anyone else can be given it,
+ *  and these can lose it, in the Control Panel (Accounts → Can open → ALU-CHII). */
 export const ALU_CHII_USERS: readonly string[] = [
   "caling@alueducation.com",
   "gokoth@alueducation.com",
   "patadja@si.alueducation.com",
 ];
 
-/** True when this email may open ALU-CHII. */
-export function canOpenAluChii(email: string | null | undefined): boolean {
+/** True when this account may open ALU-CHII. `override` is the Control Panel setting (profiles.alu_chii):
+ *  true or false decides; null/undefined falls back to the ALU_CHII_USERS list. */
+export function canOpenAluChii(email: string | null | undefined, override?: boolean | null): boolean {
+  if (override === true || override === false) return override;
   return !!email && ALU_CHII_USERS.includes(email.trim().toLowerCase());
-}
-
-/** The cookie's email, if it is an ALU email; otherwise null. */
-export function aluChiiEmail(cookieValue: string | undefined): string | null {
-  if (!cookieValue) return null;
-  const email = decodeURIComponent(cookieValue).trim().toLowerCase();
-  return isAluEmail(email) ? email : null;
 }
