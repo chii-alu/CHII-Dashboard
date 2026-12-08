@@ -271,6 +271,19 @@ export default function LoginPage() {
     setError(null);
     setNotice(null);
     setGoogleLoading(true);
+    // Ask Supabase first whether Google sign-in is switched on; otherwise the browser lands on a raw
+    // "provider is not enabled" error page instead of staying here with a message.
+    try {
+      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+      const settings = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: key } }).then(r => r.json());
+      if (settings?.external && settings.external.google === false) {
+        setError("Google sign-in isn't available yet. Please sign in with your email for now.");
+        setGoogleLoading(false);
+        return;
+      }
+    } catch {
+      // If the check itself fails, carry on and let Supabase answer.
+    }
     const { error: oauthError } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
