@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       const account = await ensureAccount(req.email, await findAccount(req.email), role);
       const { error: upErr } = await admin.from("access_requests").update({ status: "approved", role, user_id: account.id, ...decided }).eq("id", id);
       if (upErr) throw upErr;
-      await audit("request_approved", role === "admin" ? "alert" : "info", `${me.email} approved ${req.email} as ${role === "EXEC" ? "Executive" : role === "admin" ? "Admin" : role}`, { role });
+      await audit("request_approved", role === "admin" ? "warning" : "info", `${me.email} approved ${req.email} as ${role === "EXEC" ? "Executive" : role === "admin" ? "Admin" : role}`, { role });
       return NextResponse.json({ ok: true, status: "approved", role });
     }
 

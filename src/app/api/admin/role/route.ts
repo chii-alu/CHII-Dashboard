@@ -35,7 +35,8 @@ export async function POST(request: Request) {
 
   const { data: { user: target } } = await admin.auth.admin.getUserById(userId);
   await logSecurity({
-    category: "admin", kind: "role_changed", severity: role === "admin" ? "alert" : role === null ? "warning" : "info",
+    // Log only (no email): making someone Admin is a Warning, so it stands out in Logs → Security.
+    category: "admin", kind: "role_changed", severity: role === "admin" || role === null ? "warning" : "info",
     summary: `${me.email} changed ${target?.email ?? "an account"} from ${roleName(before?.role)} to ${roleName(role)}`,
     actorId: me.id, actorEmail: me.email, targetEmail: target?.email ?? null,
     detail: { from: before?.role ?? null, to: role }, headers: request.headers,
