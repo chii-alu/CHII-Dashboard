@@ -122,7 +122,10 @@ export default function ControlPanelPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error ?? "Could not save the role.");
       setUsers(list => (list ?? []).map(x => (x.id === u.id ? { ...x, role } : x)));
-      setNotice(`${u.email ?? "Account"} is now "${nextLabel}".`);
+      const mail = json.emailSent ? " Their access request was approved and a sign-in link was emailed."
+        : json.emailSent === false ? ` Their access request was approved, but the sign-in email failed (${json.emailError}). Use "Resend link" under Access requests.` : "";
+      setNotice(`${u.email ?? "Account"} is now "${nextLabel}".${mail}`);
+      if (json.emailSent !== undefined) load();
     } catch (e: any) {
       setNotice(e.message);
     } finally {
