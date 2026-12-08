@@ -12,6 +12,7 @@ import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 
 import { useState, useMemo, useEffect } from "react";
+import { useExecSection, figure } from "@/lib/exec-rows";
 import {
   BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList,
@@ -213,6 +214,10 @@ export default function FurtherEducationPage() {
     setLastUpdated("Data available");
   }, []);
 
+  // Card figures: the "Further Study Metrics" rows in Supabase, matched by card label.
+  const { rows: feRows, loaded: feLoaded } = useExecSection("Further Education", year);
+  const fs = (label: string) => figure(feRows, "Further Study Metrics", label);
+
   const scope = useMemo(() =>
     FE_STUDENTS.filter(s => {
       if (gender !== "all" && s.gender !== gender) return false;
@@ -350,15 +355,15 @@ export default function FurtherEducationPage() {
         {/* ════ OVERVIEW ════ */}
         <section className="space-y-4">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
-            <StatsKpiCard label="In Further Education" progress={progressInsight(progressFor(progressRows, "In Further Education"))} num={null} sub="graduates" Icon={GraduationCap}
+            <StatsKpiCard label="In Further Education" progress={progressInsight(progressFor(progressRows, "In Further Education"))} num={fs("In Further Education")} missingText={feLoaded ? "In coming data" : ""} sub="graduates" Icon={GraduationCap}
               tooltip="Graduates pursuing further education." />
-            <StatsKpiCard label="Female Graduates" progress={progressInsight(progressFor(progressRows, "Female Graduates"))} num={null} sub="female students" Icon={WomanIcon}
+            <StatsKpiCard label="Female Graduates" progress={progressInsight(progressFor(progressRows, "Female Graduates"))} num={fs("Female Graduates")} missingText={feLoaded ? "In coming data" : ""} sub="female students" Icon={WomanIcon}
               tooltip="Female graduates in further education." />
-            <StatsKpiCard label="Master's & Above" progress={progressInsight(progressFor(progressRows, "Master's & Above"))} num={null} displayFmt={(n) => `${n}%`} sub="postgraduate" Icon={BookOpen}
+            <StatsKpiCard label="Master's & Above" progress={progressInsight(progressFor(progressRows, "Master's & Above"))} num={fs("Master's & Above")} missingText={feLoaded ? "In coming data" : ""} displayFmt={(n) => `${n}%`} sub="postgraduate" Icon={BookOpen}
               tooltip="Share pursuing master's degrees or higher." />
-            <StatsKpiCard label="Scholarship-Funded" progress={progressInsight(progressFor(progressRows, "Scholarship-Funded"))} num={null} displayFmt={(n) => `${n}%`} sub="funded share" Icon={Wallet}
+            <StatsKpiCard label="Scholarship-Funded" progress={progressInsight(progressFor(progressRows, "Scholarship-Funded"))} num={fs("Scholarship-Funded")} missingText={feLoaded ? "In coming data" : ""} displayFmt={(n) => `${n}%`} sub="funded share" Icon={Wallet}
               tooltip="Share on a scholarship or otherwise funded place." />
-            <StatsKpiCard label="Further Study Rate" progress={progressInsight(progressFor(progressRows, "Further Study Rate"))} num={null} displayFmt={(n) => `${n}%`} sub="of all graduates" Icon={TrendingUp}
+            <StatsKpiCard label="Further Study Rate" progress={progressInsight(progressFor(progressRows, "Further Study Rate"))} num={fs("Further Study Rate")} missingText={feLoaded ? "In coming data" : ""} displayFmt={(n) => `${n}%`} sub="of all graduates" Icon={TrendingUp}
               tooltip="Share of CHII graduates who progress to further study." />
             <StatsKpiCard label="Countries of Study" progress={progressInsight(progressFor(progressRows, "Countries of Study"))} num={d.countriesOfStudy} sub="destinations" Icon={Globe}
               tooltip="Distinct countries where graduates pursue further study." />

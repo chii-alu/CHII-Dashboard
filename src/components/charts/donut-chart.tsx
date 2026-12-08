@@ -231,7 +231,12 @@ export function DonutRing({
   const counted = useCountUp(total, 1000, firstRun);
   const centre = firstRun ? counted : total;
   // Names missing from a colour map (new rows in the workbook) still get a distinct colour.
-  const colorFor = (name: string, i: number) => Array.isArray(colors) ? colors[i % colors.length] : colors[name] ?? DONUT_FALLBACK[i % DONUT_FALLBACK.length];
+  const used = Array.isArray(colors) ? [] : data.map(d => colors[d.name]).filter(Boolean);
+  const spare = DONUT_FALLBACK.filter(c => !used.includes(c));
+  const unmapped = Array.isArray(colors) ? [] : data.filter(d => !colors[d.name]).map(d => d.name);
+  const colorFor = (name: string, i: number) => Array.isArray(colors)
+    ? colors[i % colors.length]
+    : colors[name] ?? (spare.length ? spare[unmapped.indexOf(name) % spare.length] : DONUT_FALLBACK[i % DONUT_FALLBACK.length]);
 
   const renderLabel = labels
     ? ({ cx, cy, midAngle, outerRadius: or, name }: any) => {

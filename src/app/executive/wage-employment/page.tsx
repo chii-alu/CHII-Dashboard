@@ -222,8 +222,12 @@ export default function WageEmploymentPage() {
   const inclusionReachData = useMemo(() => {
     const out = segments(rows, "Inclusion Reach").filter(r => DONUT_GROUP[r.segment])
       .map(r => ({ name: DONUT_GROUP[r.segment], value: r.value }));
+    // The ring is out of everyone wage-employed: the rest of them form one more slice, so a single
+    // group (e.g. Female 19 of 47) shows its true share instead of a full ring.
+    const female = out.find(d => d.name === "Female")?.value ?? null;
+    if (female !== null && kpis.employed !== null && kpis.employed > female) out.push({ name: "Male / other", value: kpis.employed - female });
     return out.length ? out : null;
-  }, [rows]);
+  }, [rows, kpis.employed]);
   const empTypeData = useMemo(() => items(rows, "Wage Employment By Contract Type"), [rows]);
   const placementData = useMemo(() => {
     const out = items(rows, "Employment Placement Rate");
@@ -325,7 +329,7 @@ export default function WageEmploymentPage() {
               <style>{`@media (max-width: 720px){ .we-two{ grid-template-columns: 1fr !important; } }`}</style>
               <Panel title="Inclusion Reach" subtitle="Female · Refugee · PWD"
                 info="Distribution of wage-employed participants from inclusion-focused priority groups.">
-                <Donut data={inclusionReachData || []} colors={{ Female: "#102C5E", Refugee: "#E0A458", PWD: "#479BD6" }} total={kpis.employed ?? 0} totalLabel="Employed" height={340} legendPercent />
+                <Donut data={inclusionReachData || []} colors={{ Female: "#102C5E", Refugee: "#E0A458", PWD: "#479BD6", "Male / other": "#C5D2E0" }} total={kpis.employed ?? 0} totalLabel="Employed" height={340} legendPercent />
               </Panel>
               <Panel title="Contract Type" subtitle="Full-time · Part-time · Seasonal"
                 info="Contract-type split across the employed population.">
