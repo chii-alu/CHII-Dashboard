@@ -727,6 +727,16 @@ export default function OutreachPage() {
                 </BarChart>
               </ResponsiveContainer>
             </ChartWithPlaceholder>
+            {(geographic || []).length > 0 && (
+              <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", paddingTop: 6 }}>
+                {[{ label: "Participants", color: "#479BD6" }, ...((geographic || []).some((r: any) => /not reported/i.test(r.name)) ? [{ label: "Location not reported", color: "#B8C2D3" }] : [])].map(s => (
+                  <span key={s.label} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: "#6B7280" }}>
+                    <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, backgroundColor: s.color, flexShrink: 0 }} />
+                    {s.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </Panel>
 
           <Panel title="Intervention Participation by Institution" subtitle="ALU · ALX · ALCHE · Other"
