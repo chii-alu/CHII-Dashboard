@@ -334,3 +334,11 @@ html {
   .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
   :root[data-theme] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #FFFFFF !important; }
 }
+
+/* Workbook figure grids (components/charts/table-figures): fixed columns on desktop, two on phones. */
+@media (max-width: 640px) {
+  div.chii-table-figures[style] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  div.chii-table-figures[style] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}

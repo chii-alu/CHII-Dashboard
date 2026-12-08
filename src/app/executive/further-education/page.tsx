@@ -12,7 +12,7 @@ import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 
 import { useState, useMemo, useEffect } from "react";
-import { useExecSection, figure } from "@/lib/exec-rows";
+import { useExecSection, figure, items } from "@/lib/exec-rows";
 import {
   BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList,
@@ -217,6 +217,12 @@ export default function FurtherEducationPage() {
   // Card figures: the "Further Study Metrics" rows in Supabase, matched by card label.
   const { rows: feRows, loaded: feLoaded } = useExecSection("Further Education", year);
   const fs = (label: string) => figure(feRows, "Further Study Metrics", label);
+  // Chart tables; each fills in as soon as the workbook table has numbers.
+  const feQualification = items(feRows, "Qualification Level");
+  const feField = items(feRows, "Field of Study")?.sort((a, b) => b.value - a.value) ?? null;
+  const feRelevance = items(feRows, "Relevance to ALU Degree");
+  const feDestination = items(feRows, "Study Destinations") ?? items(feRows, "Study Destination");
+  const sumOf = (list: { value: number }[] | null) => (list ?? []).reduce((a, x) => a + x.value, 0);
 
   const scope = useMemo(() =>
     FE_STUDENTS.filter(s => {
@@ -380,15 +386,15 @@ export default function FurtherEducationPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             <Panel id="qualification-level" title="Qualification Level" subtitle="Type of qualification pursued"
               info="Qualification level graduates are pursuing.">
-<ChartWithPlaceholder data={null} height={300}>
-              <Donut data={d.qualification || []} colors={PALETTE} total={TOTAL} totalLabel="Graduates" height={340} legendPercent />
+<ChartWithPlaceholder data={feQualification} height={300}>
+              <Donut data={feQualification || []} colors={PALETTE} total={sumOf(feQualification)} totalLabel="Graduates" height={340} legendPercent />
             </ChartWithPlaceholder>
 </Panel>
             <Panel title="Field of Study" subtitle="Disciplines, ranked"
               info="Fields of study graduates pursue, sorted from most to least.">
-<ChartWithPlaceholder data={null} height={300}>
+<ChartWithPlaceholder data={feField} height={300}>
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart layout="vertical" data={d.fieldData || []} margin={{ top: 4, right: 36, bottom: 0, left: 8 }}>
+                <BarChart layout="vertical" data={feField || []} margin={{ top: 4, right: 36, bottom: 0, left: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" horizontal={false} />
                   <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={120} axisLine={false} tickLine={false} />
@@ -403,14 +409,14 @@ export default function FurtherEducationPage() {
 </Panel>
             <Panel title="Relevance to ALU Degree" subtitle="How further study relates to the degree"
               info="How closely graduates' further study relates to their ALU degree.">
-<ChartWithPlaceholder data={null} height={300}>
-              <Donut data={d.relevance || []} colors={["#102C5E", "#479BD6", "#C5D2E0"]} total={TOTAL} totalLabel="Graduates" height={340} legendPercent />
+<ChartWithPlaceholder data={feRelevance} height={300}>
+              <Donut data={feRelevance || []} colors={["#102C5E", "#479BD6", "#C5D2E0"]} total={sumOf(feRelevance)} totalLabel="Graduates" height={340} legendPercent />
             </ChartWithPlaceholder>
 </Panel>
             <Panel title="Study Destination" subtitle="Within Africa · Europe · North America · Asia / Other"
               info="Geographic regions where graduates pursue further education.">
-<ChartWithPlaceholder data={null} height={300}>
-              <Donut data={d.region || []} colors={["#102C5E", "#479BD6", "#D45F2C", "#A81B2D"]} total={TOTAL} totalLabel="Graduates" height={340} legendPercent />
+<ChartWithPlaceholder data={feDestination} height={300}>
+              <Donut data={feDestination || []} colors={["#102C5E", "#479BD6", "#D45F2C", "#A81B2D"]} total={sumOf(feDestination)} totalLabel="Graduates" height={340} legendPercent />
             </ChartWithPlaceholder>
 </Panel>
           </div>

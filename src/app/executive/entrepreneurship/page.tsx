@@ -525,7 +525,8 @@ export default function EntrepreneurshipPage() {
           </div>
           <Panel title="Venture Growth & Funding" subtitle="Growth, income and AHC funding of ventures"
             info="Venture growth and funding figures, as reported in the workbook.">
-            <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all")} />
+            {/* "Jobs in ventures not crediting AHC" is left out for now (request, 8 Dec 2026). */}
+            <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all" && !/not crediting ahc/i.test(r.metric))} />
           </Panel>
         </section>
         )}

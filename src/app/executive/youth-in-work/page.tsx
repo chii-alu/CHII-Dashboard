@@ -848,7 +848,8 @@ export default function YouthInWorkPage() {
         {show(4) && (
         <section className="space-y-4">
           <SectionHeader title="Quality of Work" blurb="Are participants accessing meaningful and sustainable work?" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+          {/* Two charts per row (one per row on phones, via the shared grid rule) */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
             <Panel title="Dignified Work Status" subtitle="Accessing vs progressing"
               info="Working participants accessing dignified work versus those still progressing toward it. Dignified work is measured on four indicators: Reliable Income, Sense of Purpose Score, Workplace Respect Score and Reputation Score.">
               <ChartWithPlaceholder data={quality.dignified || []} height={340}>
@@ -900,7 +901,7 @@ export default function YouthInWorkPage() {
           </div>
           <Panel title="AHC Outcomes Survey" subtitle="Work status of survey respondents"
             info="Results of the AHC Outcomes Survey, as reported in the workbook.">
-            <TableFigures rows={quality.survey} />
+            <TableFigures rows={quality.survey} perRow={5} />
           </Panel>
         </section>
         )}

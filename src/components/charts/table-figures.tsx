@@ -10,12 +10,13 @@ const fmt = (v: number, unit: string | null) => {
   return Math.round(v).toLocaleString("en-US"); // count, currency_usd (no currency sign), months
 };
 
-export default function TableFigures({ rows, accent = "#102C5E" }: { rows: ExecRow[]; accent?: string }) {
+/** perRow: a fixed number of figures per row on wider screens (two per row on phones). */
+export default function TableFigures({ rows, accent = "#102C5E", perRow }: { rows: ExecRow[]; accent?: string; perRow?: number }) {
   if (!rows.length) {
     return <p style={{ textAlign: "center", color: "#9CA3AF", fontSize: 13, padding: "48px 0" }}>In coming data</p>;
   }
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
+    <div className={perRow ? "chii-table-figures" : undefined} style={{ display: "grid", gridTemplateColumns: perRow ? `repeat(${perRow}, minmax(0, 1fr))` : "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
       {rows.map(r => (
         <div key={`${r.metric}|${r.item ?? ""}`} style={{ border: "1px solid rgba(16,44,94,0.12)", borderLeft: `4px solid ${accent}`, borderRadius: 8, padding: "10px 12px", backgroundColor: "var(--bg-surface, #fff)" }}>
           <p style={{ fontSize: 20, fontWeight: 800, color: accent, lineHeight: 1.1, margin: 0 }}>{fmt(Number(r.value), r.unit)}</p>

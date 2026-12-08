@@ -11,7 +11,7 @@ import { ChartTip } from "@/components/ui/executive";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import { useState, useMemo, useEffect } from "react";
-import { useExecSection, figure, items, segments, trend } from "@/lib/exec-rows";
+import { useExecSection, figure, items, segments, trend, tableRows } from "@/lib/exec-rows";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList,
@@ -236,8 +236,12 @@ export default function WageEmploymentPage() {
   const orgByArr = null;
   const TREND_KEY: Record<string, string> = { all: "Total", female: "Female", pwd: "PWD", refugee_idp: "Refugee/IDP" };
   const trends = useMemo(() => trend(yearRows, "Yearly Wage Job Trend", r => TREND_KEY[r.segment] ?? null), [yearRows]);
-  const placementTrend = useMemo(() => trend(yearRows, "Employment Placement Rate", r => (/12/.test(r.item ?? "") ? "12mo%" : null))
-    ?.map(p => ({ ...p, "12mo%": typeof p["12mo%"] === "number" ? Math.round(pctOf(p["12mo%"] as number)!) : p["12mo%"] })) ?? null, [yearRows]);
+  // Employment placement rate by year: one line per window (6 / 12 / 24 months), as % of graduates.
+  const placementTrend = useMemo(() => {
+    const t = trend(yearRows, "Employment Placement Rate", r => r.item);
+    return t ? t.map(p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "number" ? Math.round(pctOf(v)!) : v]))) : null;
+  }, [yearRows]);
+  const placementWindows = useMemo(() => Array.from(new Set(tableRows(yearRows, "Employment Placement Rate").map(r => r.item).filter(Boolean))) as string[], [yearRows]);
   const programOutcomes = useMemo(() => ({ rateData: null, typeData: null, count: null as number | null }), []);
 
   // Quality indicators: not in the workbook yet.
@@ -396,8 +400,8 @@ export default function WageEmploymentPage() {
                   </ResponsiveContainer>
                 </ChartWithPlaceholder>
               </Panel>
-              <Panel title="12-Month Placement Rate" subtitle="% employed within 12 months of graduation"
-                info="Trend in quick employment placement outcomes.">
+              <Panel title="Employment Placement Rate" subtitle="% of graduates employed within 6, 12 and 24 months, by year"
+                info="Share of graduates in employment by each point after graduation, per year.">
                 <ChartWithPlaceholder data={placementTrend || []} height={280}>
                   <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={placementTrend || []} margin={{ top: 16, right: 10, bottom: 0, left: -16 }}>
@@ -405,7 +409,10 @@ export default function WageEmploymentPage() {
                     <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#374151" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Line type="monotone" dataKey="12mo%" name="Employed within 12 months (%)" stroke={C_TOTAL} strokeWidth={2} dot />
+                    <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10 }} />
+                    {placementWindows.map((w, i) => (
+                      <Line key={w} type="monotone" dataKey={w} name={`Within ${w.toLowerCase()} (%)`} stroke={["#479BD6", C_TOTAL, "#E0A458", "#A6C13C"][i % 4]} strokeWidth={2} dot />
+                    ))}
                   </LineChart>
                   </ResponsiveContainer>
                 </ChartWithPlaceholder>
