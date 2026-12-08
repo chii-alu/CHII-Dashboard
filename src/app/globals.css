@@ -263,10 +263,10 @@ html {
 /* A card group hidden by the phone section pills (At a Glance). */
 .chii-group-off { display: none !important; }
 
-/* ── Stat cards on phones: all white, like the HENT stats cards ──────────
+/* ── Header stat cards on every screen: all white, like the HENT stats cards ──
    White surface, thin border, a 5px left bar in the card's own colour
    (--chii-tile, set by StatsKpiCard/StatCard), dark label, navy value. */
-@media (max-width: 640px) {
+@media all {
   .chii-kpi-tile[style*="--chii-tile"] {
     background-color: var(--bg-surface, #fff) !important;
     border: 1px solid rgba(16, 44, 94, 0.12) !important;
@@ -280,9 +280,8 @@ html {
   .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-info { color: #102C5E !important; border-color: rgba(16, 44, 94, 0.45) !important; background-color: transparent !important; }
   .chii-kpi-tile[style*="--chii-tile"] svg:not(.chii-kpi-tile-icon) { color: #102C5E !important; stroke: #102C5E !important; opacity: 0.6; }
 }
-/* Phones in dark theme: the white cards turn dark, so their numbers go light. Phones only —
-   outside this block it turned the white numbers on the navy desktop cards dark. */
-@media (max-width: 640px) {
+/* Dark theme: the white cards turn dark, so their numbers go light. */
+@media all {
   :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
   :root[data-theme="dark"] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-icon { color: var(--text-primary) !important; }
 }
@@ -326,13 +325,6 @@ html {
    (the white pattern stays). */
 @media (max-width: 1023px) {
   .chii-header-art { display: none !important; }
-}
-
-/* Tablets and desktop: filled (navy / brand) stat cards always show white numbers.
-   Phones keep the white cards with navy numbers (rules above). */
-@media (min-width: 641px) {
-  .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value,
-  :root[data-theme] .chii-kpi-tile[style*="--chii-tile"] .chii-kpi-tile-value { color: #FFFFFF !important; }
 }
 
 /* Workbook figure grids (components/charts/table-figures): fixed columns on desktop, two on phones. */
