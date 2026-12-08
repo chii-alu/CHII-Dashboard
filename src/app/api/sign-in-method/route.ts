@@ -1,6 +1,6 @@
 // Tells the sign-in page whether an email needs a password, so it can hide the password box.
 // POST { email } -> { password: boolean }. No password for Executive accounts, or for ALU emails
-// with no account or role yet (they get the Executive-only role on sign-in). HEMP, HENT, HECO
+// with no account or role yet (they get the EXEC role on sign-in: Executive, HEMP, HENT and HECO). HEMP, HENT, HECO
 // and HM accounts need one. On any doubt the answer is "password: true" (box stays shown).
 import { NextResponse } from "next/server";
 import { validateEmail } from "@/lib/auth-rules";

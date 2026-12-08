@@ -1,7 +1,7 @@
 // Email-only sign-in on the main sign-in page (password left blank). Depends on the account:
 //  - Executive (admin or EXEC role): signed in -> { ok, role }.
 //  - ALU email with no account, or an account with no role: gets an account with the
-//    Executive-only role (EXEC), then is signed in -> { ok, role: "EXEC" }.
+//    EXEC role (Executive, HEMP, HENT and HECO), then is signed in -> { ok, role: "EXEC" }.
 //  - Any other role (HEMP, HENT, HECO, HM): -> { needsPassword: true }.
 // ALU-CHII is not opened from here; it has its own sign-in page (/alu-chii/sign-in).
 import { NextResponse } from "next/server";
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   try {
     let account = await findAccount(email);
-    // New ALU email (or no role yet): Executive dashboard only.
+    // New ALU email (or no role yet): the EXEC role (Executive, HEMP, HENT and HECO).
     if (!account?.role) account = await ensureAccount(email, account, NEW_ALU_EMAIL_ROLE);
     const role = account.role!;
     // Dashboard roles other than Executive sign in with their password.

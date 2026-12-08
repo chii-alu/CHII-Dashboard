@@ -170,7 +170,7 @@ export default function LoginPage() {
   }
 
   /** Email only: Executive accounts open Executive; ALU emails with no account or role open
-   *  Executive too (Executive-only role). Accounts with another role are sent back to type
+   *  Executive too (EXEC role: Executive, HEMP, HENT and HECO). Accounts with another role are sent back to type
    *  their password. ALU-CHII opens only from its own sign-in page. */
   async function signInWithEmailOnly(em: string) {
     setError(null);

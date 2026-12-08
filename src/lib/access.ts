@@ -2,7 +2,8 @@
 //
 // Roles are stored in the `profiles` table in Supabase:
 //   admin  -> EXECUTIVE, HEMP, HENT and HECO (signs in with email only, no password)
-//   EXEC   -> EXECUTIVE only (email only; given automatically to ALU emails new to Supabase)
+//   EXEC   -> EXECUTIVE, HEMP, HENT and HECO (email only; given automatically to every brand-new
+//             ALU user, whether they sign in by email or with Google)
 //   HEMP   -> HEMP only
 //   HENT   -> HENT only
 //   HECO   -> HECO only
@@ -23,7 +24,7 @@ export const NEW_ALU_EMAIL_ROLE: Role = "EXEC";
 // Dashboards each role may open.
 const ROLE_DASHBOARDS: Record<Role, DashboardCode[]> = {
   admin: ["HEMP", "HENT", "HECO", "EXEC"],
-  EXEC: ["EXEC"],
+  EXEC: ["EXEC", "HEMP", "HENT", "HECO"],
   HEMP: ["HEMP"],
   HENT: ["HENT"],
   HECO: ["HECO"],

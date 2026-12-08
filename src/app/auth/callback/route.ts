@@ -4,7 +4,9 @@
 //  - no next          a normal sign-in: the user's role decides the landing dashboard
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
-import { isRole } from "@/lib/access";
+import { isRole, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
+import { isAluEmail } from "@/lib/auth-rules";
+import { ensureAccount } from "@/lib/email-session";
 import { LANDING } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
@@ -32,11 +34,21 @@ export async function GET(request: NextRequest) {
   if (!user) return toSignIn(origin, "session");
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const role = profile?.role;
+  let role = profile?.role;
   if (!isRole(role)) {
-    // No role: no dashboard. (ALU-CHII opens only from its own sign-in page.)
-    await supabase.auth.signOut();
-    return toSignIn(origin, "no-access");
+    // Brand-new ALU user (e.g. first Google sign-in): give them the EXEC role, as email sign-in does.
+    // Anyone else with no role gets no dashboard. (ALU-CHII opens only from its own sign-in page.)
+    if (user.email && isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        role = (await ensureAccount(user.email.toLowerCase(), { id: user.id, role: null }, NEW_ALU_EMAIL_ROLE)).role;
+      } catch (err) {
+        console.error("[auth/callback] could not give the new user a role", err);
+      }
+    }
+    if (!isRole(role)) {
+      await supabase.auth.signOut();
+      return toSignIn(origin, "no-access");
+    }
   }
   return NextResponse.redirect(new URL(LANDING[role], origin));
 }
