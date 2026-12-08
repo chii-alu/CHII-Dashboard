@@ -14,7 +14,7 @@ export async function downloadChart(container: HTMLElement, name: string) {
     ignoreElements: el => el.classList?.contains("chii-chart-save"),
   });
   const fileName = `${name.replace(/[^\w]+/g, "-").toLowerCase()}.png`;
-  trackDownload(name);
+  trackDownload(name, "chart");
   const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
   if (!blob) return;
 

@@ -5,7 +5,7 @@
 // public.sign_in_events). Time on a page counts only while the tab is visible and in use (see ActivityTracker).
 // A visit is a run of page views with no gap longer than 30 minutes.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, Clock, Eye, Timer, Download, Radio } from "lucide-react";
+import { Users, Clock, Eye, Timer, Download, Radio, FileDown } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList } from "recharts";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
@@ -14,17 +14,17 @@ import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import { FilterSelect } from "@/components/ui/executive";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import { isRole } from "@/lib/access";
-import { dashboardOf, pageOf } from "@/lib/activity";
+import { dashboardOf, pageOf, DOWNLOAD_LABEL, type DownloadType } from "@/lib/activity";
 import {
   type Where, C_BLUE, DAY, METHOD_COLOR, methodName, ROLE_LABEL, fmtTime, ago, device, kigaliDay, place,
   SectionHeader, Panel, ChartTip, Pill, Empty, th, td, SectionBar, EmailSearch, PERIODS,
 } from "@/components/admin/control-panel-ui";
 
-type Act = { id: string; user_id: string; email: string | null; kind: "view" | "download"; path: string; detail: string | null; started_at: string; last_seen_at: string; seconds: number };
+type Act = { id: string; user_id: string; email: string | null; kind: "view" | "download"; path: string; detail: string | null; download_type: DownloadType | null; started_at: string; last_seen_at: string; seconds: number };
 type SignIn = Where & { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
 type Visit = { user: string; email: string; start: number; end: number; seconds: number; views: Act[]; downloads: number };
 
-const SECTIONS = ["Overview", "People", "Visits", "Activity Log"] as const;
+const SECTIONS = ["Overview", "People", "Visits", "Downloads", "Activity Log"] as const;
 type Section = (typeof SECTIONS)[number];
 const VISIT_GAP = 30 * 60_000;
 const ONLINE_MS = 2 * 60_000;
@@ -33,6 +33,36 @@ const DASH_COLOR: Record<string, string> = {
   Executive: "#102C5E", HEMP: "#0D9488", HENT: "#7C3AED", HECO: "#2563EB", HM: "#E0A458", "ALU-CHII": "#D17A86", "Control Panel": "#9CA3AF", Other: "#C5D2E0",
 };
 const ms = (iso: string) => new Date(iso).getTime();
+const DOWNLOAD_COLOR: Record<string, string> = { Chart: "#B7791F", "Whole page": "#7C3AED", Image: "#0D9488" };
+const downloadLabel = (a: Act) => DOWNLOAD_LABEL[a.download_type ?? "chart"] ?? "Chart";
+/** What was downloaded: the chart's title, or the page's name for a whole-page download. */
+const downloadWhat = (a: Act) => (a.download_type === "page" ? `${pageOf(a.path)} (whole page)` : (a.detail ?? pageOf(a.path)));
+
+/** Saves rows as a CSV file (opens in Excel / Google Sheets). */
+function downloadCsv(name: string, rows: (string | number | null)[][]) {
+  const cell = (v: string | number | null) => {
+    const t = v === null ? "" : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const blob = new Blob(["\uFEFF" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}-${new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" })}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function ExportButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} title="Download as a CSV file (Excel, Google Sheets)"
+      style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "4px 11px", cursor: "pointer", border: "1px solid rgba(255,255,255,0.45)", backgroundColor: "white", color: C_BLUE }}>
+      <FileDown size={12} /> Export CSV
+    </button>
+  );
+}
 
 /** 42 s · 12 min · 1 h 05 min */
 function dur(seconds: number): string {
@@ -162,6 +192,22 @@ export default function LogsPage() {
     name: d, value: mins(views.filter(a => dashboardOf(a.path) === d).reduce((s, a) => s + a.seconds, 0)),
   })).filter(d => d.value > 0).sort((a, b) => b.value - a.value), [views, dashSeen]);
 
+  /* ── downloads ── */
+  const downloadsByType = useMemo(() => {
+    const c = new Map<string, number>();
+    downloads.forEach(a => c.set(downloadLabel(a), (c.get(downloadLabel(a)) ?? 0) + 1));
+    return Array.from(c, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  }, [downloads]);
+  const topDownloads = useMemo(() => {
+    const c = new Map<string, number>();
+    downloads.forEach(a => { const k = downloadWhat(a); c.set(k, (c.get(k) ?? 0) + 1); });
+    return Array.from(c, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 8);
+  }, [downloads]);
+  const exportDownloads = () => downloadCsv("chii-downloads", [
+    ["When (CAT)", "Email", "Type", "What", "Dashboard", "Page", "Address"],
+    ...downloads.map(a => [fmtTime(a.started_at).replace(" CAT", ""), a.email, downloadLabel(a), downloadWhat(a), dashboardOf(a.path), pageOf(a.path), a.path]),
+  ]);
+
   const byPerson = useMemo(() => people.filter(p => p.seconds > 0).slice().sort((a, b) => b.seconds - a.seconds).slice(0, 8)
     .map(p => ({ name: p.email, value: mins(p.seconds) })), [people]);
 
@@ -212,7 +258,7 @@ export default function LogsPage() {
             <StatsKpiCard label={totalSeconds < 3600 ? "Minutes on Dashboards" : "Hours on Dashboards"}
               num={stat(totalSeconds < 3600 ? Math.round(totalSeconds / 60) : Math.round((totalSeconds / 3600) * 10) / 10)} sub={avgVisit !== null ? `${dur(avgVisit)} per visit` : "time in use"} Icon={Clock}
               tooltip="Time with a dashboard page visible and in use. Stops counting after 5 minutes without a click, key press or scroll." missingText={missing} />
-            <StatsKpiCard label="Charts Saved" num={stat(downloads.length)} sub="PNG downloads" Icon={Download} tooltip="Charts saved as images from any dashboard." missingText={missing} />
+            <StatsKpiCard label="Downloads" num={stat(downloads.length)} sub="charts, pages and images" Icon={Download} tooltip="Charts, whole pages and images downloaded from any dashboard." missingText={missing} />
           </div>
 
           <SectionBar sections={SECTIONS} section={section} onSection={setSection} loading={loading} onRefresh={load} activeCount={activeCount} onReset={resetFilters}>
@@ -310,7 +356,7 @@ export default function LogsPage() {
                   <thead><tr>
                     <th style={th}>Email</th><th style={th}>Role</th><th style={th}>Last active</th><th style={{ ...th, textAlign: "right" }}>Visits</th>
                     <th style={{ ...th, textAlign: "right" }}>Pages viewed</th><th style={{ ...th, textAlign: "right" }}>Time on dashboards</th>
-                    <th style={{ ...th, textAlign: "right" }}>Per visit</th><th style={{ ...th, textAlign: "right" }}>Charts saved</th><th style={th}>Most time on</th>
+                    <th style={{ ...th, textAlign: "right" }}>Per visit</th><th style={{ ...th, textAlign: "right" }}>Downloads</th><th style={th}>Most time on</th>
                   </tr></thead>
                   <tbody>
                     {people.map(p => {
@@ -355,7 +401,7 @@ export default function LogsPage() {
                         <td style={{ ...td, whiteSpace: "nowrap" }}><div>{fmtTime(new Date(v.start).toISOString())}</div><div style={{ fontSize: 11, color: "#6B7280" }}>open for {dur((v.end - v.start) / 1000)}</div></td>
                         <td style={{ ...td, fontWeight: 600 }}>{v.email}</td>
                         <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>{dur(v.seconds)}</td>
-                        <td style={{ ...td, textAlign: "right" }}>{v.views.length}{v.downloads ? <span style={{ display: "block", fontSize: 11, color: "#6B7280" }}>{v.downloads} saved</span> : null}</td>
+                        <td style={{ ...td, textAlign: "right" }}>{v.views.length}{v.downloads ? <span style={{ display: "block", fontSize: 11, color: "#6B7280" }}>{v.downloads} downloaded</span> : null}</td>
                         <td style={{ ...td, fontSize: 11.5, lineHeight: 1.7 }}><div style={{ display: "flex", flexWrap: "wrap", columnGap: 0, rowGap: 2 }}>
                           {v.views.map((a, i) => (
                             <span key={a.id} style={{ whiteSpace: "nowrap" }}>
@@ -375,11 +421,73 @@ export default function LogsPage() {
           </section>
         )}
 
+        {/* ════ DOWNLOADS ════ */}
+        {section === "Downloads" && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <SectionHeader title="Downloads" blurb={`What people took away from the dashboards · ${periodLabel.toLowerCase()}`} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+              <Panel title="Downloads by Type" subtitle="Chart · Whole page · Image" info="Chart: one chart saved as a PNG. Whole page: the full page saved from the download button in the top bar. Image: ALU-CHII images.">
+                <ChartWithPlaceholder data={downloadsByType.length ? downloadsByType : null} height={280}>
+                  <Donut data={downloadsByType} colors={DOWNLOAD_COLOR} total={downloads.length} totalLabel="Downloads" height={280} legendPercent />
+                </ChartWithPlaceholder>
+              </Panel>
+              <Panel title="Most Downloaded" subtitle="Top 8 charts and pages" info="The charts and pages downloaded most often in the period.">
+                <ChartWithPlaceholder data={topDownloads.length ? topDownloads : null} height={280}>
+                  <ResponsiveContainer width="100%" height={280}>
+                    <BarChart layout="vertical" data={topDownloads} margin={{ top: 4, right: 36, bottom: 0, left: 8 }}>
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: "var(--chart-axis, #6B7280)" }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={190} tick={{ fontSize: 9.5, fill: "#374151" }} axisLine={false} tickLine={false} />
+                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                      <Legend wrapperStyle={{ fontSize: 10 }} />
+                      <Bar dataKey="value" name="Downloads" fill="#B7791F" radius={[0, 4, 4, 0]} barSize={16}>
+                        <LabelList dataKey="value" position="right" fontSize={10} fill="#374151" fontWeight={700} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartWithPlaceholder>
+              </Panel>
+            </div>
+            <Panel table title="Download Log" subtitle={`${downloads.length} downloads · newest first`}
+              info="Every chart, page and image downloaded, by whom and from which page."
+              right={<ExportButton onClick={exportDownloads} />}>
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
+                  <thead><tr>
+                    <th style={th}>When</th><th style={th}>Email</th><th style={th}>Type</th><th style={th}>What</th><th style={th}>From</th>
+                  </tr></thead>
+                  <tbody>
+                    {downloads.slice(0, 500).map(a => {
+                      const d = dashboardOf(a.path), t = downloadLabel(a);
+                      return (
+                        <tr key={a.id}>
+                          <td style={{ ...td, whiteSpace: "nowrap" }}><div>{fmtTime(a.started_at)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>{ago(a.started_at)}</div></td>
+                          <td style={{ ...td, fontWeight: 600 }}>{a.email ?? "—"}</td>
+                          <td style={td}><Pill label={t} color={DOWNLOAD_COLOR[t]} /></td>
+                          <td style={{ ...td, fontWeight: 600 }}>{downloadWhat(a)}</td>
+                          <td style={td}><Pill label={d} color={DASH_COLOR[d]} />{pageOf(a.path)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {loaded && downloads.length === 0 && <Empty text="No downloads in this period" />}
+              </div>
+            </Panel>
+          </section>
+        )}
+
         {/* ════ ACTIVITY LOG ════ */}
         {section === "Activity Log" && (
           <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <SectionHeader title="Activity Log" blurb={q ? `Everything ${query.trim()} did · ${periodLabel.toLowerCase()}` : `Sign-ins, pages and downloads · ${periodLabel.toLowerCase()}`} />
-            <Panel table title="Activity Log" subtitle={`${log.length} entries · newest first (latest 300 shown)`}
+            <Panel table title="Activity Log" subtitle={`${log.length} entries · newest first (latest 300 shown; the CSV has all)`}
+              right={<ExportButton onClick={() => downloadCsv("chii-activity-log", [
+                ["When (CAT)", "Email", "Activity", "Dashboard", "Page", "Seconds on page", "Details"],
+                ...log.map(r => r.signIn
+                  ? [fmtTime(r.signIn.created_at).replace(" CAT", ""), r.email, "Signed in", "", "", "", [methodName(r.signIn.method), place(r.signIn), device(r.signIn.user_agent)].filter(Boolean).join(" · ")]
+                  : [fmtTime(r.act!.started_at).replace(" CAT", ""), r.email, r.act!.kind === "view" ? "Viewed page" : `Downloaded ${downloadLabel(r.act!).toLowerCase()}`,
+                     dashboardOf(r.act!.path), pageOf(r.act!.path), r.act!.kind === "view" ? r.act!.seconds : "", r.act!.kind === "download" ? downloadWhat(r.act!) : ""]),
+              ])} />}
               info="Sign-ins come from the sign-in log; pages and downloads from the dashboards. Use the email filter to follow one person.">
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
@@ -398,11 +506,11 @@ export default function LogsPage() {
                       } else if (r.act) {
                         const d = dashboardOf(r.act.path);
                         const live = latestView.has(r.act.id);
-                        activityCell = r.act.kind === "view" ? <Pill label="Viewed page" color={C_BLUE} /> : <Pill label="Saved chart" color="#B7791F" />;
+                        activityCell = r.act.kind === "view" ? <Pill label="Viewed page" color={C_BLUE} /> : <Pill label={`Downloaded ${downloadLabel(r.act).toLowerCase()}`} color={DOWNLOAD_COLOR[downloadLabel(r.act)]} />;
                         whereCell = <span><Pill label={d} color={DASH_COLOR[d]} /><span style={{ fontWeight: 600 }}>{pageOf(r.act.path)}</span></span>;
                         detailCell = r.act.kind === "view"
                           ? <span><Timer size={12} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4, color: "#6B7280" }} />{dur(r.act.seconds)} on page{live && <span style={{ marginLeft: 6 }}><Pill label="Still there" color="#16A34A" /></span>}</span>
-                          : <span style={{ color: "#6B7280" }}>{r.act.detail ?? "Chart"}</span>;
+                          : <span style={{ color: "#6B7280" }}>{downloadWhat(r.act)}</span>;
                       }
                       return (
                         <tr key={r.key}>

@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { AluChartView, BacklogChart, PaceChart, PriorityDumbbell, PriorityPace, RateChart, monthsDone, rateTarget } from "@/components/alu/alu-charts";
 import { chartClick } from "@/lib/download-chart";
+import { trackDownload } from "@/lib/activity";
 import ChartSaveButton from "@/components/charts/chart-save-button";
 import { statusForPct, MET_MARK, type ProgressInsight } from "@/lib/progressInsight";
 import { FILTER_YEARS, PERIOD_SELECT_OPTIONS, inPeriod, periodText } from "@/lib/filter-years";
@@ -540,7 +541,7 @@ export function ImageViewer({ src, title, date, onClose }: { src: string; title:
           <span style={{ fontSize: 12, color: "white", minWidth: 44, textAlign: "center" }}>{Math.round(zoom * 100)}%</span>
           <button type="button" style={btn} onClick={() => setZoom(z => Math.min(4, z + 0.25))} title="Zoom in" aria-label="Zoom in"><ZoomIn size={14} /></button>
           <button type="button" style={btn} onClick={() => setZoom(1)} title="Reset zoom" aria-label="Reset zoom"><RotateCcw size={14} /></button>
-          <a href={src} download={`${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.svg`} style={{ ...btn, textDecoration: "none" }} title="Download image">
+          <a href={src} download={`${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.svg`} onClick={() => trackDownload(title, "image")} style={{ ...btn, textDecoration: "none" }} title="Download image">
             <Download size={14} /> Download
           </a>
           <button type="button" style={btn} onClick={onClose} title="Close" aria-label="Close"><X size={14} /></button>

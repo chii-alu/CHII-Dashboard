@@ -26,10 +26,13 @@ export function newActivityId() {
   return newId();
 }
 
-/** A chart was saved as a PNG. */
-export function trackDownload(title: string) {
+export type DownloadType = "chart" | "page" | "image";
+export const DOWNLOAD_LABEL: Record<DownloadType, string> = { chart: "Chart", page: "Whole page", image: "Image" };
+
+/** Something was downloaded: a chart (PNG), the whole page (PNG) or an image (ALU-CHII). */
+export function trackDownload(title: string, type: DownloadType = "chart") {
   if (typeof window === "undefined" || UNTRACKED.test(window.location.pathname)) return;
-  sendActivity({ action: "download", id: newId(), path: window.location.pathname, detail: title });
+  sendActivity({ action: "download", id: newId(), path: window.location.pathname, detail: title, type });
 }
 
 /* ── labels for the Logs page ── */

@@ -2,7 +2,7 @@
 // (public.activity_events). Sent by <ActivityTracker /> on every page:
 //   { action: "view", id, path }            a page was opened
 //   { action: "time", id, seconds }         time on that page so far (every 30 s, and when it is left)
-//   { action: "download", id, path, detail } a chart was saved
+//   { action: "download", id, path, detail, type } a chart, the whole page or an image was downloaded
 // The row always belongs to the signed-in caller; a caller can only update their own rows.
 import { NextResponse } from "next/server";
 import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       await admin.from("activity_events").upsert({
         id, user_id: user.id, email: user.email ?? null, kind: body.action, path,
         detail: typeof body.detail === "string" ? body.detail.slice(0, 200) : null,
+        download_type: body.action === "download" && ["chart", "page", "image"].includes(body.type) ? body.type : body.action === "download" ? "chart" : null,
         started_at: now, last_seen_at: now,
       }, { onConflict: "id", ignoreDuplicates: true });
     } else if (body.action === "time") {

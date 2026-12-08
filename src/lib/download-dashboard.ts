@@ -1,4 +1,5 @@
 // Saves the whole dashboard page as one PNG, from the top of the page to the bottom.
+import { trackDownload } from "@/lib/activity";
 
 // html2canvas does not lay out CSS grid or flex `gap` the way the browser does, so the copy it
 // draws is rewritten first: grids become fixed-width flex rows and gaps become margins.
@@ -38,6 +39,7 @@ function flattenLayout(doc: Document) {
 }
 
 export async function downloadDashboard(name: string) {
+  trackDownload(name, "page");
   const html2canvas = (await import("html2canvas")).default;
   const height = document.documentElement.scrollHeight;
   // Keep the image under the browser's canvas size limit on very long pages.

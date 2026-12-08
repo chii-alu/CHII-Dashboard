@@ -7,6 +7,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ComponentType } from "react";
 import { CHART, COLORS, TYPE } from "@/theme/tokens";
+import { trackDownload } from "@/lib/activity";
 import { getPortalTheme, type Portal, type PortalTheme } from "@/theme/portals";
 
 // ─── Portal theme context ────────────────────────────────────────────────────
@@ -106,6 +107,7 @@ export function ChartCard({ title, sub, info, accent, headerRight, children }: {
 
   async function download() {
     if (!cardRef.current) return;
+    trackDownload(title, "chart");
     const html2canvas = (await import("html2canvas")).default;
     const canvas = await html2canvas(cardRef.current, { backgroundColor: "#ffffff", scale: 2 });
     const link = document.createElement("a");

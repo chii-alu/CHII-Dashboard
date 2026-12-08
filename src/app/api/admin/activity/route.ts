@@ -22,7 +22,7 @@ export async function GET() {
     const activity: any[] = [];
     for (let from = 0; from < 20_000; from += 1000) {
       const { data, error } = await admin.from("activity_events")
-        .select("id, user_id, email, kind, path, detail, started_at, last_seen_at, seconds")
+        .select("id, user_id, email, kind, path, detail, download_type, started_at, last_seen_at, seconds")
         .gte("started_at", since).order("started_at", { ascending: false }).range(from, from + 999);
       if (error) throw error;
       activity.push(...(data ?? []));
