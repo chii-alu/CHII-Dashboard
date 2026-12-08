@@ -39,7 +39,7 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({ needsPassword: true });
       }
-      const status = await recordRequest(email, "email", account?.id ?? null);
+      const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin);
       if (status === "rejected") return NextResponse.json({ rejected: true });
       return NextResponse.json({ requested: true });
     }

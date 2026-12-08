@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       let code = "no-access";
       if (user.email && !isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
         try {
-          const status = await recordRequest(user.email, "google", user.id);
+          const status = await recordRequest(user.email, "google", user.id, origin);
           code = status === "rejected" ? "access-rejected" : "access-requested";
         } catch (err) {
           console.error("[auth/callback] could not record the access request", err);

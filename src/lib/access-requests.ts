@@ -1,13 +1,16 @@
 // Server-only helpers for people without an ALU email (see supabase/migrations/…_access_requests.sql).
-//  - recordRequest: a sign-in attempt with no dashboard role becomes (or refreshes) a pending request.
+//  - recordRequest: a sign-in attempt with no dashboard role becomes (or refreshes) a pending request;
+//    a new request emails the Control Panel accounts (lib/notify).
 //  - isApproved: an approver has let this email in from the Control Panel.
 //  - sendSignInLink: Supabase emails a one-time sign-in link. Clicking it proves the address is theirs.
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabaseServer";
+import { notifyAccessRequest } from "@/lib/notify";
 
 export type RequestStatus = "pending" | "approved" | "rejected";
 
-export async function recordRequest(email: string, method: "email" | "google", userId?: string | null): Promise<RequestStatus> {
+/** `origin` is the dashboard's address, for the link in the notification email (sent for new requests only). */
+export async function recordRequest(email: string, method: "email" | "google", userId?: string | null, origin?: string): Promise<RequestStatus> {
   const admin = getSupabaseServer();
   const em = email.trim().toLowerCase();
   const { data: existing, error } = await admin.from("access_requests").select("id, status, attempts, user_id").ilike("email", em).maybeSingle();
@@ -23,6 +26,7 @@ export async function recordRequest(email: string, method: "email" | "google", u
   }
   const { error: insErr } = await admin.from("access_requests").insert({ email: em, method, user_id: userId ?? null });
   if (insErr) throw insErr;
+  if (origin) await notifyAccessRequest(em, method, origin);
   return "pending";
 }
 
