@@ -22,7 +22,12 @@ export function useProgress(dashboard: string, intervention?: string, section?: 
         .then((res) => res.json())
         .then((json) => {
           const map: Record<string, ProgressRow> = {};
-          for (const row of json.progress ?? []) map[row.metric.trim()] = row;
+          // A row for one item of a table (e.g. Employment Pathway Trend · Internships) is keyed by its item;
+          // a metric's own row (no item) is keyed by the metric name.
+          for (const row of json.progress ?? []) {
+            if (row.item) { const k = String(row.item).trim(); if (!map[k]) map[k] = row; }
+            else map[row.metric.trim()] = row;
+          }
           setByMetric(map);
         })
         .catch((err) => console.error("[progress]", err));

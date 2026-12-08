@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
     let query = getSupabaseServer()
       .from("v_progress")
-      .select("metric, unit, actual, target, progress_pct, intervention, section, metric_group")
+      .select("metric, item, unit, actual, target, progress_pct, intervention, section, metric_group")
       .eq("dashboard", dashboard)
       .eq("segment", "all");
     query = withPeriod(query, period);
