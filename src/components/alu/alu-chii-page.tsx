@@ -159,18 +159,19 @@ function periodOf(f: Filters): string {
 function Frame({ title, subtitle, period, children }: { title: string; subtitle: string; period: string; children: React.ReactNode }) {
   // The Portals switcher is for executive users only; anyone else (including visitors) doesn't see it.
   const [role, setRole] = useState<Role | null>(null);
+  const [custom, setCustom] = useState<string[] | null>(null);
   useEffect(() => {
     let active = true;
     (async () => {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      if (active && isRole(data?.role)) setRole(data.role);
+      const { data } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
+      if (active && isRole(data?.role)) { setRole(data.role); setCustom(data.dashboards ?? null); }
     })();
     return () => { active = false; };
   }, []);
-  const showPortals = dashboardsFor(role).includes("EXEC");
+  const showPortals = dashboardsFor(role, custom).includes("EXEC");
 
   return (
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>

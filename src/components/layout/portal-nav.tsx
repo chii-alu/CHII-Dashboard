@@ -29,6 +29,7 @@ const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: str
 export default function PortalNav({ portal }: { portal: Portal }) {
   const pathname = usePathname();
   const [role, setRole] = useState<Role | null>(null);
+  const [custom, setCustom] = useState<string[] | null>(null);
   const [aluChii, setAluChii] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -54,14 +55,14 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       if (active) { setAluChii(canOpenAluChii(user.email)); setEmail(user.email ?? null); }
-      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      if (active && isRole(data?.role)) setRole(data.role);
+      const { data } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
+      if (active && isRole(data?.role)) { setRole(data.role); setCustom(data.dashboards ?? null); }
     })();
     return () => { active = false; };
   }, []);
 
   const activeLabel = config.items.find(i => i.href === activeHref)?.label ?? config.items[0].label;
-  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role).includes(c.code)
+  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role, custom).includes(c.code)
     && (c.portal !== "alu" || aluChii));
   // Accounts, roles and sign-ins: only the accounts in CONTROL_PANEL_USERS.
   const controlPanel = canOpenControlPanel(role, email) ? [{ label: "Control Panel", desc: "Accounts & sign-ins", href: "/admin" }] : [];

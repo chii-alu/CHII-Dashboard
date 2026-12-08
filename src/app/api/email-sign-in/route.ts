@@ -17,6 +17,7 @@ import { EMAIL_ONLY_ROLES, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { ensureAccount, findAccount, startSession } from "@/lib/email-session";
 import { isApproved, recordRequest, sendSignInLink } from "@/lib/access-requests";
 import { tagSignInLocation } from "@/lib/geo";
+import { landingFor, portalNameFor } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
     if (!EMAIL_ONLY_ROLES.includes(role)) return NextResponse.json({ needsPassword: true });
     const token = await startSession(email);
     await tagSignInLocation(token, request.headers);
-    return NextResponse.json({ ok: true, role });
+    return NextResponse.json({ ok: true, role, landing: landingFor(role, account.dashboards), portal: portalNameFor(role, account.dashboards) });
   } catch (err: any) {
     console.error("[email-sign-in]", err);
     // Supabase limits how many sign-in emails go out per hour.

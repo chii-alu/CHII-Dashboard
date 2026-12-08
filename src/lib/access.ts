@@ -9,12 +9,26 @@
 //   HECO   -> HECO only
 //   HM     -> HM (Health Missions) only
 // A signed-in user with no profile, or a role not listed here, has no access.
+// An account can also be given its own list of dashboards in the Control Panel (profiles.dashboards):
+// that list replaces the role's dashboards. NULL means "the role's dashboards".
 // Everyone signs in with their email (or Google); there are no passwords.
 
 export const ROLES = ["admin", "EXEC", "HEMP", "HENT", "HECO", "HM"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type DashboardCode = "HEMP" | "HM" | "HENT" | "HECO" | "EXEC";
+export const DASHBOARDS: DashboardCode[] = ["EXEC", "HEMP", "HENT", "HECO", "HM"];
+
+export function isDashboard(value: unknown): value is DashboardCode {
+  return typeof value === "string" && (DASHBOARDS as string[]).includes(value);
+}
+
+/** A dashboards list from the database or a request: known codes only, in the usual order. Null if none. */
+export function cleanDashboards(value: unknown): DashboardCode[] | null {
+  if (!Array.isArray(value)) return null;
+  const list = DASHBOARDS.filter(d => value.includes(d));
+  return list.length ? list : null;
+}
 
 /** Roles that sign in with their email alone. The sign-in page has no password option, so every role does. */
 export const EMAIL_ONLY_ROLES: Role[] = [...ROLES];
@@ -45,12 +59,18 @@ export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }
 
-export function canOpen(role: Role | null | undefined, dashboard: DashboardCode): boolean {
-  if (!role) return false;
-  return ROLE_DASHBOARDS[role].includes(dashboard);
+/** `custom`: the account's own dashboards from the Control Panel, if any (they replace the role's). */
+export function canOpen(role: Role | null | undefined, dashboard: DashboardCode, custom?: unknown): boolean {
+  return dashboardsFor(role, custom).includes(dashboard);
 }
 
-export function dashboardsFor(role: Role | null | undefined): DashboardCode[] {
+export function dashboardsFor(role: Role | null | undefined, custom?: unknown): DashboardCode[] {
+  if (!role) return [];
+  return cleanDashboards(custom) ?? ROLE_DASHBOARDS[role];
+}
+
+/** The role's own dashboards (what "Use role default" goes back to). */
+export function roleDashboards(role: Role | null | undefined): DashboardCode[] {
   return role ? ROLE_DASHBOARDS[role] : [];
 }
 

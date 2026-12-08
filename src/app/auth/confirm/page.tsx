@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase-client";
 import { isRole } from "@/lib/access";
-import { LANDING } from "@/lib/landing";
+import { landingFor } from "@/lib/landing";
 
 export default function ConfirmPage() {
   const [message, setMessage] = useState("Signing you in…");
@@ -33,7 +33,7 @@ export default function ConfirmPage() {
         window.location.replace("/sign-in?error=link-expired");
         return;
       }
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+      const { data: profile } = await supabase.from("profiles").select("role, dashboards").eq("id", data.user.id).maybeSingle();
       if (!isRole(profile?.role)) {
         await supabase.auth.signOut();
         window.location.replace("/sign-in?error=no-access");
@@ -42,7 +42,7 @@ export default function ConfirmPage() {
       // Note where this sign-in came from, for the Control Panel (never blocks the sign-in).
       await fetch("/api/sign-in-location", { method: "POST" }).catch(() => null);
       setMessage("Opening your dashboard…");
-      window.location.replace(LANDING[profile.role]);
+      window.location.replace(landingFor(profile.role, profile.dashboards));
     })();
   }, []);
 

@@ -10,7 +10,7 @@ import { ensureAccount } from "@/lib/email-session";
 import { recordRequest } from "@/lib/access-requests";
 import { tagSignInLocation } from "@/lib/geo";
 import { logSecurity } from "@/lib/security-log";
-import { LANDING } from "@/lib/landing";
+import { landingFor } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return toSignIn(origin, "session");
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
   let role = profile?.role;
   if (!isRole(role)) {
     // Brand-new ALU user (e.g. first Google sign-in): give them the EXEC role, as email sign-in does.
@@ -73,5 +73,5 @@ export async function GET(request: NextRequest) {
       return toSignIn(origin, code);
     }
   }
-  return NextResponse.redirect(new URL(LANDING[role], origin));
+  return NextResponse.redirect(new URL(landingFor(role, profile?.dashboards), origin));
 }

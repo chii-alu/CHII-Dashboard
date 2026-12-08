@@ -146,11 +146,13 @@ export default function LoginPage() {
     }
     const role: Role = body.role;
     update(0, { status: "done", label: "Email recognised" });
-    update(1, { status: "done", label: `Role found: ${PORTAL_NAME[role]}` });
+    const portal: string = typeof body.portal === "string" ? body.portal : PORTAL_NAME[role];
+    const landing: string = typeof body.landing === "string" && body.landing.startsWith("/") ? body.landing : LANDING[role];
+    update(1, { status: "done", label: `Role found: ${portal}` });
 
     // 3. Open the dashboard. The server checks the role again before the page loads.
-    update(2, { status: "active", label: `Opening the ${PORTAL_NAME[role]} portal` });
-    router.push(LANDING[role]);
+    update(2, { status: "active", label: `Opening the ${portal} portal` });
+    router.push(landing);
   }
 
   /** Back to the form after a failed step, keeping the email. */

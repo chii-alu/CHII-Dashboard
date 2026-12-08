@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi } from "@/lib/access";
-import { LANDING } from "@/lib/landing";
+import { landingFor } from "@/lib/landing";
 import { ALU_CHII_SIGN_IN, canOpenAluChii } from "@/lib/alu-chii-access";
 import { logSecurity } from "@/lib/security-log";
 
@@ -45,8 +45,8 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     url.search = "";
     url.pathname = "/sign-in";
     if (user) {
-      const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      if (isRole(p?.role)) url.pathname = LANDING[p.role];
+      const { data: p } = await supabase.from("profiles").select("role, dashboards").eq("id", user.id).maybeSingle();
+      if (isRole(p?.role)) url.pathname = landingFor(p.role, p.dashboards);
     }
     return NextResponse.redirect(url);
   }
@@ -60,10 +60,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, dashboards")
     .eq("id", user.id)
     .maybeSingle();
   const role = profile?.role;
+  const custom = profile?.dashboards;
 
   if (!isRole(role)) {
     if (isApi) return NextResponse.json({ error: "No dashboard access" }, { status: 403 });
@@ -95,7 +96,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     logBlocked("control-panel", {});
     if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
     const url = request.nextUrl.clone();
-    url.pathname = LANDING[role];
+    url.pathname = landingFor(role, custom);
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -103,7 +104,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   if (isApi) {
     const dashboard = dashboardForApi(pathname, request.nextUrl.searchParams.get("dashboard"));
     if (dashboard === "ANY") return response;
-    if (dashboard === null || !canOpen(role, dashboard)) {
+    if (dashboard === null || !canOpen(role, dashboard, custom)) {
       logBlocked("dashboard", { dashboard });
       return NextResponse.json({ error: "No dashboard access" }, { status: 403 });
     }
@@ -111,13 +112,13 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   }
 
   const dashboard = dashboardForPage(pathname);
-  if (dashboard && !canOpen(role, dashboard)) {
+  if (dashboard && !canOpen(role, dashboard, custom)) {
     logBlocked("dashboard", { dashboard });
     // HM accounts only ever see the HM dashboard.
     if (role === "HM") return toHm(request);
     // Any other role goes back to its own dashboard (e.g. Executive opening an HM link).
     const url = request.nextUrl.clone();
-    url.pathname = LANDING[role];
+    url.pathname = landingFor(role, custom);
     url.search = "";
     return NextResponse.redirect(url);
   }
