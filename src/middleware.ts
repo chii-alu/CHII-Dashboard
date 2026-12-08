@@ -1,12 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi } from "@/lib/access";
 import { LANDING } from "@/lib/landing";
 import { ALU_CHII_SIGN_IN, canOpenAluChii } from "@/lib/alu-chii-access";
+import { logSecurity } from "@/lib/security-log";
 
 // Checks every dashboard page and data request: the visitor must be signed in,
 // have a role in `profiles`, and that role must allow the dashboard.
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -32,7 +33,7 @@ export async function middleware(request: NextRequest) {
 
   // The ALU-CHII email sign-in page and its email route need no account.
   // So does the email-only sign-in route (Executive and ALU-CHII).
-  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method") return response;
+  if (pathname === ALU_CHII_SIGN_IN || pathname === "/api/alu-chii-access" || pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method" || pathname === "/api/sign-in-failed") return response;
 
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -72,9 +73,26 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Security log: someone signed in tried to open something their role doesn't allow. Next.js's
+  // background prefetches of links are left out (nobody clicked them). Logged after the response is sent.
+  const isPrefetch = !!(request.headers.get("next-router-prefetch") || request.headers.get("x-middleware-prefetch") || request.headers.get("purpose") === "prefetch");
+  const logBlocked = (what: "control-panel" | "dashboard", detail: Record<string, unknown>) => {
+    if (isPrefetch) return;
+    event.waitUntil(logSecurity({
+      category: "blocked", kind: what === "control-panel" ? "blocked_control_panel" : isApi ? "blocked_data" : "blocked_page",
+      severity: what === "control-panel" ? "alert" : "warning",
+      summary: what === "control-panel"
+        ? `${user.email} (${role}) tried to open the Control Panel`
+        : `${user.email} (${role}) tried to open ${isApi ? "data for" : ""} ${detail.dashboard ?? "a page"} without access`.replace(/ +/g, " "),
+      actorId: user.id, actorEmail: user.email, path: pathname, detail: { role, ...detail },
+      headers: request.headers, dedupeMinutes: 10,
+    }));
+  };
+
   // Control Panel (/admin and /api/admin/*): only the accounts in CONTROL_PANEL_USERS (with the admin role).
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
     if (canOpenControlPanel(role, user.email)) return response;
+    logBlocked("control-panel", {});
     if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
     const url = request.nextUrl.clone();
     url.pathname = LANDING[role];
@@ -86,6 +104,7 @@ export async function middleware(request: NextRequest) {
     const dashboard = dashboardForApi(pathname, request.nextUrl.searchParams.get("dashboard"));
     if (dashboard === "ANY") return response;
     if (dashboard === null || !canOpen(role, dashboard)) {
+      logBlocked("dashboard", { dashboard });
       return NextResponse.json({ error: "No dashboard access" }, { status: 403 });
     }
     return response;
@@ -93,6 +112,7 @@ export async function middleware(request: NextRequest) {
 
   const dashboard = dashboardForPage(pathname);
   if (dashboard && !canOpen(role, dashboard)) {
+    logBlocked("dashboard", { dashboard });
     // HM accounts only ever see the HM dashboard.
     if (role === "HM") return toHm(request);
     // Any other role goes back to its own dashboard (e.g. Executive opening an HM link).

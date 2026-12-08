@@ -6,14 +6,18 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { notifyAccessRequest } from "@/lib/notify";
-import type { Geo } from "@/lib/geo";
+import { geoFrom } from "@/lib/request-info";
+import { logSecurity } from "@/lib/security-log";
 
 export type RequestStatus = "pending" | "approved" | "rejected";
 
-/** `origin` is the dashboard's address, for the link in the notification email (sent for new requests only). */
-export async function recordRequest(email: string, method: "email" | "google", userId?: string | null, origin?: string, geo?: Geo): Promise<RequestStatus> {
+/** `origin` is the dashboard's address, for the link in the notification email (sent for new requests only).
+ *  `headers` (the visitor's request) give the location; every attempt also goes in the security log. */
+export async function recordRequest(email: string, method: "email" | "google", userId?: string | null, origin?: string, headers?: Headers): Promise<RequestStatus> {
   // Location of the latest attempt (only when known, so a local test never wipes a real one).
+  const geo = headers ? geoFrom(headers) : null;
   const where = geo && (geo.city || geo.region || geo.country) ? geo : {};
+  const via = method === "google" ? "Google" : "email";
   const admin = getSupabaseServer();
   const em = email.trim().toLowerCase();
   const { data: existing, error } = await admin.from("access_requests").select("id, status, attempts, user_id").ilike("email", em).maybeSingle();
@@ -26,10 +30,20 @@ export async function recordRequest(email: string, method: "email" | "google", u
       ...where,
     }).eq("id", existing.id);
     if (upErr) throw upErr;
-    return existing.status as RequestStatus;
+    const status = existing.status as RequestStatus;
+    if (status === "rejected") {
+      await logSecurity({ category: "blocked", kind: "rejected_retry", severity: "warning", actorEmail: em, headers,
+        summary: `${em} tried to sign in again (${via}) after being rejected`, detail: { attempts: (existing.attempts ?? 0) + 1 } });
+    } else if (status === "pending") {
+      await logSecurity({ category: "blocked", kind: "access_request_repeat", severity: "info", actorEmail: em, headers,
+        summary: `${em} tried to sign in again (${via}) while their request is pending`, detail: { attempts: (existing.attempts ?? 0) + 1 } });
+    }
+    return status;
   }
   const { error: insErr } = await admin.from("access_requests").insert({ email: em, method, user_id: userId ?? null, ...where });
   if (insErr) throw insErr;
+  await logSecurity({ category: "blocked", kind: "access_requested", severity: "info", actorEmail: em, headers,
+    summary: `${em} asked for access (${via}); no ALU email, so it waits for approval` });
   if (origin) await notifyAccessRequest(em, method, origin);
   return "pending";
 }

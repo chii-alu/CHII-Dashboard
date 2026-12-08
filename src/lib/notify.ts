@@ -40,3 +40,24 @@ export async function notifyAccessRequest(email: string, method: "email" | "goog
     console.error("[notify] access request email failed", err);
   }
 }
+
+/** Emails the Control Panel accounts about a security alert (see lib/security-log). Returns whether it was sent. */
+export async function notifySecurityAlert(summary: string, lines: [string, string | null | undefined][], origin: string): Promise<boolean> {
+  try {
+    const rows = lines.filter(([, v]) => v).map(([k, v]) => `${esc(k)}: ${esc(String(v))}`).join("<br>");
+    return await sendEmail(
+      CONTROL_PANEL_USERS,
+      `CHII Dashboard security alert: ${summary}`,
+      `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827;line-height:1.5">
+        <h2 style="color:#B91C1C;margin:0 0 12px">Security alert</h2>
+        <p><strong>${esc(summary)}</strong></p>
+        <p style="margin:0">${rows}</p>
+        <p style="margin:20px 0"><a href="${esc(origin)}/admin/logs" style="background:#102C5E;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">Open the Logs</a></p>
+        <p style="color:#6B7280;font-size:12px">If this wasn't expected, change or remove the account's role in the Control Panel. You get at most one email an hour for the same alert and account.</p>
+      </div>`
+    );
+  } catch (err) {
+    console.error("[notify] security alert email failed", err);
+    return false;
+  }
+}

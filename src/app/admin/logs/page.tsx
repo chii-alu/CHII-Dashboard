@@ -5,7 +5,7 @@
 // public.sign_in_events). Time on a page counts only while the tab is visible and in use (see ActivityTracker).
 // A visit is a run of page views with no gap longer than 30 minutes.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, Clock, Eye, Timer, Download, Radio, FileDown } from "lucide-react";
+import { Users, Clock, Eye, Timer, Download, Radio, FileDown, Mail } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList } from "recharts";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
@@ -24,7 +24,30 @@ type Act = { id: string; user_id: string; email: string | null; kind: "view" | "
 type SignIn = Where & { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
 type Visit = { user: string; email: string; start: number; end: number; seconds: number; views: Act[]; downloads: number };
 
-const SECTIONS = ["Overview", "People", "Visits", "Downloads", "Activity Log"] as const;
+const SECTIONS = ["Overview", "Security", "People", "Visits", "Downloads", "Activity Log"] as const;
+
+/* ── security log ── */
+type Sec = Where & {
+  id: number; created_at: string; category: "admin" | "blocked" | "unusual"; kind: string; severity: "info" | "warning" | "alert";
+  summary: string; actor_email: string | null; target_email: string | null; path: string | null; detail: Record<string, unknown> | null;
+  ip: string | null; user_agent: string | null; emailed: boolean;
+};
+const SEC_CATEGORIES = [
+  { value: "all", label: "All" },
+  { value: "admin", label: "Control Panel actions" },
+  { value: "blocked", label: "Failed & blocked" },
+  { value: "unusual", label: "Unusual sign-ins" },
+] as const;
+const SEVERITY_LABEL: Record<Sec["severity"], string> = { alert: "Alert", warning: "Warning", info: "Info" };
+const SEVERITY_COLOR: Record<string, string> = { Alert: "#DC2626", Warning: "#D97706", Info: "#2563EB" };
+const KIND_LABEL: Record<string, string> = {
+  role_changed: "Role changed", request_approved: "Request approved", request_rejected: "Request rejected", access_revoked: "Access removed",
+  link_resent: "Sign-in link resent", control_panel_opened: "Control Panel opened", logs_opened: "Logs opened", csv_exported: "CSV exported",
+  access_requested: "Access requested", access_request_repeat: "Pending request, tried again", rejected_retry: "Rejected email tried again",
+  sign_in_failed: "Sign-in failed", blocked_page: "Blocked page", blocked_data: "Blocked data request", blocked_control_panel: "Blocked from Control Panel",
+  new_country: "New country", impossible_travel: "Two countries, short time", new_device: "New device", night_sign_in: "Night-time sign-in",
+};
+const kindLabel = (k: string) => KIND_LABEL[k] ?? k.replace(/_/g, " ");
 type Section = (typeof SECTIONS)[number];
 const VISIT_GAP = 30 * 60_000;
 const ONLINE_MS = 2 * 60_000;
@@ -53,6 +76,9 @@ function downloadCsv(name: string, rows: (string | number | null)[][]) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  // The file holds people's emails and locations, so the export goes in the security log.
+  fetch("/api/admin/audit", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "csv_exported", file: `${name}.csv`, rows: rows.length - 1 }) }).catch(() => {});
 }
 
 function ExportButton({ onClick }: { onClick: () => void }) {
@@ -75,6 +101,9 @@ const mins = (seconds: number) => Math.round((seconds / 60) * 10) / 10;
 
 export default function LogsPage() {
   const [activity, setActivity] = useState<Act[]>([]);
+  const [security, setSecurity] = useState<Sec[]>([]);
+  const [secCategory, setSecCategory] = useState<(typeof SEC_CATEGORIES)[number]["value"]>("all");
+  const [severity, setSeverity] = useState("All");
   const [signIns, setSignIns] = useState<SignIn[]>([]);
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
@@ -96,6 +125,7 @@ export default function LogsPage() {
       setActivity(json.activity);
       setSignIns(json.signIns);
       setRoles(json.roles ?? {});
+      setSecurity(json.security ?? []);
       setError(null);
       setLoaded(true);
       setLoadedAt(fmtTime(new Date().toISOString()));
@@ -111,8 +141,8 @@ export default function LogsPage() {
   const now = Date.now();
   const days = Number(period);
   const q = query.trim().toLowerCase();
-  const activeCount = [period !== "30", dashboard !== "All", q !== ""].filter(Boolean).length;
-  const resetFilters = () => { setPeriod("30"); setDashboard("All"); setQuery(""); };
+  const activeCount = [period !== "30", dashboard !== "All", q !== "", severity !== "All"].filter(Boolean).length;
+  const resetFilters = () => { setPeriod("30"); setDashboard("All"); setQuery(""); setSeverity("All"); };
   const periodLabel = PERIODS.find(p => p.value === period)?.label ?? "";
   const inPeriod = (iso: string) => now - ms(iso) < days * DAY;
   const emailOk = (e: string | null) => !q || (e ?? "").toLowerCase().includes(q);
@@ -237,6 +267,37 @@ export default function LogsPage() {
     return new Set(Array.from(m.values()).filter(a => now - ms(a.last_seen_at) < ONLINE_MS).map(a => a.id));
   }, [activity, now]);
 
+  /* ── security ── */
+  const secInPeriod = useMemo(() => security.filter(e =>
+    inPeriod(e.created_at) && (!q || [e.actor_email, e.target_email].some(x => (x ?? "").includes(q))) && (severity === "All" || e.severity === severity)),
+  [security, days, q, severity, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const secShown = useMemo(() => secInPeriod.filter(e => secCategory === "all" || e.category === secCategory), [secInPeriod, secCategory]);
+  const secAlerts = secInPeriod.filter(e => e.severity === "alert").length;
+  const secDaily = useMemo(() => {
+    const rows: Record<string, any>[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now - i * DAY);
+      rows.push({ key: kigaliDay(d), day: d.toLocaleDateString("en-GB", { timeZone: "Africa/Kigali", day: "numeric", month: "short" }) });
+    }
+    const byKey = new Map(rows.map(r => [r.key, r]));
+    secShown.forEach(e => {
+      const row = byKey.get(kigaliDay(new Date(e.created_at)));
+      if (row) { const k = SEVERITY_LABEL[e.severity]; row[k] = (row[k] ?? 0) + 1; }
+    });
+    return rows;
+  }, [secShown, days, now]);
+  const secLevels = (["Alert", "Warning", "Info"] as const).filter(l => secShown.some(e => SEVERITY_LABEL[e.severity] === l));
+  const secByKind = useMemo(() => {
+    const c = new Map<string, number>();
+    secShown.forEach(e => c.set(kindLabel(e.kind), (c.get(kindLabel(e.kind)) ?? 0) + 1));
+    return Array.from(c, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 10);
+  }, [secShown]);
+  const exportSecurity = () => downloadCsv("chii-security-log", [
+    ["When (CAT)", "Level", "Type", "Event", "Account", "Affecting", "Page", "Location", "Device", "IP address", "Emailed"],
+    ...secShown.map(e => [fmtTime(e.created_at).replace(" CAT", ""), SEVERITY_LABEL[e.severity], kindLabel(e.kind), e.summary, e.actor_email, e.target_email,
+      e.path, place(e), device(e.user_agent), e.ip, e.emailed ? "Yes" : ""]),
+  ]);
+
   const openPerson = (email: string) => { setQuery(email); setSection("Activity Log"); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const missing = loading && !loaded ? "" : "—";
   const stat = (n: number | null) => (loaded ? n : null);
@@ -261,11 +322,13 @@ export default function LogsPage() {
             <StatsKpiCard label="Downloads" num={stat(downloads.length)} sub="charts, pages and images" Icon={Download} tooltip="Charts, whole pages and images downloaded from any dashboard." missingText={missing} />
           </div>
 
-          <SectionBar sections={SECTIONS} section={section} onSection={setSection} loading={loading} onRefresh={load} activeCount={activeCount} onReset={resetFilters}>
+          <SectionBar sections={SECTIONS} section={section} onSection={setSection} badges={{ Security: secAlerts }} loading={loading} onRefresh={load} activeCount={activeCount} onReset={resetFilters}>
             <EmailSearch value={query} onChange={setQuery} />
             <FilterSelect label="Period" value={period} onChange={setPeriod} options={PERIODS} />
             <FilterSelect label="Dashboard" value={dashboard} onChange={setDashboard}
               options={[{ value: "All", label: "All dashboards" }, ...DASHBOARDS.map(d => ({ value: d, label: d }))]} />
+            <FilterSelect label="Security level" value={severity} onChange={setSeverity}
+              options={[{ value: "All", label: "All levels" }, { value: "alert", label: "Alerts" }, { value: "warning", label: "Warnings" }, { value: "info", label: "Info" }]} />
           </SectionBar>
           {loaded && activity.length === 0 && (
             <p role="status" style={{ fontSize: 12.5, color: C_BLUE, backgroundColor: "#EEF4FB", border: "1px solid #D6E4F5", borderRadius: 8, padding: "8px 12px" }}>
@@ -340,6 +403,114 @@ export default function LogsPage() {
                   </tbody>
                 </table>
                 {loaded && pages.length === 0 && <Empty text="No pages viewed in this period" />}
+              </div>
+            </Panel>
+          </section>
+        )}
+
+        {/* ════ SECURITY ════ */}
+        {section === "Security" && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <SectionHeader title="Security" blurb={`Control Panel actions, failed and blocked attempts, unusual sign-ins · ${periodLabel.toLowerCase()}`} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+              {SEC_CATEGORIES.filter(c => c.value !== "all").map(c => {
+                const list = secInPeriod.filter(e => e.category === c.value);
+                const alerts = list.filter(e => e.severity === "alert").length;
+                const warnings = list.filter(e => e.severity === "warning").length;
+                const on = secCategory === c.value;
+                return (
+                  <button key={c.value} onClick={() => setSecCategory(on ? "all" : c.value)} aria-pressed={on}
+                    style={{ textAlign: "left", cursor: "pointer", backgroundColor: on ? "#EEF4FB" : "var(--bg-surface, white)", borderRadius: 10,
+                      border: `1px solid ${on ? C_BLUE : "rgba(0,33,71,0.08)"}`, borderLeft: `4px solid ${alerts ? SEVERITY_COLOR.Alert : warnings ? SEVERITY_COLOR.Warning : C_BLUE}`, padding: "12px 16px" }}>
+                    <p style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: C_BLUE }}>{c.label}</p>
+                    <p style={{ fontSize: 24, fontWeight: 800, color: C_BLUE, marginTop: 4, lineHeight: 1 }}>{loaded ? list.length : "—"}</p>
+                    <p style={{ fontSize: 11, color: "#6B7280", marginTop: 6 }}>
+                      <span style={{ color: alerts ? SEVERITY_COLOR.Alert : undefined, fontWeight: alerts ? 700 : 400 }}>{alerts} alert{alerts === 1 ? "" : "s"}</span>
+                      {" · "}
+                      <span style={{ color: warnings ? SEVERITY_COLOR.Warning : undefined, fontWeight: warnings ? 700 : 400 }}>{warnings} warning{warnings === 1 ? "" : "s"}</span>
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+              <Panel title="Security Events per Day" subtitle="By level: alert · warning · info" info="Alerts are also emailed to the Control Panel accounts (at most once an hour per alert and account).">
+                <ChartWithPlaceholder data={secShown.length ? secDaily : null} height={260}>
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart data={secDaily} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
+                      <XAxis dataKey="day" tick={{ fontSize: 10, fill: "var(--chart-axis, #6B7280)" }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={18} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "var(--chart-axis, #6B7280)" }} axisLine={false} tickLine={false} />
+                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                      <Legend wrapperStyle={{ fontSize: 10 }} />
+                      {secLevels.map((l, i) => (
+                        <Bar key={l} dataKey={l} name={l} stackId="s" fill={SEVERITY_COLOR[l]} radius={i === secLevels.length - 1 ? [3, 3, 0, 0] : undefined} maxBarSize={28} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartWithPlaceholder>
+              </Panel>
+              <Panel title="Events by Type" subtitle="Most frequent first" info="What kinds of security events happened in the period.">
+                <ChartWithPlaceholder data={secByKind.length ? secByKind : null} height={260}>
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart layout="vertical" data={secByKind} margin={{ top: 4, right: 36, bottom: 0, left: 8 }}>
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: "var(--chart-axis, #6B7280)" }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 9.5, fill: "#374151" }} axisLine={false} tickLine={false} />
+                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                      <Legend wrapperStyle={{ fontSize: 10 }} />
+                      <Bar dataKey="value" name="Events" fill={C_BLUE} radius={[0, 4, 4, 0]} barSize={14}>
+                        <LabelList dataKey="value" position="right" fontSize={10} fill="#374151" fontWeight={700} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartWithPlaceholder>
+              </Panel>
+            </div>
+
+            <Panel table title="Security Log" subtitle={`${secShown.length} events · newest first (latest 500 shown; the CSV has all)`}
+              info="Control Panel actions (who changed what), failed sign-ins and blocked pages, and sign-ins from a new country or device, two countries close together, or at night (midnight to 5 a.m. CAT)."
+              right={
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  {SEC_CATEGORIES.map(c => {
+                    const on = secCategory === c.value;
+                    return (
+                      <button key={c.value} onClick={() => setSecCategory(c.value)} aria-pressed={on}
+                        style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "4px 11px", cursor: "pointer", border: "1px solid rgba(255,255,255,0.45)", backgroundColor: on ? "white" : "transparent", color: on ? C_BLUE : "white" }}>
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                  <ExportButton onClick={exportSecurity} />
+                </div>
+              }>
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
+                  <thead><tr>
+                    <th style={th}>When</th><th style={th}>Level</th><th style={th}>Event</th><th style={th}>Where from</th>
+                  </tr></thead>
+                  <tbody>
+                    {secShown.slice(0, 500).map(e => {
+                      const lvl = SEVERITY_LABEL[e.severity];
+                      const from = [place(e), device(e.user_agent) !== "—" ? device(e.user_agent) : null, e.ip].filter(Boolean).join(" · ");
+                      return (
+                        <tr key={e.id} style={{ backgroundColor: e.severity === "alert" ? "rgba(220,38,38,0.04)" : undefined }}>
+                          <td style={{ ...td, whiteSpace: "nowrap" }}><div>{fmtTime(e.created_at)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>{ago(e.created_at)}</div></td>
+                          <td style={td}>
+                            <Pill label={lvl} color={SEVERITY_COLOR[lvl]} />
+                            {e.emailed && <span title="Emailed to the Control Panel accounts" style={{ display: "inline-flex", verticalAlign: "middle", color: "#6B7280" }}><Mail size={13} /></span>}
+                          </td>
+                          <td style={td}>
+                            <div style={{ fontWeight: 600 }}>{e.summary}</div>
+                            <div style={{ fontSize: 11, color: "#6B7280", marginTop: 2 }}>{kindLabel(e.kind)}{e.path ? ` · ${e.path}` : ""}</div>
+                          </td>
+                          <td style={{ ...td, color: "#6B7280", fontSize: 12 }}>{from || "Unknown"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {loaded && secShown.length === 0 && <Empty text="No security events match the filters" />}
               </div>
             </Panel>
           </section>

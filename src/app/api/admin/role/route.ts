@@ -5,8 +5,13 @@ import { getSupabaseServer } from "@/lib/supabaseServer";
 import { currentAdmin } from "@/lib/admin-guard";
 import { isRole } from "@/lib/access";
 import { sendSignInLink } from "@/lib/access-requests";
+import { logSecurity } from "@/lib/security-log";
 
 export const dynamic = "force-dynamic";
+
+const ROLE_NAME: Record<string, string> = { admin: "Admin", EXEC: "Executive", HEMP: "HEMP", HENT: "HENT", HECO: "HECO", HM: "HM" };
+const roleName = (r: string | null | undefined) => (r ? ROLE_NAME[r] ?? r : "No access");
+
 
 export async function POST(request: Request) {
   const me = await currentAdmin();
@@ -20,6 +25,7 @@ export async function POST(request: Request) {
   if (userId === me.id) return NextResponse.json({ error: "You can't change your own role." }, { status: 400 });
 
   const admin = getSupabaseServer();
+  const { data: before } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
   const { error } = role === null
     ? await admin.from("profiles").delete().eq("id", userId)
     : await admin.from("profiles").upsert({ id: userId, role });
@@ -28,10 +34,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not save the role." }, { status: 500 });
   }
 
+  const { data: { user: target } } = await admin.auth.admin.getUserById(userId);
+  await logSecurity({
+    category: "admin", kind: "role_changed", severity: role === "admin" ? "alert" : role === null ? "warning" : "info",
+    summary: `${me.email} changed ${target?.email ?? "an account"} from ${roleName(before?.role)} to ${roleName(role)}`,
+    actorId: me.id, actorEmail: me.email, targetEmail: target?.email ?? null,
+    detail: { from: before?.role ?? null, to: role }, headers: request.headers,
+  });
+
   // If this account has an access request (an email without ALU access), keep it in step:
   // a role approves it and emails a sign-in link; "No access" marks it rejected.
-  const { data: { user } } = await admin.auth.admin.getUserById(userId);
-  const email = user?.email?.toLowerCase();
+  const email = target?.email?.toLowerCase();
   let emailSent: boolean | undefined;
   let emailError: string | null = null;
   if (email) {

@@ -16,7 +16,7 @@ import { isAluEmail, validateAnyEmail } from "@/lib/auth-rules";
 import { EMAIL_ONLY_ROLES, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { ensureAccount, findAccount, startSession } from "@/lib/email-session";
 import { isApproved, recordRequest, sendSignInLink } from "@/lib/access-requests";
-import { geoFrom, tagSignInLocation } from "@/lib/geo";
+import { tagSignInLocation } from "@/lib/geo";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({ needsPassword: true });
       }
-      const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin, geoFrom(request.headers));
+      const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin, request.headers);
       if (status === "rejected") return NextResponse.json({ rejected: true });
       return NextResponse.json({ requested: true });
     }

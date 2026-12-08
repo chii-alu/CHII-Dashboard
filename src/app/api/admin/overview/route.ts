@@ -5,16 +5,19 @@ import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { currentAdmin } from "@/lib/admin-guard";
 import { isRole } from "@/lib/access";
+import { logSecurity } from "@/lib/security-log";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const me = await currentAdmin();
   if (!me) return NextResponse.json({ error: "No access" }, { status: 403 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: "The Control Panel needs SUPABASE_SERVICE_ROLE_KEY on the server." }, { status: 500 });
   }
   const admin = getSupabaseServer();
+  await logSecurity({ category: "admin", kind: "control_panel_opened", severity: "info", summary: `${me.email} opened the Control Panel`,
+    actorId: me.id, actorEmail: me.email, headers: request.headers, dedupeMinutes: 30 });
 
   try {
     // All accounts (paged, 1000 per page).

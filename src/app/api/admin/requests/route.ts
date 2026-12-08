@@ -12,6 +12,7 @@ import { currentAdmin } from "@/lib/admin-guard";
 import { isRole, NEW_ALU_EMAIL_ROLE, type Role } from "@/lib/access";
 import { ensureAccount, findAccount } from "@/lib/email-session";
 import { sendSignInLink } from "@/lib/access-requests";
+import { logSecurity } from "@/lib/security-log";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   if (error || !req) return NextResponse.json({ error: "Request not found." }, { status: 404 });
   const origin = new URL(request.url).origin;
   const decided = { decided_at: new Date().toISOString(), decided_by: me.email };
+  const audit = (kind: string, severity: "info" | "warning" | "alert", summary: string, detail?: Record<string, unknown>) =>
+    logSecurity({ category: "admin", kind, severity, summary, actorId: me.id, actorEmail: me.email, targetEmail: req.email, detail, headers: request.headers });
 
   try {
     if (action === "approve" || action === "resend") {
@@ -53,6 +56,11 @@ export async function POST(request: Request) {
         emailError = err?.message ?? "The email could not be sent.";
         console.error("[admin/requests] sign-in link", err);
       }
+      if (action === "approve") {
+        await audit("request_approved", role === "admin" ? "alert" : "info", `${me.email} approved ${req.email} as ${role === "EXEC" ? "Executive" : role === "admin" ? "Admin" : role}`, { role, emailSent });
+      } else {
+        await audit("link_resent", "info", `${me.email} emailed ${req.email} a new sign-in link`, { emailSent });
+      }
       return NextResponse.json({ ok: true, status: "approved", role: action === "approve" ? role : undefined, emailSent, emailError });
     }
 
@@ -66,6 +74,8 @@ export async function POST(request: Request) {
     }
     const { error: upErr } = await admin.from("access_requests").update({ status: "rejected", ...decided }).eq("id", id);
     if (upErr) throw upErr;
+    await audit(action === "revoke" ? "access_revoked" : "request_rejected", action === "revoke" ? "warning" : "info",
+      action === "revoke" ? `${me.email} removed ${req.email}'s access` : `${me.email} rejected ${req.email}'s request`);
     return NextResponse.json({ ok: true, status: "rejected" });
   } catch (err) {
     console.error("[admin/requests]", err);

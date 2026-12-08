@@ -8,7 +8,8 @@ import { isRole, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { isAluEmail } from "@/lib/auth-rules";
 import { ensureAccount } from "@/lib/email-session";
 import { recordRequest } from "@/lib/access-requests";
-import { geoFrom, tagSignInLocation } from "@/lib/geo";
+import { tagSignInLocation } from "@/lib/geo";
+import { logSecurity } from "@/lib/security-log";
 import { LANDING } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,10 @@ export async function GET(request: NextRequest) {
     if (error) {
       // Log the real reason (e.g. the browser that started sign-in no longer has its one-time key).
       console.error("[auth/callback] code exchange failed:", error.message);
+      const viaLink = !!searchParams.get("next");
+      await logSecurity({ category: "blocked", kind: "sign_in_failed", severity: "warning", headers: request.headers, dedupeMinutes: 10, dedupeByIp: true,
+        summary: viaLink ? "An emailed sign-in link failed (expired or already used)" : "A Google sign-in didn't finish",
+        detail: { reason: error.message } });
       // An emailed link (it has ?next) vs. a Google sign-in that didn't finish.
       return toSignIn(origin, searchParams.get("next") ? "link-expired" : "signin-incomplete");
     }
@@ -58,7 +63,7 @@ export async function GET(request: NextRequest) {
       let code = "no-access";
       if (user.email && !isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
         try {
-          const status = await recordRequest(user.email, "google", user.id, origin, geoFrom(request.headers));
+          const status = await recordRequest(user.email, "google", user.id, origin, request.headers);
           code = status === "rejected" ? "access-rejected" : "access-requested";
         } catch (err) {
           console.error("[auth/callback] could not record the access request", err);

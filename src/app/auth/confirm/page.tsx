@@ -21,12 +21,15 @@ export default function ConfirmPage() {
       if (!access_token || !refresh_token) {
         // Supabase says why in the address (e.g. otp_expired: the link was too old or already used).
         if (hash.get("error_description")) console.error("[auth/confirm]", hash.get("error_code"), hash.get("error_description"));
+        await fetch("/api/sign-in-failed", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: hash.get("error_code") === "otp_expired" ? "otp_expired" : "invalid_link" }) }).catch(() => null);
         window.location.replace("/sign-in?error=link-expired");
         return;
       }
       const supabase = createClient();
       const { data, error } = await supabase.auth.setSession({ access_token, refresh_token });
       if (error || !data.user) {
+        await fetch("/api/sign-in-failed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "invalid_link" }) }).catch(() => null);
         window.location.replace("/sign-in?error=link-expired");
         return;
       }
