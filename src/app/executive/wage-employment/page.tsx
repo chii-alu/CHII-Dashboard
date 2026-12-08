@@ -270,7 +270,7 @@ export default function WageEmploymentPage() {
               tooltip="Total CHII participants currently in wage employment within the active filters." />
             <StatsKpiCard label="Female Wage Employed" progress={progressInsight(progressFor(progressRows, "Female Wage Employed"))} num={kpis.female} missingText={loaded ? "In coming data" : ""} sub={kpis.femalePct === null ? "of employed" : `${kpis.femalePct}% of employed`} Icon={WomanIcon}
               tooltip="Number and share of female participants in wage employment." />
-            <StatsKpiCard label="Average Salary" progress={progressInsight(progressFor(progressRows, "Average salary"))} num={kpis.medSalary} displayFmt={(n) => Math.round(n).toLocaleString()} missingText={loaded ? "In coming data" : ""} sub="average salary (USD)" Icon={ArrowUpRight}
+            <StatsKpiCard label="Average Yearly Salary" progress={progressInsight(progressFor(progressRows, "Average salary"))} num={kpis.medSalary} displayFmt={(n) => Math.round(n).toLocaleString()} missingText={loaded ? "In coming data" : ""} sub="average yearly salary (USD)" Icon={ArrowUpRight}
               tooltip="Average monthly salary of wage-employed participants." />
             <StatsKpiCard label="Decent Work Rate" progress={progressInsight(progressFor(progressRows, "Decent Work Rate"))} num={kpis.decentPct} displayFmt={(n) => `${Math.round(n)}%`} sub="of employed" Icon={ShieldCheck}
               tooltip="Share of employed participants in roles meeting decent-work criteria." />
