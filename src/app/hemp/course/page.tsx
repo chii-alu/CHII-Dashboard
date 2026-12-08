@@ -203,13 +203,14 @@ export default function HEMPCourses() {
   const sheetFemale = courseHeadline("Female Participation");
   const sheetEnrolled = courseHeadline("Total Enrolled");
   const cumulativePeriod = parsePeriod(filterYear).year === null;
-  const femaleStudents = cohortFemale ?? (cumulativePeriod
-    ? (sheetFemale !== null && sheetEnrolled ? Math.round((sheetFemale / 100) * sheetEnrolled) : null)
-    : sheetFemale);
-  const femalePct = cohortFemale !== null
-    ? (totalEnrolled ? Math.round((cohortFemale / totalEnrolled) * 100) : null)
-    : cumulativePeriod ? (sheetFemale === null ? null : Math.round(sheetFemale))
-    : sheetFemale !== null && sheetEnrolled ? Math.round((sheetFemale / sheetEnrolled) * 100) : null;
+  // The sheet's own figure comes first; the cohort table is only used when the sheet has none.
+  const sheetPct = cumulativePeriod
+    ? sheetFemale
+    : sheetFemale !== null && sheetEnrolled ? (sheetFemale / sheetEnrolled) * 100 : null;
+  const femalePct = sheetPct !== null ? Math.round(sheetPct)
+    : cohortFemale !== null && totalEnrolled ? Math.round((cohortFemale / totalEnrolled) * 100) : null;
+  // Head count: the sheet's period column holds it; for Cumulative Total only the % is in the sheet.
+  const femaleStudents = !cumulativePeriod && sheetFemale !== null ? sheetFemale : cohortFemale;
   const avgScoreRaw = meanOf("avgScore");
   const avgScore = avgScoreRaw === null ? null : Math.round(avgScoreRaw);
   const avgSatisfactionRaw = meanOf("satisfaction");

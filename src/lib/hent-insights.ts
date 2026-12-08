@@ -133,6 +133,8 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
     actual.find(r => r.section === "Intervention" && norm(r.intervention) === norm(intervention) && norm(r.metric) === norm(metric) && r.segment === "all")?.value ?? null;
   const reached = get("Total Beneficiaries Reached");
   const female = get("Total Beneficiaries Reached", "female");
+  // The sheet's own Female Participation (%) comes first; worked out from the female count only without it.
+  const femalePct = get("Female Participation (%)") ?? (reached && female !== null ? pct(female, reached) : null);
   const graduated = get("PSF Fellows Graduated");
   const hier = getIn("Health Expert in Residence Programme", "Participants Reached");
   return [
@@ -146,7 +148,7 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
     {
       key: "gender",
       title: "Gender Balance",
-      figure: reached && female !== null ? fmtPct(pct(female, reached)) : null,
+      figure: femalePct === null ? null : fmtPct(femalePct),
       detail: `Female beneficiaries (target: ${GENDER_PARITY_TARGET}%)`,
       copy: "",
     },

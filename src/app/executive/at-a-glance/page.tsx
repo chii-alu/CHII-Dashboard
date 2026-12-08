@@ -700,8 +700,8 @@ export default function AtAGlancePage() {
   };
 
   const femaleShare = segmentPct(outreachRow, 'female');
-  // Total Outreach: male % is the rest of 100 once the female % is known (the sheet only reliably gives the female split).
-  const maleShare = femaleShare !== null ? Math.round((100 - femaleShare) * 10) / 10 : segmentPct(outreachRow, 'male');
+  // Total Outreach: the male % comes from the sheet's own male count (never worked out as the rest of 100).
+  const maleShare = segmentPct(outreachRow, 'male');
 
   const currentlyEnrolled = atAGlanceHeadlines?.find((h: any) => h.metric === 'Currently Enrolled')?.value ?? null;
   const enrolledFemalePct = segmentPct('Currently Enrolled', 'female');
