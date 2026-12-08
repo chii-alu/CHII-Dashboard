@@ -26,13 +26,17 @@ export default function ActivityTracker() {
     const pause = () => { if (since !== null) { counted += Date.now() - since; since = null; } };
     const resume = () => { if (since === null && isActive()) since = Date.now(); };
     const save = (beacon = false) => {
+      if (!started) return;
       const seconds = Math.round(total() / 1000);
       if (seconds === lastSent) return;
       lastSent = seconds;
       sendActivity({ action: "time", id, seconds, path: pathname }, beacon);
     };
 
-    sendActivity({ action: "view", id, path: pathname });
+    // Wait a second before recording, so pages passed straight through (and React's double
+    // start in development) don't count as views.
+    let started = false;
+    const startTimer = window.setTimeout(() => { started = true; sendActivity({ action: "view", id, path: pathname }); }, 1000);
     resume();
 
     const onInput = () => { lastInput = Date.now(); resume(); };
@@ -53,6 +57,7 @@ export default function ActivityTracker() {
     window.addEventListener("pagehide", onLeave);
 
     return () => {
+      window.clearTimeout(startTimer);
       window.clearInterval(timer);
       inputs.forEach(e => window.removeEventListener(e, onInput));
       document.removeEventListener("visibilitychange", onVisibility);

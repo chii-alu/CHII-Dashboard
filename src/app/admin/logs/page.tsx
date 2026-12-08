@@ -184,6 +184,13 @@ export default function LogsPage() {
     return rows.sort((a, b) => b.at - a.at);
   }, [acts, shownSignIns]);
 
+  // "Still there": the person's latest page, still in use in the last 2 minutes.
+  const latestView = useMemo(() => {
+    const m = new Map<string, Act>();
+    activity.forEach(a => { if (a.kind === "view" && (!m.has(a.user_id) || ms(a.started_at) > ms(m.get(a.user_id)!.started_at))) m.set(a.user_id, a); });
+    return new Set(Array.from(m.values()).filter(a => now - ms(a.last_seen_at) < ONLINE_MS).map(a => a.id));
+  }, [activity, now]);
+
   const openPerson = (email: string) => { setQuery(email); setSection("Activity Log"); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const missing = loading && !loaded ? "" : "—";
   const stat = (n: number | null) => (loaded ? n : null);
@@ -202,7 +209,8 @@ export default function LogsPage() {
             <StatsKpiCard label="People" num={stat(people.length)} sub="used the dashboards" Icon={Users} tooltip="Accounts that opened at least one page in the period." missingText={missing} />
             <StatsKpiCard label="Visits" num={stat(visits.length)} sub="30 min gap = new visit" Icon={Eye} tooltip="A visit is a run of page views with no break longer than 30 minutes." missingText={missing} />
             <StatsKpiCard label="Pages Viewed" num={stat(views.length)} sub="page openings" Icon={Eye} tooltip="Every time a dashboard page was opened." missingText={missing} />
-            <StatsKpiCard label="Hours on Dashboards" num={stat(Math.round((totalSeconds / 3600) * 10) / 10)} sub={avgVisit !== null ? `${dur(avgVisit)} per visit` : "time in use"} Icon={Clock}
+            <StatsKpiCard label={totalSeconds < 3600 ? "Minutes on Dashboards" : "Hours on Dashboards"}
+              num={stat(totalSeconds < 3600 ? Math.round(totalSeconds / 60) : Math.round((totalSeconds / 3600) * 10) / 10)} sub={avgVisit !== null ? `${dur(avgVisit)} per visit` : "time in use"} Icon={Clock}
               tooltip="Time with a dashboard page visible and in use. Stops counting after 5 minutes without a click, key press or scroll." missingText={missing} />
             <StatsKpiCard label="Charts Saved" num={stat(downloads.length)} sub="PNG downloads" Icon={Download} tooltip="Charts saved as images from any dashboard." missingText={missing} />
           </div>
@@ -348,7 +356,7 @@ export default function LogsPage() {
                         <td style={{ ...td, fontWeight: 600 }}>{v.email}</td>
                         <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>{dur(v.seconds)}</td>
                         <td style={{ ...td, textAlign: "right" }}>{v.views.length}{v.downloads ? <span style={{ display: "block", fontSize: 11, color: "#6B7280" }}>{v.downloads} saved</span> : null}</td>
-                        <td style={{ ...td, fontSize: 11.5, lineHeight: 1.7 }}>
+                        <td style={{ ...td, fontSize: 11.5, lineHeight: 1.7 }}><div style={{ display: "flex", flexWrap: "wrap", columnGap: 0, rowGap: 2 }}>
                           {v.views.map((a, i) => (
                             <span key={a.id} style={{ whiteSpace: "nowrap" }}>
                               {i > 0 && <span style={{ color: "#9CA3AF", margin: "0 5px" }}>→</span>}
@@ -356,7 +364,7 @@ export default function LogsPage() {
                               <span style={{ color: "#9CA3AF" }}> ({dur(a.seconds)})</span>
                             </span>
                           ))}
-                        </td>
+                        </div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -389,7 +397,7 @@ export default function LogsPage() {
                         detailCell = <span style={{ color: "#6B7280" }}>{[place(r.signIn), device(r.signIn.user_agent)].filter(Boolean).join(" · ")}</span>;
                       } else if (r.act) {
                         const d = dashboardOf(r.act.path);
-                        const live = r.act.kind === "view" && now - ms(r.act.last_seen_at) < ONLINE_MS;
+                        const live = latestView.has(r.act.id);
                         activityCell = r.act.kind === "view" ? <Pill label="Viewed page" color={C_BLUE} /> : <Pill label="Saved chart" color="#B7791F" />;
                         whereCell = <span><Pill label={d} color={DASH_COLOR[d]} /><span style={{ fontWeight: 600 }}>{pageOf(r.act.path)}</span></span>;
                         detailCell = r.act.kind === "view"
