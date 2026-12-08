@@ -52,7 +52,8 @@ function getActiveTab(pathname: string): ImpactTabLabel {
 type NavTab = { label: string; href: string };
 
 /** Executive navigation. Pass `tabs` and `logoHref` to use the same bar for another dashboard (ALU-CHII). `showPortals` hides the Portals switcher. */
-export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean } = {}) {
+/** `wordmark` (e.g. the Control Panel) shows a HEMP-style wordmark on phones in place of the logo and portal label. */
+export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true, wordmark }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean; wordmark?: { name: string; lines: readonly string[] } } = {}) {
   const pathname    = usePathname();
   // Portals are listed only when the account may open them: by role, and ALU-CHII only for
   // the accounts in ALU_CHII_USERS.
@@ -107,7 +108,19 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
 
         {/* Logo */}
         <Link href={logoHref} className="flex items-center gap-2.5 flex-shrink-0 group min-h-[40px]">
+          {wordmark && (
+            // Phones: the same wordmark layout as the HEMP nav (name + two small lines).
+            <span className="xl:hidden flex items-center gap-1" style={{ color: NAVY }}>
+              <span className="text-[22px] font-semibold tracking-tight leading-none">{wordmark.name}</span>
+              <span className="flex flex-col" style={{ lineHeight: 1.05, opacity: 0.7 }}>
+                {wordmark.lines.map(line => (
+                  <span key={line} className="text-[7px] font-medium tracking-tight whitespace-nowrap">{line}</span>
+                ))}
+              </span>
+            </span>
+          )}
           <img src="/logos/CHII Logo (CLR).png" alt="CHII" width={24} height={24}
+            className={wordmark ? "hidden xl:block" : undefined}
             style={{ height: 24, width: "auto", objectFit: "contain" }} />
         </Link>
 
@@ -115,10 +128,14 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         <div className="h-6 w-px bg-gray-200 flex-shrink-0" />
 
         {/* Phones: the portal and page you are on (the tabs live in the bottom bar) */}
-        <div className="xl:hidden min-w-0 flex-1 leading-tight">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400 truncate">{portalName}</p>
-          <p className="text-[13px] font-extrabold truncate" style={{ color: NAVY }}>{activeLabel}</p>
-        </div>
+        {wordmark ? (
+          <p className="xl:hidden min-w-0 flex-1 truncate text-[13px] font-extrabold" style={{ color: NAVY }}>{activeLabel}</p>
+        ) : (
+          <div className="xl:hidden min-w-0 flex-1 leading-tight">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400 truncate">{portalName}</p>
+            <p className="text-[13px] font-extrabold truncate" style={{ color: NAVY }}>{activeLabel}</p>
+          </div>
+        )}
 
         {/* Tab navigation — full row once there's room for all tabs, collapses to a hamburger menu below */}
         <nav className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>

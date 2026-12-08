@@ -10,7 +10,7 @@ const TABS = [{ label: "Control Panel", href: "/admin" }, { label: "Logs", href:
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <ExecutiveNav tabs={TABS} logoHref="/executive" />
+      <ExecutiveNav tabs={TABS} logoHref="/executive" wordmark={{ name: "CHII", lines: ["CONTROL", "PANEL"] }} />
       <div className="overflow-x-hidden">{children}</div>
     </>
   );
