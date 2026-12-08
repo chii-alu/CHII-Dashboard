@@ -401,7 +401,7 @@ export default function ControlPanelPage() {
           <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <SectionHeader title="Accounts" blurb="Who can open which dashboard. A role change takes effect on their next page load." />
             <Panel table title="All Accounts" subtitle={`${shownUsers.length} of ${users?.length ?? 0} accounts · newest sign-in first`}
-              info="Role: the drop-down. Can open: click a dashboard to give or remove it for that account only (marked Custom; Reset goes back to the role's dashboards). You can't change your own, so the panel can't lock everyone out.">
+              info="Role: the drop-down. Can open: click a dashboard to give or remove it for that account only (marked Custom; Reset goes back to the role's dashboards). You can't change your own role (so the panel can't lock everyone out), but you can change your own Can open.">
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
                   <thead>
@@ -426,7 +426,7 @@ export default function ControlPanelPage() {
                           {u.role ? (() => {
                             const role = u.role;
                             const allowed = dashboardsFor(role, u.dashboards);
-                            const locked = u.id === me || saving === u.id;
+                            const locked = saving === u.id; // your own dashboards can be changed too (not your role)
                             const custom = !!u.dashboards || u.aluChii !== null;
                             const aluOn = canOpenAluChii(u.email, u.aluChii);
                             return (
@@ -436,20 +436,20 @@ export default function ControlPanelPage() {
                                   return (
                                     <button key={d} type="button" disabled={locked} aria-pressed={on}
                                       onClick={() => changeDashboards(u, { dashboards: on ? allowed.filter(x => x !== d) : DASHBOARDS.filter(x => x === d || allowed.includes(x)) })}
-                                      title={locked ? (u.id === me ? "You can't change your own dashboards" : undefined) : `${on ? "Remove" : "Give"} ${DASH_LABEL[d] ?? d}`}
+                                      title={`${on ? "Remove" : "Give"} ${DASH_LABEL[d] ?? d}`}
                                       style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "2px 8px", cursor: locked ? "default" : "pointer", whiteSpace: "nowrap",
                                         border: `1px solid ${on ? C_BLUE : "rgba(0,33,71,0.15)"}`, backgroundColor: on ? C_BLUE : "transparent",
-                                        color: on ? "white" : "#9CA3AF", opacity: locked && u.id !== me ? 0.6 : 1 }}>
+                                        color: on ? "white" : "#9CA3AF", opacity: locked ? 0.6 : 1 }}>
                                       {DASH_LABEL[d] ?? d}
                                     </button>
                                   );
                                 })}
                                 <button type="button" disabled={locked} aria-pressed={aluOn}
                                   onClick={() => changeDashboards(u, { aluChii: !aluOn })}
-                                  title={locked ? (u.id === me ? "You can't change your own dashboards" : undefined) : `${aluOn ? "Remove" : "Give"} ALU-CHII`}
+                                  title={`${aluOn ? "Remove" : "Give"} ALU-CHII`}
                                   style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "2px 8px", cursor: locked ? "default" : "pointer", whiteSpace: "nowrap",
                                     border: `1px solid ${aluOn ? "#D17A86" : "rgba(0,33,71,0.15)"}`, backgroundColor: aluOn ? "#D17A86" : "transparent",
-                                    color: aluOn ? "white" : "#9CA3AF", opacity: locked && u.id !== me ? 0.6 : 1 }}>
+                                    color: aluOn ? "white" : "#9CA3AF", opacity: locked ? 0.6 : 1 }}>
                                   ALU-CHII
                                 </button>
                                 {custom && (

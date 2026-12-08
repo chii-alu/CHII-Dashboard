@@ -3,7 +3,8 @@
 // POST { userId, dashboards: null }                 back to its role's dashboards
 // POST { userId, aluChii: true | false | null }      ALU-CHII on / off / back to the default email list
 // POST { userId, reset: true }                       both back to their defaults
-// The account needs a role first ("No access" removes everything). You can't change your own.
+// The account needs a role first ("No access" removes everything). Your own can be changed too: the
+// Control Panel itself depends only on the role and CONTROL_PANEL_USERS, so this can't lock you out.
 // Control Panel accounts only; every change goes in the security log.
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
@@ -24,7 +25,6 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const userId = typeof body?.userId === "string" ? body.userId : "";
   if (!userId) return NextResponse.json({ error: "Missing account." }, { status: 400 });
-  if (userId === me.id) return NextResponse.json({ error: "You can't change your own dashboards." }, { status: 400 });
   const reset = body?.reset === true;
   const setsDashboards = reset || (body && "dashboards" in body);
   const setsAluChii = reset || (body && "aluChii" in body);
