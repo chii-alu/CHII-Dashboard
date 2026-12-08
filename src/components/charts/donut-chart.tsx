@@ -253,22 +253,60 @@ export function DonutRing({
 
   /* "fit" mode: responsive radius + radial labels — each name sits just outside
      its own slice with a short hook, anchored left/right by side. */
+  // Phones: when the names would not fit beside the ring, they are left off the chart (the legend
+  // under it lists every name and colour) and the ring keeps its full size.
+  const [boxW, setBoxW] = useState(0);
+  const longest = Math.max(0, ...data.map(d => String(d.name).length));
+  const ringR = 0.7 * Math.min(boxW, height - 16) / 2;
+  const hideNames = legendPercent && boxW > 0 && boxW / 2 - ringR < longest * 6.4 + 40;
   const ir = legendPercent ? "52%" : innerRadius;
   const or = legendPercent ? "70%" : outerRadius;
   const RAD = Math.PI / 180;
 
-  /* leader: short radial line out of the slice + a small hook into the label */
+  /* Label positions for every slice, worked out together so neighbouring small slices never print
+     their names on top of each other: on each side the labels keep at least LABEL_GAP px apart
+     (pushed down, then back up if they run past the ring). Same angles as the Pie below
+     (start 90°, clockwise, paddingAngle 2). */
+  const LABEL_GAP = 14;
+  const labelLayout = (cx: number, cy: number, orr: number) => {
+    const shown = data.map((d, i) => ({ i, v: Number(d.value) || 0 })).filter(d => d.v > 0);
+    const sum = shown.reduce((t, d) => t + d.v, 0);
+    const pad = shown.length > 1 ? 2 : 0;
+    const span = 360 - pad * shown.length;
+    let angle = 90;
+    const out: Record<number, { right: boolean; sx: number; sy: number; lx: number; ly: number; y: number }> = {};
+    const items = shown.map(d => {
+      const sweep = sum ? (d.v / sum) * span : 0;
+      const mid = angle - sweep / 2;
+      angle -= sweep + pad;
+      const cos = Math.cos(-mid * RAD), sin = Math.sin(-mid * RAD);
+      return { i: d.i, right: cos >= 0, sx: cx + orr * cos, sy: cy + orr * sin, lx: cx + (orr + 16) * cos, ly: cy + (orr + 16) * sin };
+    });
+    for (const right of [true, false]) {
+      const side = items.filter(it => it.right === right).sort((p, q) => p.ly - q.ly);
+      const ys = side.map(it => it.ly);
+      for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k], ys[k - 1] + LABEL_GAP);
+      const floor = cy + orr + 22;
+      if (ys.length && ys[ys.length - 1] > floor) {
+        ys[ys.length - 1] = floor;
+        for (let k = ys.length - 2; k >= 0; k--) ys[k] = Math.min(ys[k], ys[k + 1] - LABEL_GAP);
+      }
+      side.forEach((it, k) => { out[it.i] = { ...it, y: ys[k] }; });
+    }
+    return out;
+  };
+
+  /* leader: short radial line out of the slice, then a hook across to its (spaced-out) label */
   const renderPointer = (p: any) => {
-    const { cx, cy, midAngle, outerRadius: orr, name } = p;
-    const cos = Math.cos(-midAngle * RAD), sin = Math.sin(-midAngle * RAD);
-    const right = cos >= 0;
-    const sx = cx + orr * cos, sy = cy + orr * sin;            // ring edge
-    const lx = cx + (orr + 16) * cos, ly = cy + (orr + 16) * sin; // radial end
-    const ex = lx + (right ? 8 : -8);                          // small horizontal hook
+    const { cx, cy, outerRadius: orr, name, index } = p;
+    const pos = labelLayout(cx, cy, orr)[index];
+    if (!pos) return null;
+    const { right, sx, sy, lx, ly, y } = pos;
+    const ex = lx + (right ? 8 : -8);
     return (
       <g style={{ pointerEvents: "none" }}>
-        <polyline points={`${sx},${sy} ${lx},${ly} ${ex},${ly}`} stroke="var(--chart-axis)" strokeWidth={1} fill="none" />
-        <text x={ex + (right ? 4 : -4)} y={ly} textAnchor={right ? "start" : "end"}
+        <polyline points={`${sx},${sy} ${lx},${ly} ${ex},${y}`} stroke="var(--chart-axis)" strokeWidth={1} fill="none" />
+        <text x={ex + (right ? 4 : -4)} y={y} textAnchor={right ? "start" : "end"}
           dominantBaseline="central" fontSize={10.5} fontWeight={600} fill="var(--chart-label)">{name}</text>
       </g>
     );
@@ -297,14 +335,14 @@ export function DonutRing({
   return (
     <div>
       <div style={{ position: "relative" }}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ResponsiveContainer width="100%" height={height} onResize={(w: number) => setBoxW(w)}>
           <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%"
               innerRadius={ir} outerRadius={or} paddingAngle={2} stroke="none"
               startAngle={90} endAngle={-270}
               isAnimationActive={firstRun} animationBegin={0} animationDuration={1000} animationEasing="ease-out"
               activeIndex={active ?? undefined} activeShape={ActiveShape}
-              label={legendPercent ? renderPointer : renderLabel}
+              label={legendPercent ? (hideNames ? false : renderPointer) : renderLabel}
               labelLine={labels && !legendPercent ? { stroke: "var(--chart-grid)" } : false}
               onMouseEnter={(_: any, i: number) => setActive(i)} onMouseLeave={() => setActive(null)}
               className="donut-pie">
