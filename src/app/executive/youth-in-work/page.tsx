@@ -856,8 +856,6 @@ export default function YouthInWorkPage() {
                 <Donut data={quality.dignified || []} colors={[C_BLUE, "#C5D2E0"]} total={(quality.dignified || []).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Working" height={340} legendPercent />
               </ChartWithPlaceholder>
             </Panel>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
             <Panel title="Employment Sector" subtitle="Where working participants are placed"
               info="Distribution of primary jobs across sectors, sorted from most to least.">
               <ChartWithPlaceholder data={quality.sectors || []} height={Math.max(260, ((quality.sectors || []).length) * 30)}>
