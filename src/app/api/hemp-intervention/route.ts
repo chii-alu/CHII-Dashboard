@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     // Every 'all' row in every period (headlines and breakdowns), so a chart can offer only the periods it has data for.
     const rows = (data ?? [])
       .filter((row: any) => row.value_type === "actual" && row.segment === "all" && row.value !== null)
-      .map((row: any) => ({ metric: row.metric, label: row.label ?? null, organization: row.organization ?? null, breakdown: row.breakdown ?? null, year: row.year ?? null, period: row.period ?? null, value: Number(row.value) }));
+      .map((row: any) => ({ metric_group: row.metric_group ?? null, unit: row.unit ?? null, metric: row.metric, label: row.label ?? null, organization: row.organization ?? null, breakdown: row.breakdown ?? null, year: row.year ?? null, period: row.period ?? null, value: Number(row.value) }));
     return NextResponse.json({ headlines, breakdowns, segments, rows });
   } catch (error: any) {
     console.error("[API] Error fetching HEMP intervention:", error);

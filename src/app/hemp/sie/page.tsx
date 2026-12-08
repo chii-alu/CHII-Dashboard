@@ -321,7 +321,7 @@ export default function HEMPSie() {
   const [filterOutcomeYear, setFilterOutcomeYear] = useState(ALL_PERIODS);
   // Recruitment Funnel table (rows Applied, Selected, Feedback) for the chart's period. Applied and Selected fall back
   // to the key-metrics rows Total Applicants / Participants Selected when the funnel row is empty.
-  const sieRows: { metric: string; label: string | null; year: number | null; period: string | null; value: number }[] = interventionData?.rows ?? [];
+  const sieRows: { metric_group?: string | null; unit?: string | null; metric: string; label: string | null; year: number | null; period: string | null; value: number }[] = interventionData?.rows ?? [];
   const inFunnelPeriod = sieRows.filter(r => rowInPeriod(filterOutcomeYear, r));
   const funnelRow = (stage: RegExp) => inFunnelPeriod.find(r => r.metric === "Recruitment Funnel" && r.label && stage.test(r.label))?.value ?? null;
   const keyRow = (metric: string) => inFunnelPeriod.find(r => r.metric === metric && !r.label)?.value ?? null;
@@ -371,8 +371,10 @@ export default function HEMPSie() {
     : null;
   const overallScoresPeriod = chartPeriod("overallScores", rowsOf("Overall Rating Scores"));
   const directionScoresPeriod = chartPeriod("directionScores", rowsOf("Clarified Direction Scores"));
-  const RATING_METRICS = ["Overall Rating", "Clarified Future Direction"];
-  const ratingsPeriod = chartPeriod("ratings", sieRows.filter(r => RATING_METRICS.includes(r.metric) && !r.label));
+  // Ratings are the key metrics measured as scores; they come from the rows, so a new rating shows up without a code change.
+  const ratingRowsAll = sieRows.filter(r => r.unit === "score" && !r.label && !(r as any).breakdown);
+  const RATING_METRICS = Array.from(new Set(ratingRowsAll.map(r => r.metric)));
+  const ratingsPeriod = chartPeriod("ratings", ratingRowsAll);
   const ratingBars: NamedValue[] | null = (() => {
     const bars = RATING_METRICS.map(m => ({ name: m, value: ratingsPeriod.rows.find(r => r.metric === m)?.value ?? null }))
       .filter((b): b is NamedValue => b.value !== null).map(b => ({ ...b, value: Number(b.value) }));

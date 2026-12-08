@@ -273,7 +273,6 @@ type MapData = {
 };
 
 // Programme columns in the map popup, matching the intervention names in the database.
-const MAP_PROGRAMMES = ["Career Workshops", "Exposure Events", "Internships", "SIE", "Courses"];
 
 // Marker size and label: Mission Students when the workbook has it, otherwise the programme total.
 const markerCount = (c: MapCountry) =>
@@ -404,6 +403,8 @@ function MapContainer({
       {selectedCountry && popupPos && (() => {
         const c = selectedCountry as MapCountry;
         // Only programmes with a number for this country get a row; the rest are named once below.
+        // Programmes come from the map rows: every programme any country has a row for.
+        const MAP_PROGRAMMES = Array.from(new Set(countries.flatMap(k => Object.keys(k.interventions ?? {}))));
         const withData = MAP_PROGRAMMES.filter(p => c.interventions[p] !== undefined && c.interventions[p] !== null);
         const missing = MAP_PROGRAMMES.filter(p => !withData.includes(p));
         return (

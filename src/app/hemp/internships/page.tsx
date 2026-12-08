@@ -490,7 +490,7 @@ export default function HEMPInternships() {
     [filterYear]
   );
   // Every Internships row in every period (see /api/hemp-intervention).
-  type DataRow = { metric: string; label: string | null; organization: string | null; breakdown: string | null; year: number | null; period: string | null; value: number };
+  type DataRow = { metric_group: string | null; unit: string | null; metric: string; label: string | null; organization: string | null; breakdown: string | null; year: number | null; period: string | null; value: number };
   const allRows: DataRow[] = interventionData?.rows ?? [];
   const rowsOf = (metric: string | RegExp) => allRows.filter(r => (typeof metric === "string" ? r.metric === metric : metric.test(r.metric)) && r.label && !r.breakdown);
 
@@ -668,8 +668,10 @@ export default function HEMPInternships() {
     ? ["1", "2", "3", "4", "5"].map(s => ({ name: s, value: satisfaction.bars!.find(b => b.name === s)?.value ?? 0 }))
     : null;
   // Intern Outcomes: rows of the key-metrics kind (no label), each a %.
-  const outcomeMetrics = ["Placement Rate", "Intern Satisfaction", "More Job Ready"];
-  const outcomesPeriod = chartPeriod("outcomes", allRows.filter(r => outcomeMetrics.includes(r.metric) && !r.label));
+  // Bars follow the workbook's "Intern Outcomes" rows, so a new or renamed outcome shows up without a code change.
+  const outcomeRowsAll = allRows.filter(r => r.metric_group === "Intern Outcomes" && !r.label && !r.breakdown);
+  const outcomeMetrics = Array.from(new Set(outcomeRowsAll.map(r => r.metric)));
+  const outcomesPeriod = chartPeriod("outcomes", outcomeRowsAll);
   const outcomeBars = outcomeMetrics
     .map(m => ({ name: m, value: outcomesPeriod.rows.find(r => r.metric === m)?.value ?? null }))
     .filter((b): b is { name: string; value: number } => b.value !== null);
