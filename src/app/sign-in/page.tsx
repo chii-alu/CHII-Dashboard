@@ -7,7 +7,7 @@ import HeaderDesign from "@/components/layout/header-design";
 import { AuthShell, AuthPanel } from "@/components/auth/auth-shell";
 import { isRole, type Role } from "@/lib/access";
 import { LANDING, PORTAL_NAME } from "@/lib/landing";
-import { validateEmail, validatePassword } from "@/lib/auth-rules";
+import { isAluEmail, validateAnyEmail as validateEmail, validatePassword } from "@/lib/auth-rules";
 import {
   ArrowRight, Check, X, Loader2,
   BarChart3, TrendingUp, Zap, FileText,
@@ -95,9 +95,12 @@ export default function LoginPage() {
       "no-access": "Your account does not have access to a dashboard. Ask an administrator.",
       "link-expired": "That link has expired or was already used. Request a new one.",
       "session": "Please sign in to continue.",
+      "access-requested": "Your request for access has been sent. You'll get an email with a sign-in link once it is approved.",
+      "access-rejected": "Your request for access was not approved. Contact the CHII team if you think this is a mistake.",
     };
     const code = new URLSearchParams(window.location.search).get("error");
-    if (code && messages[code]) setError(messages[code]);
+    if (code === "access-requested") setNotice(messages[code]);
+    else if (code && messages[code]) setError(messages[code]);
   }, []);
 
   // Once a complete ALU email is typed, ask whether it needs a password. Executive accounts and
@@ -197,6 +200,15 @@ export default function LoginPage() {
       setPasswordRequired(true);
       setPhase("form");
       setTimeout(() => passwordRef.current?.focus(), 0);
+      return;
+    }
+    // Emails without ALU access: approved ones get an emailed sign-in link; others become a request.
+    if (body?.checkEmail || body?.requested || body?.rejected) {
+      setSteps([]);
+      setPhase("form");
+      if (body.checkEmail) setNotice(`We've emailed a sign-in link to ${em}. Open it on this or any device to sign in. It works once.`);
+      else if (body.requested) setNotice("Your request for access has been sent to the CHII team. You'll get an email with a sign-in link once it is approved.");
+      else setError("Your request for access was not approved. Contact the CHII team if you think this is a mistake.");
       return;
     }
     if (!res?.ok || !body?.ok || !isRole(body.role)) {
@@ -400,7 +412,9 @@ export default function LoginPage() {
 
             {emailOnly ? (
               <p className="chii-gap" style={{ fontSize: 13, color: SECONDARY, marginTop: -4, marginBottom: 16, lineHeight: 1.45 }}>
-                No password needed for this email. Sign in to open the Executive dashboard.
+                {isAluEmail(email)
+                  ? "No password needed for this email. Sign in to open the Executive dashboard."
+                  : "No password needed. We'll email you a sign-in link, or send your request to the CHII team if you're new."}
               </p>
             ) : (
             <div style={{ marginBottom: 16 }} className="chii-gap">

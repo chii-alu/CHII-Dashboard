@@ -12,6 +12,15 @@ export function validateEmail(value: string): string | null {
   return null;
 }
 
+/** The main sign-in page accepts any email: ALU emails sign in as before; any other email must be
+ *  approved in the Control Panel first, then signs in with an emailed link. */
+export function validateAnyEmail(value: string): string | null {
+  const v = value.trim();
+  if (!v) return "Enter your email address.";
+  if (!EMAIL_SHAPE.test(v)) return "Enter a valid email, like name@example.com.";
+  return null;
+}
+
 /** Any ALU staff or intern email, for the ALU-CHII portal (no portal role needed). */
 export function isAluEmail(email: string): boolean {
   return ALU_DOMAIN.test(email.trim());

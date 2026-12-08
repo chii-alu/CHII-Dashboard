@@ -3,15 +3,19 @@
 // Control Panel (admin role only): who has an account, what each account can open, and sign-in activity.
 // Data: /api/admin/overview (accounts + the sign-in log). Role changes: /api/admin/role.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, LogIn, UserPlus, Activity, Search, RefreshCw } from "lucide-react";
+import { Users, LogIn, UserPlus, Activity, Search, RefreshCw, MailQuestion } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
-import { ROLES, dashboardsFor, type Role } from "@/lib/access";
+import { ROLES, NEW_ALU_EMAIL_ROLE, dashboardsFor, type Role } from "@/lib/access";
 
 type AdminUser = {
   id: string; email: string | null; role: Role | null; providers: string[];
   createdAt: string | null; lastSignInAt: string | null; signIns90d: number;
+};
+type AccessRequest = {
+  id: number; email: string; method: string | null; status: "pending" | "approved" | "rejected"; role: Role | null;
+  requested_at: string; last_seen_at: string; attempts: number; decided_at: string | null; decided_by: string | null;
 };
 type SignInEvent = { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
 
@@ -77,6 +81,9 @@ function Pill({ label, color }: { label: string; color: string }) {
 export default function ControlPanelPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [events, setEvents] = useState<SignInEvent[]>([]);
+  const [requests, setRequests] = useState<AccessRequest[]>([]);
+  const [requestTab, setRequestTab] = useState<AccessRequest["status"]>("pending");
+  const [requestRole, setRequestRole] = useState<Record<number, Role>>({});
   const [me, setMe] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,6 +100,7 @@ export default function ControlPanelPage() {
       if (!res.ok) throw new Error(json?.error ?? "Could not load the Control Panel.");
       setUsers(json.users);
       setEvents(json.events);
+      setRequests(json.requests ?? []);
       setMe(json.me);
       setError(null);
     } catch (e: any) {
@@ -122,6 +130,31 @@ export default function ControlPanelPage() {
     }
   }
 
+  async function decide(r: AccessRequest, action: "approve" | "resend" | "reject" | "revoke") {
+    const role = requestRole[r.id] ?? NEW_ALU_EMAIL_ROLE;
+    const question = {
+      approve: `Give ${r.email} the "${ROLE_LABEL[role]}" role and email them a sign-in link?`,
+      resend: `Email ${r.email} a new sign-in link?`,
+      reject: `Reject the request from ${r.email}?`,
+      revoke: `Remove ${r.email}'s access to every dashboard?`,
+    }[action];
+    if (!window.confirm(question)) return;
+    setSaving(`req-${r.id}`);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, action, role }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error ?? "Could not save the decision.");
+      const mail = json.emailSent === false ? ` Access was given, but the email could not be sent (${json.emailError}). Use "Resend link" later.` : json.emailSent ? " A sign-in link was emailed." : "";
+      setNotice({ approve: `${r.email} approved.`, resend: `Sign-in link sent to ${r.email}.`, reject: `${r.email} rejected.`, revoke: `${r.email} no longer has access.` }[action] + (action === "resend" ? "" : mail));
+      await load();
+    } catch (e: any) {
+      setNotice(e.message);
+    } finally {
+      setSaving(null);
+    }
+  }
+
   // ── headline numbers ──
   const now = Date.now();
   const todayKey = kigaliDay(new Date());
@@ -134,8 +167,9 @@ export default function ControlPanelPage() {
       week: events.filter(e => now - new Date(e.created_at).getTime() < 7 * DAY).length,
       newUsers: users.filter(u => u.createdAt && now - new Date(u.createdAt).getTime() < 7 * DAY).length,
       noRole: users.filter(u => !u.role).length,
+      pending: requests.filter(r => r.status === "pending").length,
     };
-  }, [users, events, now, todayKey]);
+  }, [users, events, requests, now, todayKey]);
 
   // ── sign-ins per day, last 30 days, by method ──
   const daily = useMemo(() => {
@@ -184,6 +218,7 @@ export default function ControlPanelPage() {
           <StatsKpiCard label="Active (7 days)" num={stats?.active7 ?? null} sub="accounts signed in this week" Icon={Activity} tooltip="Accounts whose last sign-in was in the last 7 days." missingText={loading ? "" : "—"} />
           <StatsKpiCard label="Sign-ins today" num={stats?.today ?? null} sub="since midnight CAT" Icon={LogIn} tooltip="Sign-ins today, Central Africa Time." missingText={loading ? "" : "—"} />
           <StatsKpiCard label="Sign-ins (7 days)" num={stats?.week ?? null} sub="all methods" Icon={LogIn} tooltip="Sign-ins in the last 7 days, by any method." missingText={loading ? "" : "—"} />
+          <StatsKpiCard label="Pending requests" num={stats?.pending ?? null} sub="emails without ALU access" Icon={MailQuestion} tooltip="People without an ALU email waiting for approval." missingText={loading ? "" : "—"} />
           <StatsKpiCard label="New accounts" num={stats?.newUsers ?? null} sub="created this week" Icon={UserPlus} tooltip="Accounts created in the last 7 days." missingText={loading ? "" : "—"} />
         </div>
 
@@ -204,6 +239,72 @@ export default function ControlPanelPage() {
               </BarChart>
             </ResponsiveContainer>
           )}
+        </Panel>
+
+        <Panel title="Access requests" subtitle="People without an ALU email. Approving gives them a role and emails a sign-in link; after that they sign in with their email any time.">
+          <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+            {(["pending", "approved", "rejected"] as const).map(t => {
+              const on = requestTab === t;
+              const n = requests.filter(r => r.status === t).length;
+              return (
+                <button key={t} onClick={() => setRequestTab(t)} aria-pressed={on}
+                  style={{ fontSize: 12, fontWeight: 700, borderRadius: 999, padding: "6px 14px", cursor: "pointer", border: `1px solid ${on ? NAVY : BORDER}`, backgroundColor: on ? NAVY : "white", color: on ? "white" : NAVY }}>
+                  {t[0].toUpperCase() + t.slice(1)} ({n})
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
+              <thead>
+                <tr>
+                  <th style={th}>Email</th><th style={th}>Tried with</th><th style={th}>Last tried</th><th style={{ ...th, textAlign: "right" }}>Attempts</th>
+                  <th style={th}>{requestTab === "pending" ? "Role to give" : "Decision"}</th><th style={th}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requests.filter(r => r.status === requestTab).map(r => {
+                  const busy = saving === `req-${r.id}`;
+                  const btn = (label: string, action: "approve" | "resend" | "reject" | "revoke", primary = false) => (
+                    <button key={action} disabled={busy} onClick={() => decide(r, action)}
+                      style={{ fontSize: 11.5, fontWeight: 700, borderRadius: 7, padding: "5px 10px", marginRight: 6, cursor: busy ? "wait" : "pointer",
+                        border: `1px solid ${primary ? NAVY : BORDER}`, backgroundColor: primary ? NAVY : "white", color: primary ? "white" : action === "reject" || action === "revoke" ? "#B91C1C" : NAVY }}>
+                      {label}
+                    </button>
+                  );
+                  return (
+                    <tr key={r.id}>
+                      <td style={{ ...td, fontWeight: 600 }}>{r.email}</td>
+                      <td style={td}><Pill label={r.method === "google" ? "Google" : "Email"} color={r.method === "google" ? "#B7791F" : "#2563EB"} /></td>
+                      <td style={td}><div>{fmtTime(r.last_seen_at)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>first {fmtTime(r.requested_at)}</div></td>
+                      <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>{r.attempts}</td>
+                      <td style={td}>
+                        {requestTab === "pending" ? (
+                          <select aria-label={`Role for ${r.email}`} value={requestRole[r.id] ?? NEW_ALU_EMAIL_ROLE} onChange={e => setRequestRole(m => ({ ...m, [r.id]: e.target.value as Role }))}
+                            style={{ ...inputStyle, padding: "5px 8px" }}>
+                            {ROLES.map(x => <option key={x} value={x}>{ROLE_LABEL[x]}</option>)}
+                          </select>
+                        ) : (
+                          <span style={{ fontSize: 12 }}>
+                            {r.status === "approved" ? `Approved${r.role ? ` as ${ROLE_LABEL[r.role]}` : ""}` : "Rejected"}
+                            <span style={{ display: "block", fontSize: 11, color: "#6B7280" }}>{fmtTime(r.decided_at)}{r.decided_by ? ` · ${r.decided_by}` : ""}</span>
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ ...td, whiteSpace: "nowrap" }}>
+                        {r.status === "pending" && [btn("Approve", "approve", true), btn("Reject", "reject")]}
+                        {r.status === "approved" && [btn("Resend link", "resend"), btn("Revoke", "revoke")]}
+                        {r.status === "rejected" && btn("Approve", "approve", true)}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && requests.filter(r => r.status === requestTab).length === 0 && (
+                  <tr><td colSpan={6} style={{ ...td, textAlign: "center", color: "#9CA3AF", padding: 24 }}>No {requestTab} requests</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </Panel>
 
         <Panel title="Accounts" subtitle="Who can open which dashboard. Changing a role takes effect on their next page load."

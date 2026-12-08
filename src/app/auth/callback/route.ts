@@ -7,6 +7,7 @@ import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
 import { isRole, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { isAluEmail } from "@/lib/auth-rules";
 import { ensureAccount } from "@/lib/email-session";
+import { recordRequest } from "@/lib/access-requests";
 import { LANDING } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   let role = profile?.role;
   if (!isRole(role)) {
     // Brand-new ALU user (e.g. first Google sign-in): give them the EXEC role, as email sign-in does.
-    // Anyone else with no role gets no dashboard. (ALU-CHII opens only from its own sign-in page.)
+    // Anyone else with no role gets no dashboard; other emails become an access request. (ALU-CHII opens only from its own sign-in page.)
     if (user.email && isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         role = (await ensureAccount(user.email.toLowerCase(), { id: user.id, role: null }, NEW_ALU_EMAIL_ROLE)).role;
@@ -46,8 +47,18 @@ export async function GET(request: NextRequest) {
       }
     }
     if (!isRole(role)) {
+      // Not an ALU email: record an access request for the Control Panel, then sign out.
+      let code = "no-access";
+      if (user.email && !isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const status = await recordRequest(user.email, "google", user.id);
+          code = status === "rejected" ? "access-rejected" : "access-requested";
+        } catch (err) {
+          console.error("[auth/callback] could not record the access request", err);
+        }
+      }
       await supabase.auth.signOut();
-      return toSignIn(origin, "no-access");
+      return toSignIn(origin, code);
     }
   }
   return NextResponse.redirect(new URL(LANDING[role], origin));

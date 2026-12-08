@@ -1,20 +1,28 @@
-// Email-only sign-in on the main sign-in page (password left blank). Depends on the account:
-//  - Executive (admin or EXEC role): signed in -> { ok, role }.
-//  - ALU email with no account, or an account with no role: gets an account with the
-//    EXEC role (Executive, HEMP, HENT and HECO), then is signed in -> { ok, role: "EXEC" }.
-//  - Any other role (HEMP, HENT, HECO, HM): -> { needsPassword: true }.
+// Email-only sign-in on the main sign-in page (password left blank). Depends on the email and account:
+//  ALU email (alueducation.com / si.alueducation.com):
+//   - Executive (admin or EXEC role): signed in -> { ok, role }.
+//   - No account, or an account with no role: gets the EXEC role (Executive, HEMP, HENT and HECO),
+//     then is signed in -> { ok, role: "EXEC" }.
+//   - Any other role (HEMP, HENT, HECO, HM): -> { needsPassword: true }.
+//  Any other email:
+//   - Approved in the Control Panel (or an Executive account): a one-time sign-in link is emailed
+//     -> { checkEmail: true }. Clicking it opens /auth/confirm.
+//   - Another role with a password: -> { needsPassword: true }.
+//   - Not approved yet: recorded as an access request for the Control Panel -> { requested: true }.
+//   - Rejected: -> { rejected: true }.
 // ALU-CHII is not opened from here; it has its own sign-in page (/alu-chii/sign-in).
 import { NextResponse } from "next/server";
-import { validateEmail } from "@/lib/auth-rules";
+import { isAluEmail, validateAnyEmail } from "@/lib/auth-rules";
 import { EMAIL_ONLY_ROLES, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { ensureAccount, findAccount, startSession } from "@/lib/email-session";
+import { isApproved, recordRequest, sendSignInLink } from "@/lib/access-requests";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const problem = validateEmail(email); // also requires an ALU email
+  const problem = validateAnyEmail(email);
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json({ error: "Email sign-in is not set up on this server." }, { status: 500 });
@@ -22,6 +30,20 @@ export async function POST(request: Request) {
 
   try {
     let account = await findAccount(email);
+
+    if (!isAluEmail(email)) {
+      if (account?.role) {
+        if (EMAIL_ONLY_ROLES.includes(account.role) || (await isApproved(email))) {
+          await sendSignInLink(email, new URL(request.url).origin);
+          return NextResponse.json({ checkEmail: true });
+        }
+        return NextResponse.json({ needsPassword: true });
+      }
+      const status = await recordRequest(email, "email", account?.id ?? null);
+      if (status === "rejected") return NextResponse.json({ rejected: true });
+      return NextResponse.json({ requested: true });
+    }
+
     // New ALU email (or no role yet): the EXEC role (Executive, HEMP, HENT and HECO).
     if (!account?.role) account = await ensureAccount(email, account, NEW_ALU_EMAIL_ROLE);
     const role = account.role!;
@@ -29,8 +51,12 @@ export async function POST(request: Request) {
     if (!EMAIL_ONLY_ROLES.includes(role)) return NextResponse.json({ needsPassword: true });
     await startSession(email);
     return NextResponse.json({ ok: true, role });
-  } catch (err) {
+  } catch (err: any) {
     console.error("[email-sign-in]", err);
+    // Supabase limits how many sign-in emails go out per hour.
+    if (err?.status === 429 || /rate limit/i.test(err?.message ?? "")) {
+      return NextResponse.json({ error: "Too many sign-in emails were sent just now. Wait a few minutes and try again." }, { status: 429 });
+    }
     return NextResponse.json({ error: "Sign-in is unavailable. Try again shortly." }, { status: 500 });
   }
 }

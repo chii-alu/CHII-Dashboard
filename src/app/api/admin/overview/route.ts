@@ -1,5 +1,6 @@
 // Control Panel data: every account with its role and sign-in details, plus the sign-in log
-// (public.sign_in_events, filled by a database trigger on every sign-in). Admin role only.
+// (public.sign_in_events, filled by a database trigger on every sign-in) and access requests from
+// emails without ALU access (public.access_requests). Control Panel accounts only.
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { currentAdmin } from "@/lib/admin-guard";
@@ -39,6 +40,13 @@ export async function GET() {
       .limit(5000);
     if (eErr) throw eErr;
 
+    const { data: requests, error: rErr } = await admin
+      .from("access_requests")
+      .select("id, email, method, status, role, requested_at, last_seen_at, attempts, decided_at, decided_by")
+      .order("last_seen_at", { ascending: false })
+      .limit(500);
+    if (rErr) throw rErr;
+
     const countByUser = new Map<string, number>();
     (events ?? []).forEach((e: any) => e.user_id && countByUser.set(e.user_id, (countByUser.get(e.user_id) ?? 0) + 1));
 
@@ -54,6 +62,7 @@ export async function GET() {
         signIns90d: countByUser.get(u.id) ?? 0,
       })),
       events: events ?? [],
+      requests: requests ?? [],
     });
   } catch (err) {
     console.error("[admin/overview]", err);
