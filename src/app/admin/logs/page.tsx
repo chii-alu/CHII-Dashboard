@@ -203,6 +203,19 @@ export default function LogsPage() {
   const avgVisit = visits.length ? totalSeconds / visits.length : null;
 
   /* ── charts ── */
+  // "By person": one coloured part per person (top 8 by time, the rest as "Others"). Keys are p0, p1…
+  // because emails contain dots, which the chart would read as nested fields.
+  const [dailyBy, setDailyBy] = useState<"dashboard" | "person">("dashboard");
+  const dailyPeople = useMemo(() => {
+    const total = new Map<string, number>();
+    views.forEach(a => total.set(a.email ?? "—", (total.get(a.email ?? "—") ?? 0) + a.seconds));
+    const ranked = Array.from(total).sort((a, b) => b[1] - a[1]).map(([email]) => email);
+    return { top: ranked.slice(0, 8), others: ranked.length > 8 };
+  }, [views]);
+  const personKey = (email: string | null) => {
+    const i = dailyPeople.top.indexOf(email ?? "—");
+    return i >= 0 ? `p${i}` : "others";
+  };
   const daily = useMemo(() => {
     const rows: Record<string, any>[] = [];
     for (let i = days - 1; i >= 0; i--) {
@@ -212,10 +225,15 @@ export default function LogsPage() {
     const byKey = new Map(rows.map(r => [r.key, r]));
     views.forEach(a => {
       const row = byKey.get(kigaliDay(new Date(a.started_at)));
-      if (row) { const d = dashboardOf(a.path); row[d] = mins((row[d] ?? 0) * 60 + a.seconds); }
+      if (row) { const d = dailyBy === "person" ? personKey(a.email) : dashboardOf(a.path); row[d] = mins((row[d] ?? 0) * 60 + a.seconds); }
     });
     return rows;
-  }, [views, days, now]);
+  }, [views, days, now, dailyBy, dailyPeople]); // eslint-disable-line react-hooks/exhaustive-deps
+  const PERSON_COLORS = ["#102C5E", "#479BD6", "#0D9488", "#7C3AED", "#E0A458", "#D17A86", "#2563EB", "#16A34A"];
+  const dailySeries = dailyBy === "person"
+    ? [...dailyPeople.top.map((email, i) => ({ key: `p${i}`, name: email, color: PERSON_COLORS[i % PERSON_COLORS.length] })),
+       ...(dailyPeople.others ? [{ key: "others", name: "Others", color: "#C5D2E0" }] : [])]
+    : DASHBOARDS.filter(d => views.some(a => dashboardOf(a.path) === d)).map(d => ({ key: d, name: d, color: DASH_COLOR[d] }));
   const dashSeen = useMemo(() => DASHBOARDS.filter(d => views.some(a => dashboardOf(a.path) === d)), [views]);
 
   const byDashboard = useMemo(() => dashSeen.map(d => ({
@@ -341,8 +359,19 @@ export default function LogsPage() {
         {section === "Overview" && (
           <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <SectionHeader title="Overview" blurb={`Where time is spent · ${periodLabel.toLowerCase()}`} />
-            <Panel title="Time on Dashboards per Day" subtitle="Minutes in use, by dashboard, Central Africa Time"
-              info="Minutes with a dashboard page visible and in use each day.">
+            <Panel title="Time on Dashboards per Day" subtitle={`Minutes in use, by ${dailyBy}, Central Africa Time`}
+              info="Minutes with a dashboard page visible and in use each day. Switch between dashboards and people at the top right."
+              right={
+                <div style={{ display: "flex", gap: 6 }}>
+                  {(["dashboard", "person"] as const).map(b => (
+                    <button key={b} onClick={() => setDailyBy(b)} aria-pressed={dailyBy === b}
+                      style={{ fontSize: 10.5, fontWeight: 700, borderRadius: 999, padding: "4px 11px", cursor: "pointer", border: "1px solid rgba(255,255,255,0.45)",
+                        backgroundColor: dailyBy === b ? "white" : "transparent", color: dailyBy === b ? C_BLUE : "white" }}>
+                      By {b}
+                    </button>
+                  ))}
+                </div>
+              }>
               <ChartWithPlaceholder data={views.length ? daily : null} height={260}>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={daily} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
@@ -351,8 +380,8 @@ export default function LogsPage() {
                     <YAxis tick={{ fontSize: 10, fill: "var(--chart-axis, #6B7280)" }} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
-                    {dashSeen.map((d, i) => (
-                      <Bar key={d} dataKey={d} name={`${d} (min)`} stackId="d" fill={DASH_COLOR[d]} radius={i === dashSeen.length - 1 ? [3, 3, 0, 0] : undefined} maxBarSize={28} />
+                    {dailySeries.map((sr, i) => (
+                      <Bar key={sr.key} dataKey={sr.key} name={`${sr.name} (min)`} stackId="d" fill={sr.color} radius={i === dailySeries.length - 1 ? [3, 3, 0, 0] : undefined} maxBarSize={28} />
                     ))}
                   </BarChart>
                 </ResponsiveContainer>
