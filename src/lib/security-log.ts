@@ -23,6 +23,8 @@ export interface SecurityEvent {
   dedupeMinutes?: number;
   /** Identify a repeat by IP instead of actor (for visitors who are not signed in). */
   dedupeByIp?: boolean;
+  /** Count the same kind on any path as a repeat (default: only the same path). */
+  dedupeAnyPath?: boolean;
 }
 
 export async function logSecurity(e: SecurityEvent): Promise<void> {
@@ -43,7 +45,7 @@ export async function logSecurity(e: SecurityEvent): Promise<void> {
       return (count ?? 0) > 0;
     };
 
-    if (e.dedupeMinutes && (await recent(e.dedupeMinutes, q => (e.path ? q.eq("path", e.path) : q)))) return;
+    if (e.dedupeMinutes && (await recent(e.dedupeMinutes, q => (e.path && !e.dedupeAnyPath ? q.eq("path", e.path) : q)))) return;
 
     // Email alerts, but not the same alert for the same account more than once an hour.
     let emailed = false;

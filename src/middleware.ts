@@ -81,12 +81,14 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     if (isPrefetch) return;
     event.waitUntil(logSecurity({
       category: "blocked", kind: what === "control-panel" ? "blocked_control_panel" : isApi ? "blocked_data" : "blocked_page",
-      severity: what === "control-panel" ? "alert" : "warning",
+      // Blocked data requests are often an open tab refreshing after access was removed: one note per half hour.
+      severity: what === "control-panel" ? "alert" : isApi ? "info" : "warning",
       summary: what === "control-panel"
         ? `${user.email} (${role}) tried to open the Control Panel`
-        : `${user.email} (${role}) tried to open ${isApi ? "data for" : ""} ${detail.dashboard ?? "a page"} without access`.replace(/ +/g, " "),
+        : isApi ? `${user.email} (${role}) requested ${detail.dashboard ?? "dashboard"} data without access (e.g. an open tab refreshing)`
+        : `${user.email} (${role}) tried to open ${detail.dashboard ?? "a page"} without access`,
       actorId: user.id, actorEmail: user.email, path: pathname, detail: { role, ...detail },
-      headers: request.headers, dedupeMinutes: 10,
+      headers: request.headers, dedupeMinutes: isApi && what === "dashboard" ? 30 : 10, dedupeAnyPath: isApi && what === "dashboard",
     }));
   };
 
