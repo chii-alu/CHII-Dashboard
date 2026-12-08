@@ -531,7 +531,6 @@ export default function HEMPSie() {
   const totalPWD = filteredCohorts.reduce((s, c) => s + (c.pwd || 0), 0);
   const totalRefugees = filteredCohorts.reduce((s, c) => s + (c.idpRefugees || 0), 0);
   const inclusionReachTotal = totalPWD + totalRefugees;
-  const totalApplicants = Math.round(totalSelected * 1.3);
   const overallPerformanceScore: number | null = null;
 
   const funnelFilteredCohorts = useMemo(() => {

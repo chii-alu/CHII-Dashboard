@@ -10,10 +10,9 @@ import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import PortalNav from "@/components/layout/portal-nav";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
-import { getInternshipsFromSupabase } from "@/lib/dashboardDataMapper";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useProgress } from "@/hooks/useProgress";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
   BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Legend, Tooltip, ResponsiveContainer, LabelList, ReferenceLine,
@@ -572,7 +571,6 @@ export default function HEMPInternships() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterOrganization, setFilterOrganization] = useState("All");
   const [filterDepartment, setFilterDepartment] = useState("All");
-  const [filterCohort, setFilterCohort] = useState("All");
   const [filterFemale, setFilterFemale] = useState("All");
   const [filterIDP, setFilterIDP] = useState("All");
   const [filterPLWD, setFilterPLWD] = useState("All");
@@ -676,81 +674,9 @@ export default function HEMPInternships() {
     .map(m => ({ name: m, value: outcomesPeriod.rows.find(r => r.metric === m)?.value ?? null }))
     .filter((b): b is { name: string; value: number } => b.value !== null);
   const ratingColor = (name: string, i: number) => orgColor(name, i);
-  const [filterHealthInterestYear, setFilterHealthInterestYear] = useState(ALL_PERIODS);
 
   const show = (category: string) => activeCategory === category;
-  const activeFilterCount = [filterYear !== ALL_PERIODS, filterOrganization !== "All", filterDepartment !== "All", filterCohort !== "All", filterFemale !== "All", filterIDP !== "All", filterPLWD !== "All"].filter(Boolean).length;
-
-  // Fetch data from Supabase
-  const { data: internships, loading, error } = useDashboardData(() => getInternshipsFromSupabase(), []);
-
-  const years = FILTER_YEARS;
-  const cohorts = internships ? Array.from(new Set(internships.map(i => {
-    const cohortNum = parseInt(i.id.substring(1));
-    return Math.ceil(cohortNum / 5);
-  }))).filter(c => !Number.isNaN(c)).sort((a, b) => a - b) : [];
-
-  const filteredInternships = useMemo(() => {
-    if (!internships) return [];
-    return internships.filter(i => {
-      if (!inPeriod(filterYear, i.year)) return false;
-      if (filterOrganization !== "All" && i.organization !== filterOrganization) return false;
-      if (filterDepartment !== "All" && i.department !== filterDepartment) return false;
-      if (filterCohort !== "All") {
-        const cohortNum = Math.ceil(parseInt(i.id.substring(1)) / 5);
-        if (cohortNum !== parseInt(filterCohort.replace("Cohort ", ""))) return false;
-      }
-      if (filterFemale === "Yes" && i.femaleStudents === 0) return false;
-      if (filterIDP === "Yes" && i.idpParticipants === 0) return false;
-      if (filterPLWD === "Yes" && i.plwdParticipants === 0) return false;
-      return true;
-    });
-  }, [filterYear, filterOrganization, filterDepartment, filterCohort, filterFemale, filterIDP, filterPLWD, internships]);
-
-  const hasData = (internships?.length ?? 0) > 0;
-  const totalStudents = filteredInternships.reduce((s, i) => s + i.students, 0);
-  const femaleStudents = filteredInternships.reduce((s, i) => s + i.femaleStudents, 0);
-  const femalePct: number | null = hasData && totalStudents ? Math.round((femaleStudents / totalStudents) * 100) : null;
-  const avgSatisfaction = filteredInternships.length ? parseFloat((filteredInternships.reduce((s, i) => s + i.satisfactionScore, 0) / filteredInternships.length).toFixed(1)) : 0;
-  const totalConversions = filteredInternships.reduce((s, i) => s + i.employmentConversions, 0);
-  const conversionRate: number | null = hasData && totalStudents ? Math.round((totalConversions / totalStudents) * 100) : null;
-  const mentorshipCount = filteredInternships.filter(i => i.hasMentor).length;
-  const avgDuration = filteredInternships.length ? Math.round(filteredInternships.reduce((s, i) => s + i.durationWeeks, 0) / filteredInternships.length) : 0;
-
-  const filteredInternshipsForHealthInterest = useMemo(() => {
-    if (!internships) return [];
-    return internships.filter(i => {
-      if (!inPeriod(filterHealthInterestYear, i.year)) return false;
-      return true;
-    });
-  }, [filterHealthInterestYear, internships]);
-
-  const totalApplicants: number | null = null;
-  const placementsSecured: number | null = hasData ? filteredInternships.length : null;
-  const uniquePartners = hosts.length;
-  const avgEmployerRating: number | null = hasData && filteredInternships.length ? parseFloat(((filteredInternships.reduce((s, i) => s + i.recommendationScore + i.likelyToHire * 2 + i.healthSystemsUnderstanding + i.appliesToHealthProblems, 0) / (filteredInternships.length * 6)) * 2).toFixed(1)) : null;
-
-  // Fallback values for Mission Students (will be replaced with Supabase data)
-  const msTotalEnrolled = null;
-  const msFemaleStudents = null;
-  const msFemalePct = null;
-  const msCompleted = null;
-  const msCompletionRate = null;
-  const msEmployed = null;
-  const msEmploymentRate = null;
-  const msAvgGPA: string | null = null;
-  const msVenturesCreated = null;
-
-
-  if (error) {
-    return (
-      <div style={{ backgroundColor: LIGHT_BG, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <p style={{ fontSize: 16, color: "#d32f2f" }}>Failed to load data: {error}</p>
-        </div>
-      </div>
-    );
-  }
+  const activeFilterCount = [filterYear !== ALL_PERIODS, filterOrganization !== "All", filterDepartment !== "All", filterFemale !== "All", filterIDP !== "All", filterPLWD !== "All"].filter(Boolean).length;
 
   return (
     <div style={{ backgroundColor: LIGHT_BG, minHeight: "100vh" }}>
@@ -886,12 +812,11 @@ export default function HEMPInternships() {
               extraFilters={[
                 { label: "Organization", value: filterOrganization, setValue: setFilterOrganization, options: ["All", ...hosts] },
                 { label: "Department", value: filterDepartment, setValue: setFilterDepartment, options: ["All", ...departmentData.departments] },
-                { label: "Cohort", value: filterCohort, setValue: setFilterCohort, options: ["All", ...cohorts.map(c => `Cohort ${c}`)] },
                 { label: "Female", value: filterFemale, setValue: setFilterFemale, options: ["All", "Yes"] },
                 { label: "IDP", value: filterIDP, setValue: setFilterIDP, options: ["All", "Yes"] },
                 { label: "PLWD", value: filterPLWD, setValue: setFilterPLWD, options: ["All", "Yes"] },
               ]}
-              onReset={() => { setFilterYear(ALL_PERIODS); setFilterOrganization("All"); setFilterDepartment("All"); setFilterCohort("All"); setFilterFemale("All"); setFilterIDP("All"); setFilterPLWD("All"); }}
+              onReset={() => { setFilterYear(ALL_PERIODS); setFilterOrganization("All"); setFilterDepartment("All"); setFilterFemale("All"); setFilterIDP("All"); setFilterPLWD("All"); }}
             />
           </div>
         </div>

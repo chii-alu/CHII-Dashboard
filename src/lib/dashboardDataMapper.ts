@@ -265,33 +265,13 @@ export async function getSieCohortsFromSupabase(): Promise<SieCohort[]> {
 // ============================================================================
 export interface Internship {
   id: string;
+  metric: string;
+  segment: string | null;
   students: number;
-  femaleStudents: number;
-  organization: string;
-  department: string;
-  year: number;
-  country: string;
-  satisfactionScore: number;
-  employmentConversions: number;
-  recommendationScore: number;
-  hasMentor: boolean;
-  durationWeeks: number;
-  likelyToHire: number;
-  healthSystemsUnderstanding: number;
-  appliesToHealthProblems: number;
-  idpParticipants: number;
-  plwdParticipants: number;
-  asksClarifyingQuestions?: number;
-  communicatesProfessionally?: number;
-  meetsDeadlines?: number;
-  worksInTeams?: number;
-  relevanceToCareer?: number;
-  overallQuality?: number;
-  clarityOfRole?: number;
-  supportSupervision?: number;
-  skillApplicationToRealWorld?: number;
-  placementsAfterInternship?: number;
-  internRecommendationScore?: number;
+  organization: string | null;
+  department: string | null;
+  year: number | null;
+  country: string | null;
 }
 
 export async function getInternshipsFromSupabase(): Promise<Internship[]> {
@@ -307,25 +287,16 @@ export async function getInternshipsFromSupabase(): Promise<Internship[]> {
 
     if (error) throw error;
 
-    // Transform to internship records
+    // One record per database row. Only values the row carries are kept; nothing is estimated or defaulted.
     const internships: Internship[] = data?.map((row, idx) => ({
       id: `INT${idx + 1}`,
+      metric: row.metric,
+      segment: row.segment ?? null,
       students: row.value,
-      femaleStudents: Math.round(row.value * 0.45),
-      organization: row.organization || 'Unknown',
-      department: row.item || 'General',
-      year: row.year || 2026,
-      country: row.country || 'Rwanda',
-      satisfactionScore: 4.2,
-      employmentConversions: Math.round(row.value * 0.6),
-      recommendationScore: 8.5,
-      hasMentor: true,
-      durationWeeks: 12,
-      likelyToHire: 8,
-      healthSystemsUnderstanding: 7,
-      appliesToHealthProblems: 8,
-      idpParticipants: Math.round(row.value * 0.07),
-      plwdParticipants: Math.round(row.value * 0.12),
+      organization: row.organization ?? null,
+      department: row.item ?? null,
+      year: row.year ?? null,
+      country: row.country ?? null,
     })) || [];
 
     return internships;
