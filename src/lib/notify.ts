@@ -32,7 +32,7 @@ export async function notifyAccessRequest(email: string, method: "email" | "goog
         <p><strong>${esc(email)}</strong> asked to open the CHII Dashboard.</p>
         <p style="margin:0">Signed in with: ${method === "google" ? "Google" : "Email"}<br>When: ${esc(when)}</p>
         <p style="margin:20px 0"><a href="${esc(panel)}" style="background:#102C5E;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">Review in the Control Panel</a></p>
-        <p style="color:#6B7280;font-size:12px">Approve gives them a role and emails them a sign-in link. You get this email once per new request.</p>
+        <p style="color:#6B7280;font-size:12px">Approve gives them a role; they then sign in with their email (nothing is emailed to them, so let them know). You get this email once per new request.</p>
       </div>`
     );
   } catch (err) {

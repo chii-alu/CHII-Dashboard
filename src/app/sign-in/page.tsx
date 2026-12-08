@@ -83,7 +83,7 @@ export default function LoginPage() {
       "link-expired": "That link has expired or was already used. Request a new one.",
       "session": "Please sign in to continue.",
       "signin-incomplete": "Google sign-in didn't finish. Please click Continue with Google again, once, and wait for it to open.",
-      "access-requested": "Your request for access has been sent. You'll get an email with a sign-in link once it is approved.",
+      "access-requested": "Your request for access has been sent to the CHII team. Once it is approved, sign in here with your email.",
       "access-rejected": "Your request for access was not approved. Contact the CHII team if you think this is a mistake.",
     };
     const code = new URLSearchParams(window.location.search).get("error");
@@ -131,12 +131,11 @@ export default function LoginPage() {
       }).catch(() => null)
     );
     const body = await res?.json().catch(() => null);
-    // Emails without ALU access: approved ones get an emailed sign-in link; others become a request.
-    if (body?.checkEmail || body?.requested || body?.rejected) {
+    // Emails without ALU access and not approved yet: a request (or rejected).
+    if (body?.requested || body?.rejected) {
       setSteps([]);
       setPhase("form");
-      if (body.checkEmail) setNotice(`We've emailed a sign-in link to ${em}. Open it on this or any device to sign in. It works once.`);
-      else if (body.requested) setNotice("Your request for access has been sent to the CHII team. You'll get an email with a sign-in link once it is approved.");
+      if (body.requested) setNotice("Your request for access has been sent to the CHII team. Once it is approved, sign in here with your email.");
       else setError("Your request for access was not approved. Contact the CHII team if you think this is a mistake.");
       return;
     }
@@ -298,7 +297,7 @@ export default function LoginPage() {
             <p className="chii-gap" style={{ fontSize: 13, color: SECONDARY, marginTop: -4, marginBottom: 16, lineHeight: 1.45 }}>
               {!email.trim() || isAluEmail(email)
                 ? "No password needed. Sign in with your ALU email, or continue with Google."
-                : "No password needed. We'll email you a sign-in link, or send your request to the CHII team if you're new."}
+                : "No password needed. If you're new, your request goes to the CHII team; once approved, sign in here with your email."}
             </p>
 
             <div className="flex items-center justify-between chii-gap" style={{ marginBottom: 18 }}>

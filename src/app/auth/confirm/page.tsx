@@ -1,6 +1,7 @@
 "use client";
 
-// Where an emailed sign-in link lands (approved people without an ALU email; see lib/access-requests).
+// Where an emailed sign-in link lands. New links are no longer sent (approved emails sign in directly);
+// this page stays so links already in people's inboxes still work.
 // Supabase puts the new session in the address after '#'. This page saves it in the browser,
 // reads the role and opens that dashboard. An expired or used link goes back to sign-in.
 import { useEffect, useState } from "react";

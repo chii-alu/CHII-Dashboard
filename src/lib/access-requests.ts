@@ -2,8 +2,6 @@
 //  - recordRequest: a sign-in attempt with no dashboard role becomes (or refreshes) a pending request;
 //    a new request emails the Control Panel accounts (lib/notify).
 //  - isApproved: an approver has let this email in from the Control Panel.
-//  - sendSignInLink: Supabase emails a one-time sign-in link. Clicking it proves the address is theirs.
-import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { notifyAccessRequest } from "@/lib/notify";
 import { geoFrom } from "@/lib/request-info";
@@ -51,17 +49,4 @@ export async function recordRequest(email: string, method: "email" | "google", u
 export async function isApproved(email: string): Promise<boolean> {
   const { data } = await getSupabaseServer().from("access_requests").select("status").ilike("email", email.trim().toLowerCase()).maybeSingle();
   return data?.status === "approved";
-}
-
-/** Emails a one-time sign-in link. The link opens /auth/confirm, which starts the session in that
- *  browser (it works on any device, because nothing is stored in the browser that asked for it). */
-export async function sendSignInLink(email: string, origin: string): Promise<void> {
-  const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-  const { error } = await client.auth.signInWithOtp({
-    email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/confirm` },
-  });
-  if (error) throw error;
 }

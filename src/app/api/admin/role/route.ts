@@ -4,7 +4,6 @@ import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { currentAdmin } from "@/lib/admin-guard";
 import { isRole } from "@/lib/access";
-import { sendSignInLink } from "@/lib/access-requests";
 import { logSecurity } from "@/lib/security-log";
 
 export const dynamic = "force-dynamic";
@@ -43,26 +42,16 @@ export async function POST(request: Request) {
   });
 
   // If this account has an access request (an email without ALU access), keep it in step:
-  // a role approves it and emails a sign-in link; "No access" marks it rejected.
+  // a role approves it, "No access" marks it rejected. Nothing is emailed: once approved they sign in with their email.
   const email = target?.email?.toLowerCase();
-  let emailSent: boolean | undefined;
-  let emailError: string | null = null;
+  let approved = false;
   if (email) {
     const { data: req } = await admin.from("access_requests").select("id, status").ilike("email", email).maybeSingle();
     if (req) {
       const decided = { decided_at: new Date().toISOString(), decided_by: me.email };
       await admin.from("access_requests").update(role === null ? { status: "rejected", ...decided } : { status: "approved", role, user_id: userId, ...decided }).eq("id", req.id);
-      if (role !== null && req.status !== "approved") {
-        try {
-          await sendSignInLink(email, new URL(request.url).origin);
-          emailSent = true;
-        } catch (err: any) {
-          emailSent = false;
-          emailError = err?.message ?? "The email could not be sent.";
-          console.error("[admin/role] sign-in link", err);
-        }
-      }
+      approved = role !== null && req.status !== "approved";
     }
   }
-  return NextResponse.json({ ok: true, role, emailSent, emailError });
+  return NextResponse.json({ ok: true, role, approved });
 }

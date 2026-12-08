@@ -90,10 +90,9 @@ export default function ControlPanelPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error ?? "Could not save the role.");
       setUsers(list => (list ?? []).map(x => (x.id === u.id ? { ...x, role } : x)));
-      const mail = json.emailSent ? " Their access request was approved and a sign-in link was emailed."
-        : json.emailSent === false ? ` Their access request was approved, but the sign-in email failed (${json.emailError}). Use "Resend link" under Access Requests.` : "";
+      const mail = json.approved ? " Their access request was approved; they can now sign in with their email." : "";
       setNotice(`${u.email ?? "Account"} is now "${nextLabel}".${mail}`);
-      if (json.emailSent !== undefined) load();
+      if (json.approved) load();
     } catch (e: any) {
       setNotice(e.message);
     } finally {
@@ -125,11 +124,10 @@ export default function ControlPanelPage() {
     }
   }
 
-  async function decide(r: AccessRequest, action: "approve" | "resend" | "reject" | "revoke") {
+  async function decide(r: AccessRequest, action: "approve" | "reject" | "revoke") {
     const role = requestRole[r.id] ?? NEW_ALU_EMAIL_ROLE;
     const question = {
-      approve: `Give ${r.email} the "${ROLE_LABEL[role]}" role and email them a sign-in link?`,
-      resend: `Email ${r.email} a new sign-in link?`,
+      approve: `Give ${r.email} the "${ROLE_LABEL[role]}" role? They can then sign in with their email.`,
       reject: `Reject the request from ${r.email}?`,
       revoke: `Remove ${r.email}'s access to every dashboard?`,
     }[action];
@@ -140,8 +138,7 @@ export default function ControlPanelPage() {
       const res = await fetch("/api/admin/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, action, role }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error ?? "Could not save the decision.");
-      const mail = json.emailSent === false ? ` Access was given, but the email could not be sent (${json.emailError}). Use "Resend link" later.` : json.emailSent ? " A sign-in link was emailed." : "";
-      setNotice({ approve: `${r.email} approved.`, resend: `Sign-in link sent to ${r.email}.`, reject: `${r.email} rejected.`, revoke: `${r.email} no longer has access.` }[action] + (action === "resend" ? "" : mail));
+      setNotice({ approve: `${r.email} approved. They can now sign in with their email; let them know.`, reject: `${r.email} rejected.`, revoke: `${r.email} no longer has access.` }[action]);
       await load();
     } catch (e: any) {
       setNotice(e.message);
@@ -329,7 +326,7 @@ export default function ControlPanelPage() {
         {section === "Access Requests" && (
           <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <SectionHeader title="Access Requests" blurb="People without an ALU email who asked to open the dashboard" />
-            <Panel table title="Requests" subtitle="Approve gives them a role and emails a sign-in link; after that they sign in with their email any time"
+            <Panel table title="Requests" subtitle="Approve gives them a role; from then on they sign in with their email (nothing is emailed, so let them know)"
               info="A request is created the first time someone without an ALU email tries to sign in. Approvers get an email for each new request."
               right={
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -355,11 +352,11 @@ export default function ControlPanelPage() {
                   <tbody>
                     {shownRequests.filter(r => r.status === requestTab).map(r => {
                       const busy = saving === `req-${r.id}`;
-                      const btn = (label: string, action: "approve" | "resend" | "reject" | "revoke", primary = false) => (
+                      const btn = (label: string, action: "approve" | "reject" | "revoke", primary = false) => (
                         <button key={action} disabled={busy} onClick={() => decide(r, action)}
                           style={{ fontSize: 11, fontWeight: 700, borderRadius: 999, padding: "5px 12px", marginRight: 6, cursor: busy ? "wait" : "pointer",
                             border: `1px solid ${primary ? C_BLUE : "rgba(0,33,71,0.15)"}`, backgroundColor: primary ? C_BLUE : "white",
-                            color: primary ? "white" : action === "reject" || action === "revoke" ? "#B91C1C" : C_BLUE }}>
+                            color: primary ? "white" : "#B91C1C" }}>
                           {label}
                         </button>
                       );
@@ -385,7 +382,7 @@ export default function ControlPanelPage() {
                           </td>
                           <td style={{ ...td, whiteSpace: "nowrap" }}>
                             {r.status === "pending" && [btn("Approve", "approve", true), btn("Reject", "reject")]}
-                            {r.status === "approved" && [btn("Resend link", "resend"), btn("Revoke", "revoke")]}
+                            {r.status === "approved" && btn("Revoke", "revoke")}
                             {r.status === "rejected" && btn("Approve", "approve", true)}
                           </td>
                         </tr>
