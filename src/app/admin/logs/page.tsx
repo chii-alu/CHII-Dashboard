@@ -41,7 +41,7 @@ const SEC_CATEGORIES = [
 const SEVERITY_LABEL: Record<Sec["severity"], string> = { alert: "Alert", warning: "Warning", info: "Info" };
 const SEVERITY_COLOR: Record<string, string> = { Alert: "#DC2626", Warning: "#D97706", Info: "#2563EB" };
 const KIND_LABEL: Record<string, string> = {
-  role_changed: "Role changed", request_approved: "Request approved", request_rejected: "Request rejected", access_revoked: "Access removed",
+  role_changed: "Role changed", dashboards_changed: "Dashboards changed", request_approved: "Request approved", request_rejected: "Request rejected", access_revoked: "Access removed",
   link_resent: "Sign-in link resent", control_panel_opened: "Control Panel opened", logs_opened: "Logs opened", csv_exported: "CSV exported",
   access_requested: "Access requested", access_request_repeat: "Pending request, tried again", rejected_retry: "Rejected email tried again",
   sign_in_failed: "Sign-in failed", blocked_page: "Blocked page", blocked_data: "Blocked data request", blocked_control_panel: "Blocked from Control Panel",
