@@ -23,7 +23,12 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return toSignIn(origin, "link-expired");
+    if (error) {
+      // Log the real reason (e.g. the browser that started sign-in no longer has its one-time key).
+      console.error("[auth/callback] code exchange failed:", error.message);
+      // An emailed link (it has ?next) vs. a Google sign-in that didn't finish.
+      return toSignIn(origin, searchParams.get("next") ? "link-expired" : "signin-incomplete");
+    }
   }
 
   const next = searchParams.get("next");

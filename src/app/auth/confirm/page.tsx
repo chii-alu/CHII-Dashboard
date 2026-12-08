@@ -19,6 +19,8 @@ export default function ConfirmPage() {
       const access_token = hash.get("access_token");
       const refresh_token = hash.get("refresh_token");
       if (!access_token || !refresh_token) {
+        // Supabase says why in the address (e.g. otp_expired: the link was too old or already used).
+        if (hash.get("error_description")) console.error("[auth/confirm]", hash.get("error_code"), hash.get("error_description"));
         window.location.replace("/sign-in?error=link-expired");
         return;
       }

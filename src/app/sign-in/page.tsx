@@ -95,6 +95,7 @@ export default function LoginPage() {
       "no-access": "Your account does not have access to a dashboard. Ask an administrator.",
       "link-expired": "That link has expired or was already used. Request a new one.",
       "session": "Please sign in to continue.",
+      "signin-incomplete": "Google sign-in didn't finish. Please click Continue with Google again, once, and wait for it to open.",
       "access-requested": "Your request for access has been sent. You'll get an email with a sign-in link once it is approved.",
       "access-rejected": "Your request for access was not approved. Contact the CHII team if you think this is a mistake.",
     };
