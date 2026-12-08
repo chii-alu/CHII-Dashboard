@@ -28,6 +28,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { useHentRows, tableRows, yearsOf, yearValue } from "@/lib/hent-rows";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Portfolio Composition": "Composition",
@@ -205,6 +206,11 @@ function median(values: number[]): number | null {
 export default function HENTVentures() {
   // Stat card values from Supabase (this page's section first, then At a Glance).
   const headline = useHentHeadline({ section: "Intervention", intervention: "Ventures" });
+  const ventureRows = useHentRows("Ventures");
+  // Female-Led And Accelerated Ventures (workbook table): one bar per label, Cumulative Total column.
+  const femaleLedBars = tableRows(ventureRows, "Female-Led And Accelerated Ventures")
+    .filter(r => r.year === null && r.label && !r.breakdown && r.segment === "all")
+    .map(r => ({ name: String(r.label), value: r.value }));
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const categories = ["Portfolio Composition", "Portfolio Health"];
@@ -225,6 +231,13 @@ export default function HENTVentures() {
 
   // Year filters for each chart
   const [filterGrowthYear, setFilterGrowthYear] = useState(ALL_PERIODS);
+  // Jobs Created Over Time (workbook table): one point per year with data (a year without a full-year
+  // figure adds up its halves); the panel's period keeps only that year.
+  const jobsRows = tableRows(ventureRows, "Jobs Created Over Time").filter(r => !r.breakdown && r.segment === "all");
+  const jobsOverTime = yearsOf(jobsRows)
+    .filter(y => inPeriod(filterGrowthYear, y))
+    .map(y => ({ year: String(y), jobs: yearValue(jobsRows, y) }))
+    .filter((p): p is { year: string; jobs: number } => p.jobs !== null);
   const [filterCompYear, setFilterCompYear] = useState(ALL_PERIODS);
   const [filterGeoYear, setFilterGeoYear] = useState(ALL_PERIODS);
   const [filterHealthYear, setFilterHealthYear] = useState(ALL_PERIODS);
@@ -455,22 +468,14 @@ export default function HENTVentures() {
                 </ChartWithPlaceholder>
               </Panel>
               <Panel title="Female-Led and Accelerated Ventures" subtitle="Share of ventures that are female-led or in an accelerator" info="Share of ventures that are female-led or in an accelerator">
-                <ChartWithPlaceholder data={hasHentData ? [
-                    { name: "Female-Led", value: filteredVentures.filter(v => v.teamGender === "Female").length },
-                    { name: "In Accelerators", value: filteredVentures.filter(v => v.accelerator).length },
-                    { name: "Active & Female-Led", value: filteredVentures.filter(v => v.status === "Active" && v.teamGender === "Female").length },
-                  ] : null} height={250}>
+                <ChartWithPlaceholder data={femaleLedBars} height={250}>
                 <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={[
-                    { name: "Female-Led", value: filteredVentures.filter(v => v.teamGender === "Female").length },
-                    { name: "In Accelerators", value: filteredVentures.filter(v => v.accelerator).length },
-                    { name: "Active & Female-Led", value: filteredVentures.filter(v => v.status === "Active" && v.teamGender === "Female").length },
-                  ]} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
+                  <BarChart data={femaleLedBars} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
                     <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(14, 70, 51, 0.04)" }} />
-                    <Bar dataKey="value" fill="#FF5722" barSize={40} radius={[4, 4, 0, 0]}>
+                    <Bar dataKey="value" name="Ventures" fill="#FF5722" barSize={40} radius={[4, 4, 0, 0]}>
                       <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
                     </Bar>
                     <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
@@ -479,9 +484,9 @@ export default function HENTVentures() {
                 </ChartWithPlaceholder>
               </Panel>
               <Panel title="Jobs Created Over Time" subtitle="Total jobs created by ventures each year" info="Total jobs created by ventures each year" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterGrowthYear} onFilterChange={setFilterGrowthYear}>
-                <ChartWithPlaceholder data={hasHentData ? years.map(y => ({ year: String(y), jobs: filteredVentures.filter(v => v.cohort === y).reduce((s, v) => s + v.jobsTotal, 0) })) : null} height={250}>
+                <ChartWithPlaceholder data={jobsOverTime} height={250}>
                 <ResponsiveContainer width="100%" height={250}>
-                  <LineChart data={years.map(y => ({ year: String(y), jobs: filteredVentures.filter(v => v.cohort === y).reduce((s, v) => s + v.jobsTotal, 0) }))} margin={{ top: 6, right: 14, bottom: 0, left: -12 }}>
+                  <LineChart data={jobsOverTime} margin={{ top: 6, right: 14, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={LIGHT_BORDER} />
                     <XAxis dataKey="year" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />

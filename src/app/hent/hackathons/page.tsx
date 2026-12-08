@@ -23,6 +23,7 @@ import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { useHentRows, tableRows } from "@/lib/hent-rows";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const hackathons: any[] = [];
@@ -182,6 +183,12 @@ const KPI_TILES = [
 export default function HackathonsPage() {
   // Stat card values from Supabase (this page's section first, then At a Glance).
   const headline = useHentHeadline({ section: "Intervention", intervention: "Hackathon" });
+  // Gender Distribution (workbook table): one slice per label in the Cumulative Total column, male first.
+  const hackRows = useHentRows("Hackathon");
+  const genderData = tableRows(hackRows, "Gender Distribution")
+    .filter(r => r.year === null && r.label && !r.breakdown && r.segment === "all")
+    .map(r => ({ name: String(r.label), value: r.value }))
+    .sort((a, b) => Number(/female/i.test(a.name)) - Number(/female/i.test(b.name)));
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [activeSection, setActiveSection] = useState<number>(1);
@@ -381,18 +388,12 @@ export default function HackathonsPage() {
             <ChartCard title="Gender distribution"
               sub="Distribution of participants by gender across all events"
               accent={VIOLET}>
-              <ChartWithPlaceholder data={hasHentData ? [
-                  { name: "Male Participants",   value: total.participants - total.female },
-                  { name: "Female Participants", value: total.female },
-                ] : null} height={176}>
+              <ChartWithPlaceholder data={genderData} height={176}>
               <CustomDonut
-                data={[
-                  { name: "Male Participants",   value: total.participants - total.female },
-                  { name: "Female Participants", value: total.female },
-                ]}
+                data={genderData}
                 colors={[SKY, VIOLET]}
                 className="h-44"
-                label={`${total.participants}`}
+                label={`${genderData.reduce((n, d) => n + d.value, 0)}`}
                 valueFormatter={(v: number) => `${v} participants`}
               />
               </ChartWithPlaceholder>

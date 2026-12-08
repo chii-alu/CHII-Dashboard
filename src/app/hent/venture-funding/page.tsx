@@ -21,6 +21,7 @@ import type { Stage } from "@/types";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { useHentRows, tableRows, yearsOf, yearValue } from "@/lib/hent-rows";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const ALL_VENTURES: Row[] = [];
@@ -143,6 +144,19 @@ export default function VentureFundingPage() {
   const progressRows = useProgress("HENT");
   // Stat card values from Supabase (this page's section first, then At a Glance).
   const headline = useHentHeadline({ section: "Intervention", intervention: "Venture Funding" });
+  // Milestone Funnel (workbook table): its steps in sheet order, Cumulative Total column, largest first
+  // (a funnel narrows). Steps the sheet doesn't fill yet are simply not shown.
+  const fundingRows = useHentRows("Venture Funding");
+  // Capital Deployed Per Cohort (workbook table): capital (bars) and ventures funded (line) per intake year.
+  const cohortRows = tableRows(fundingRows, "Capital Deployed Per Cohort").filter(r => !r.breakdown && r.segment === "all");
+  const cohortOf = (label: RegExp, y: number) => yearValue(cohortRows.filter(r => label.test(String(r.label))), y);
+  const capitalPerCohort = yearsOf(cohortRows)
+    .map(y => ({ Year: String(y), Deployed: cohortOf(/capital|deployed/i, y), Ventures: cohortOf(/venture/i, y) }))
+    .filter(r => r.Deployed !== null || r.Ventures !== null);
+  const funnelSteps = tableRows(fundingRows, "Milestone Funnel")
+    .filter(r => r.year === null && r.label && !r.breakdown && r.segment === "all")
+    .map(r => ({ label: String(r.label), value: r.value }))
+    .sort((a, b) => b.value - a.value);
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [fCohort, setFCohort] = useState("All Cohorts");
@@ -165,7 +179,12 @@ export default function VentureFundingPage() {
 
   const D = useMemo(() => derive(filtered), [filtered]);
   // Chart data the database does not provide yet: empty until those rows exist, so the charts show "In coming data".
-  const catalyticVsFollowOn: { Year: string; Catalytic: number; FollowOn: number }[] = [];
+  // Catalytic vs Follow-on Capital (workbook table): one stacked bar per year with data.
+  const capitalRows = tableRows(fundingRows, "Catalytic vs Follow-on Capital").filter(r => !r.breakdown && r.segment === "all");
+  const capitalOf = (label: RegExp, y: number) => yearValue(capitalRows.filter(r => label.test(String(r.label))), y);
+  const catalyticVsFollowOn = yearsOf(capitalRows)
+    .map(y => ({ Year: String(y), Catalytic: capitalOf(/catalytic/i, y), FollowOn: capitalOf(/follow/i, y) }))
+    .filter(r => r.Catalytic !== null || r.FollowOn !== null);
   const milestoneSuccessByInstrument: { name: string; value: number }[] = [];
   const activeCount = (fCohort !== "All Cohorts" ? 1 : 0) + (fSector !== "All Sectors" ? 1 : 0) + (fStatus !== "All Instruments" ? 1 : 0);
 
@@ -347,8 +366,8 @@ export default function VentureFundingPage() {
 
             <ChartCard title="Milestone Funnel" sub="Ventures at each step, from portfolio to funded, through each milestone met, to scaling"
               info="Ventures at each step, from portfolio to funded, through each milestone met, to scaling.">
-              {hasHentData ? (
-                <Funnel steps={D.funnel} />
+              {funnelSteps.length > 0 ? (
+                <Funnel steps={funnelSteps} />
               ) : (
                 <p style={{ fontSize: 14, color: "#9CA3AF", textAlign: "center", padding: 40 }}>In coming data</p>
               )}
@@ -364,9 +383,9 @@ export default function VentureFundingPage() {
 
             <ChartCard title="Capital Deployed per Cohort" sub="Amount disbursed (bars) and ventures funded (line) per intake year"
               info="Catalytic funding disbursed to each venture cohort (bars), with the number of ventures funded in that cohort (line).">
-              <ChartWithPlaceholder data={hasHentData ? D.byCohort : null} height={220}>
+              <ChartWithPlaceholder data={capitalPerCohort} height={220}>
               <ResponsiveContainer width="100%" height={220}>
-                <ComposedChart data={D.byCohort} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
+                <ComposedChart data={capitalPerCohort} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
                   <XAxis dataKey="Year" tick={{ fontSize: 11, fill: "#6B7280" }} axisLine={false} tickLine={false} />
                   <YAxis yAxisId="deployed" tick={{ fontSize: 11, fill: "#6B7280" }} axisLine={false} tickLine={false} width={44} tickFormatter={fmt$} />
@@ -382,7 +401,7 @@ export default function VentureFundingPage() {
 
             <ChartCard title="Catalytic vs Follow-On Capital" sub="Our funding compared with outside investment raised, per cohort (USD)"
               info="Catalytic funding compared with the external investment raised by funded ventures after it, per cohort. Shows whether funding is sustainable.">
-              <ChartWithPlaceholder data={hasHentData ? catalyticVsFollowOn : null} height={220}>
+              <ChartWithPlaceholder data={catalyticVsFollowOn} height={220}>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={catalyticVsFollowOn} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="30%">
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />

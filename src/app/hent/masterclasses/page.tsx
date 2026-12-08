@@ -37,6 +37,7 @@ import { ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, halfOfMonth } from "@/lib
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { useHentRows, tableRows, yearsOf, yearValue, timePoints } from "@/lib/hent-rows";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -234,6 +235,7 @@ function Stars({ score }: { score: number }) {
 export default function MasterclassesPage() {
   // Stat card values from Supabase (this page's section first, then At a Glance).
   const headline = useHentHeadline({ section: "Intervention", intervention: "Masterclasses" });
+  const mcRows = useHentRows("Masterclasses");
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const [yearFilter,  setYearFilter]  = useState<string>(ALL_PERIODS);
@@ -297,13 +299,10 @@ export default function MasterclassesPage() {
       Attendees: m.attendees,
     }));
 
+  // Cumulative Attendee Growth (workbook table): each period's new attendees, added up into a running total.
   let cum = 0;
-  const growthData = [...filtered]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map(m => {
-      cum += m.attendees;
-      return { Period: `${m.year}-${String(m.month).padStart(2, "0")}`, "Cumulative Attendees": cum };
-    });
+  const growthData = timePoints(tableRows(mcRows, "Cumulative Attendee Growth").filter(r => !r.breakdown))
+    .map(p => ({ Period: p.name, "Cumulative Attendees": (cum += p.value) }));
 
   const topSessions = [...filtered]
     .map(m => ({ ...m, avgScore: RATING_CRITERIA.reduce((s, c) => s + m.scores[c], 0) / RATING_CRITERIA.length }))
@@ -315,14 +314,13 @@ export default function MasterclassesPage() {
     .slice(0, 6)
     .map((v, i) => ({ name: v.name, sector: v.sector, sessions: Math.max(1, filtered.length - i * 2), engagement: v.founderEngagement }));
 
-  const genderTrend = [2022, 2023, 2024, 2025, 2026].map(yr => {
-    const yms = filtered.filter(m => m.year === yr);
-    return {
-      Year: String(yr),
-      Female: yms.reduce((s, m) => s + m.femaleAttendees, 0),
-      Male:   yms.reduce((s, m) => s + (m.attendees - m.femaleAttendees), 0),
-    };
-  });
+  // Attendance By Gender Per Year (workbook table, female / male segments): one bar pair per year with data.
+  const genderRows = tableRows(mcRows, "Attendance By Gender Per Year");
+  const genderTrend = yearsOf(genderRows).map(yr => ({
+    Year: String(yr),
+    Female: yearValue(genderRows.filter(r => r.segment === "female"), yr),
+    Male: yearValue(genderRows.filter(r => r.segment === "male"), yr),
+  })).filter(r => r.Female !== null || r.Male !== null);
 
   const completionData = [...filtered]
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -519,7 +517,7 @@ export default function MasterclassesPage() {
             <ChartCard title="Attendance by Gender per Year"
               sub="Female vs male participants  -  yearly comparison"
               accent={VIOLET_MC}>
-              <ChartWithPlaceholder data={hasHentData ? genderTrend : null} height={176}>
+              <ChartWithPlaceholder data={genderTrend} height={176}>
               <ResponsiveContainer width="100%" height={176}>
                 <BarChart data={genderTrend} barCategoryGap="30%" barGap={2}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
@@ -540,7 +538,7 @@ export default function MasterclassesPage() {
             <ChartCard title="Cumulative Attendee Growth"
               sub="Running total of participants  -  shows programme reach expansion"
               accent={VIOLET_MC}>
-              <ChartWithPlaceholder data={hasHentData ? growthData : null} height={180}>
+              <ChartWithPlaceholder data={growthData} height={180}>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={growthData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
@@ -673,7 +671,7 @@ export default function MasterclassesPage() {
             <ChartCard title="Cumulative Attendee Growth"
               sub="Running total of participants  -  shows programme reach expansion"
               accent={VIOLET_MC}>
-              <ChartWithPlaceholder data={hasHentData ? growthData : null} height={180}>
+              <ChartWithPlaceholder data={growthData} height={180}>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={growthData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />

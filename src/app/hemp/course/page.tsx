@@ -181,8 +181,35 @@ export default function HEMPCourses() {
   const totalEnrolled = sumOf(filteredCohorts, "enrolled") ?? 0;
   const totalCompleted = sumOf(filteredCohorts, "completed");
   const totalCertified = sumOf(filteredCohorts, "certified");
-  const femaleStudents = sumOf(filteredCohorts, "female");
-  const femalePct = femaleStudents !== null && totalEnrolled ? Math.round((femaleStudents / totalEnrolled) * 100) : null;
+  // Courses rows in the HEMP sheet (Programme Overview): the female % sits in Cumulative Total and the
+  // number of female students in each period column. Used when the cohort table has no female counts.
+  const { data: courseData } = useDashboardData(
+    () => fetch(`/api/hemp-intervention?intervention=Courses${periodQuery(filterYear, "&")}`).then(r => r.json()),
+    [filterYear]
+  );
+  const courseRows: { metric: string; label: string | null; breakdown: string | null; year: number | null; period: string | null; value: number }[] = courseData?.rows ?? [];
+  const courseHeadline = (metric: string): number | null => {
+    const p = parsePeriod(filterYear);
+    const rs = courseRows.filter(r => r.metric === metric && !r.label && !r.breakdown);
+    if (p.year === null) return rs.find(r => r.year === null)?.value ?? null;
+    const inYear = rs.filter(r => r.year === p.year);
+    if (p.half) return inYear.find(r => r.period === p.half)?.value ?? null;
+    const full = inYear.find(r => !r.period);
+    if (full) return full.value;
+    const halves = inYear.filter(r => r.period);
+    return halves.length ? halves.reduce((s, r) => s + r.value, 0) : null;
+  };
+  const cohortFemale = sumOf(filteredCohorts, "female");
+  const sheetFemale = courseHeadline("Female Participation");
+  const sheetEnrolled = courseHeadline("Total Enrolled");
+  const cumulativePeriod = parsePeriod(filterYear).year === null;
+  const femaleStudents = cohortFemale ?? (cumulativePeriod
+    ? (sheetFemale !== null && sheetEnrolled ? Math.round((sheetFemale / 100) * sheetEnrolled) : null)
+    : sheetFemale);
+  const femalePct = cohortFemale !== null
+    ? (totalEnrolled ? Math.round((cohortFemale / totalEnrolled) * 100) : null)
+    : cumulativePeriod ? (sheetFemale === null ? null : Math.round(sheetFemale))
+    : sheetFemale !== null && sheetEnrolled ? Math.round((sheetFemale / sheetEnrolled) * 100) : null;
   const avgScoreRaw = meanOf("avgScore");
   const avgScore = avgScoreRaw === null ? null : Math.round(avgScoreRaw);
   const avgSatisfactionRaw = meanOf("satisfaction");
@@ -309,7 +336,7 @@ export default function HEMPCourses() {
               num: femalePct,
               icon: WomanIcon,
               displayFmt: (n) => n + "%",
-              sub: msFemalePct === null ? "In coming data" : `${msFemalePct}% mission students`,
+              sub: femaleStudents === null ? "" : `${femaleStudents.toLocaleString()} female students`,
               tip: "Percentage of female participants across all students and mission cohort",
             },
             {
