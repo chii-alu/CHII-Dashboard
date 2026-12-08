@@ -11,7 +11,7 @@ import { getPortalTheme, type Portal } from "@/theme/portals";
 import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
-import { dashboardsFor, isRole, type DashboardCode, type Role } from "@/lib/access";
+import { canOpenControlPanel, dashboardsFor, isRole, type DashboardCode, type Role } from "@/lib/access";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 
@@ -30,6 +30,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
   const pathname = usePathname();
   const [role, setRole] = useState<Role | null>(null);
   const [aluChii, setAluChii] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
   const [switchOpen, setSwitchOpen] = useState(false);
   const switchRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +53,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      if (active) setAluChii(canOpenAluChii(user.email));
+      if (active) { setAluChii(canOpenAluChii(user.email)); setEmail(user.email ?? null); }
       const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       if (active && isRole(data?.role)) setRole(data.role);
     })();
@@ -62,6 +63,8 @@ export default function PortalNav({ portal }: { portal: Portal }) {
   const activeLabel = config.items.find(i => i.href === activeHref)?.label ?? config.items[0].label;
   const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role).includes(c.code)
     && (c.portal !== "alu" || aluChii));
+  // Accounts, roles and sign-ins: only the accounts in CONTROL_PANEL_USERS.
+  const controlPanel = canOpenControlPanel(role, email) ? [{ label: "Control Panel", desc: "Accounts & sign-ins", href: "/admin" }] : [];
 
   return (
     <div data-export-ignore className="border-b border-gray-200 sticky top-0 z-50" style={{ backgroundColor: "var(--bg-surface)", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
@@ -156,6 +159,15 @@ export default function PortalNav({ portal }: { portal: Portal }) {
                       </div>
                     </Link>
                   ))}
+                  {controlPanel.map(c => (
+                    <Link key={c.label} href={c.href} onClick={() => setSwitchOpen(false)}
+                      className="flex items-center px-3 py-2.5 hover:bg-gray-50 transition-colors border-t border-gray-100">
+                      <div>
+                        <p className="text-[12px] font-bold text-gray-900 leading-none">{c.label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{c.desc}</p>
+                      </div>
+                    </Link>
+                  ))}
                 </div>
               )}
             </div>
@@ -178,7 +190,10 @@ export default function PortalNav({ portal }: { portal: Portal }) {
       <MobileTabBar
         tabs={config.items}
         activeLabel={activeLabel}
-        portals={switchChoices.map(c => ({ label: c.label, desc: c.desc, href: PORTAL_NAVS[c.portal].rootHref, color: getPortalTheme(c.portal).brand }))}
+        portals={[
+          ...switchChoices.map(c => ({ label: c.label, desc: c.desc, href: PORTAL_NAVS[c.portal].rootHref, color: getPortalTheme(c.portal).brand })),
+          ...controlPanel.map(c => ({ ...c, color: "#102C5E" })),
+        ]}
         onDownload={() => downloadDashboard(document.title || "dashboard")}
         onSignOut={() => signOutToSignIn()}
       />

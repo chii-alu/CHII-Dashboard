@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isRole, canOpen, dashboardForPage, dashboardForApi } from "@/lib/access";
+import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi } from "@/lib/access";
 import { LANDING } from "@/lib/landing";
 import { ALU_CHII_SIGN_IN, canOpenAluChii } from "@/lib/alu-chii-access";
 
@@ -72,6 +72,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Control Panel (/admin and /api/admin/*): only the accounts in CONTROL_PANEL_USERS (with the admin role).
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
+    if (canOpenControlPanel(role, user.email)) return response;
+    if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
+    const url = request.nextUrl.clone();
+    url.pathname = LANDING[role];
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   if (isApi) {
     const dashboard = dashboardForApi(pathname, request.nextUrl.searchParams.get("dashboard"));
     if (dashboard === "ANY") return response;
@@ -102,5 +112,5 @@ function toHm(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/hent/:path*", "/hemp/:path*", "/hm/:path*", "/heco/:path*", "/executive/:path*", "/alu-chii/:path*", "/api/:path*"],
+  matcher: ["/hent/:path*", "/hemp/:path*", "/hm/:path*", "/heco/:path*", "/executive/:path*", "/alu-chii/:path*", "/admin/:path*", "/api/:path*"],
 };

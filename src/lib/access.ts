@@ -31,6 +31,14 @@ const ROLE_DASHBOARDS: Record<Role, DashboardCode[]> = {
   HM: ["HM"],
 };
 
+/** The only accounts that may open the Control Panel (/admin: accounts, roles, sign-ins).
+ *  They must also have the admin role. */
+export const CONTROL_PANEL_USERS = ["patadja@si.alueducation.com"];
+
+export function canOpenControlPanel(role: Role | null | undefined, email: string | null | undefined): boolean {
+  return role === "admin" && !!email && CONTROL_PANEL_USERS.includes(email.trim().toLowerCase());
+}
+
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }

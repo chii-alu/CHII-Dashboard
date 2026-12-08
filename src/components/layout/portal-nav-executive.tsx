@@ -8,7 +8,7 @@ import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
-import { dashboardsFor, isRole, type DashboardCode } from "@/lib/access";
+import { canOpenControlPanel, dashboardsFor, isRole, type DashboardCode } from "@/lib/access";
 
 const NAVY = "#042C53";
 
@@ -31,6 +31,8 @@ const PORTAL_LINKS = [
   { label: "HENT", desc: "Entrepreneurship Pillar", href: "/hent/at-a-glance", color: "#7C3AED", bg: "#F5F3FF", code: "HENT" },
   { label: "HECO", desc: "Ecosystems Pillar",       href: "/heco",          color: "#2563EB", bg: "#EFF6FF", code: "HECO" },
   { label: "ALU-CHII", desc: "Leadership Overview", href: "/alu-chii/at-a-glance", color: "#1E3A8A", bg: "#EEF2FF", code: null },
+  // Accounts, roles and sign-ins: only the accounts in CONTROL_PANEL_USERS.
+  { label: "Control Panel", desc: "Accounts & sign-ins", href: "/admin", color: "#102C5E", bg: "#EEF2FF", code: "ADMIN" },
 ] as const;
 
 export type ImpactTabLabel = typeof IMPACT_TABS[number]["label"];
@@ -56,6 +58,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
   // the accounts in ALU_CHII_USERS.
   const [aluChii, setAluChii] = useState(false);
   const [allowed, setAllowed] = useState<DashboardCode[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -66,12 +69,13 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
       if (!active) return;
       setAluChii(canOpenAluChii(user.email));
       setAllowed(dashboardsFor(isRole(data?.role) ? data.role : null));
+      setIsAdmin(canOpenControlPanel(isRole(data?.role) ? data.role : null, user.email));
     })();
     return () => { active = false; };
   }, []);
   // The Portals list leaves out the portal you are already in.
   const otherPortals = PORTAL_LINKS.filter(p => !pathname.startsWith("/" + p.href.split("/")[1])
-    && (p.code === null ? aluChii : allowed.includes(p.code)));
+    && (p.code === null ? aluChii : p.code === "ADMIN" ? isAdmin : allowed.includes(p.code)));
   const activeLabel = tabs === IMPACT_TABS
     ? getActiveTab(pathname)
     : (tabs.find(t => pathname.startsWith(t.href))?.label ?? tabs[0].label);
