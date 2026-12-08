@@ -1,0 +1,3 @@
+-- EXEC · Wage Employment gained a table: 'WAGE EMPLOYMENT BY EMPLOYER TYPE' (one row per employer type).
+-- Without the metric every EXEC sync was rejected. Same shape as 'Wage Employment By Contract Type'. Safe to run again.
+insert into metrics (dashboard_id, section, metric_group, name, unit, is_headline) select d.id, 'Wage Employment', 'Wage Employment By Employer Type', 'Wage Employment By Employer Type', 'count', false from dashboards d where d.code = 'EXEC' and not exists (select 1 from metrics m where m.dashboard_id = d.id and m.section = 'Wage Employment' and m.name = 'Wage Employment By Employer Type');

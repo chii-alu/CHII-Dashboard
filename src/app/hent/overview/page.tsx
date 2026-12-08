@@ -205,9 +205,13 @@ export default function HENTOverview() {
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   // Two section pills (like HEMP); each holds the sub-sections listed under it.
+  // One section filter per section, named after the section's header.
   const SECTION_GROUPS: Record<string, string[]> = {
-    "Reach & Enterprise": ["Reach & Participation", "Innovation & Enterprise"],
-    "Funding & Outcomes": ["Funding", "Employment Outcomes", "Quality & Satisfaction"],
+    "Reach & Participation": ["Reach & Participation"],
+    "Innovation & Enterprise": ["Innovation & Enterprise"],
+    "Funding": ["Funding"],
+    "Employment Outcomes": ["Employment Outcomes"],
+    "Quality & Satisfaction": ["Quality & Satisfaction"],
   };
   const categories = Object.keys(SECTION_GROUPS);
   const [activeCategory, setActiveCategory] = useState(categories[0]);

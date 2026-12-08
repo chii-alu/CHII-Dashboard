@@ -51,7 +51,6 @@ interface Worker {
 // Category labels for the filters and charts (not data).
 const EMPLOYMENT_TYPES: EmploymentType[] = ["Full-time", "Part-time", "Seasonal"];
 const ROLE_LEVELS: RoleLevel[] = ["Entry", "Mid", "Senior", "Lead/Manager", "Exec"];
-const ARRANGEMENTS: Arrangement[] = ["Remote", "On-site", "Hybrid"];
 const ORG_TYPES: OrgType[] = ["Private company", "Startup", "NGO/Nonprofit", "Government", "Public sector", "Multinational"];
 const SECTORS = [
   "Digital Health", "MedTech", "Mental Health & Wellness", "Public Health & Accessibility",
@@ -80,7 +79,6 @@ const EMP_COLOR: Record<string, string> = {
 };
 // Colours for contract types beyond the three named ones (e.g. "Uncategorised").
 const EXTRA_COLORS = ["#A6C13C", "#9CA3AF", "#7C3AED", "#0F766E"];
-const ARR_COLOR: Record<string, string> = { Remote: "#102C5E", "On-site": "#479BD6", Hybrid: "#D45F2C" };
 
 const share = (c: number, t: number) => (t ? Math.round((c / t) * 100) : 0);
 const fmt = (n: number) => Math.round(n).toLocaleString();
@@ -233,7 +231,7 @@ export default function WageEmploymentPage() {
     const out = items(rows, "Employment Placement Rate");
     return out ? out.map(r => ({ name: r.name, value: Math.round(pctOf(r.value)!) })) : null;
   }, [rows]);
-  const orgByArr = null;
+  const employerTypeData = useMemo(() => items(rows, "Wage Employment By Employer Type"), [rows]);
   const TREND_KEY: Record<string, string> = { all: "Total", female: "Female", pwd: "PWD", refugee_idp: "Refugee/IDP" };
   const trends = useMemo(() => trend(yearRows, "Yearly Wage Job Trend", r => TREND_KEY[r.segment] ?? null), [yearRows]);
   // Employment placement rate by year: one line per window (6 / 12 / 24 months), as % of graduates.
@@ -339,23 +337,9 @@ export default function WageEmploymentPage() {
                 info="Contract-type split across the employed population.">
                 <Donut data={empTypeData || []} colors={(empTypeData ?? []).map((d, i) => EMP_COLOR[d.name] ?? EXTRA_COLORS[i % EXTRA_COLORS.length])} total={(empTypeData ?? []).reduce((a, d) => a + d.value, 0)} totalLabel="Employed" height={340} legendPercent />
               </Panel>
-              <Panel title="Employer Type & Working Arrangement" subtitle="Employer type, broken down by on-site · hybrid · remote"
-                info="Each employer type split by working arrangement.">
-                <ChartWithPlaceholder data={orgByArr || []} height={260}>
-                  <ResponsiveContainer width="100%" height={260}>
-                    <BarChart layout="vertical" data={orgByArr || []} margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-                      <CartesianGrid horizontal={false} stroke="rgba(0,33,71,0.06)" />
-                      <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                      <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "#374151" }} width={110} axisLine={false} tickLine={false} />
-                      <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                      <Legend wrapperStyle={{ fontSize: 10 }} />
-                      {(ARRANGEMENTS).map((a, i) => (
-                        <Bar key={a} dataKey={a} stackId="ar" fill={ARR_COLOR[a]} barSize={18}
-                          radius={i === ARRANGEMENTS.length - 1 ? [0, 4, 4, 0] : undefined} />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartWithPlaceholder>
+              <Panel title="Employer Type" subtitle="Where wage-employed participants work"
+                info="Wage-employed participants by type of employer (Wage Employment By Employer Type).">
+                <Donut data={employerTypeData || []} colors={{}} total={(employerTypeData ?? []).reduce((a, d) => a + d.value, 0)} totalLabel="Employed" height={340} legendPercent />
               </Panel>
               <Panel title="Time to Employment after Graduation" subtitle="% of graduates employed within 6, 12 and 24 months"
                 info="Share of graduates in employment by each point after graduation (Employment Placement Rate).">
