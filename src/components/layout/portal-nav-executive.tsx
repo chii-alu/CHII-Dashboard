@@ -78,7 +78,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
     && (p.code === null ? aluChii : p.code === "ADMIN" ? isAdmin : allowed.includes(p.code)));
   const activeLabel = tabs === IMPACT_TABS
     ? getActiveTab(pathname)
-    : (tabs.find(t => pathname.startsWith(t.href))?.label ?? tabs[0].label);
+    : ([...tabs].filter(t => pathname.startsWith(t.href)).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? tabs[0].label);
   const portalName = logoHref.startsWith("/alu-chii") ? "ALU-CHII" : "Executive";
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);

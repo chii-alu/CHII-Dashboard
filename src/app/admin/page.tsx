@@ -5,168 +5,33 @@
 // navy-banded panels and the shared footer.
 // Data: /api/admin/overview. Actions: /api/admin/role (change a role), /api/admin/requests (approve etc.).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, LogIn, UserPlus, Activity, Search, RefreshCw, MailQuestion, Info, SlidersHorizontal, X } from "lucide-react";
+import { Users, LogIn, UserPlus, Activity, MailQuestion } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList } from "recharts";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
 import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
-import ChartSaveButton from "@/components/charts/chart-save-button";
 import { FilterSelect } from "@/components/ui/executive";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
-import { chartClick } from "@/lib/download-chart";
 import { ROLES, NEW_ALU_EMAIL_ROLE, dashboardsFor, type Role } from "@/lib/access";
+import {
+  type Where, C_BLUE, DAY, METHOD_COLOR, methodName, PROVIDER_LABEL, ROLE_LABEL, ROLE_COLOR, DASH_LABEL,
+  fmtTime, ago, device, countryName, kigaliDay, SectionHeader, Panel, ChartTip, Pill, PlaceCell, Empty, th, td, controlStyle,
+  SectionBar, EmailSearch, PERIODS,
+} from "@/components/admin/control-panel-ui";
 
 type AdminUser = {
   id: string; email: string | null; role: Role | null; providers: string[];
   createdAt: string | null; lastSignInAt: string | null; signIns90d: number;
 };
-type Where = { city: string | null; region: string | null; country: string | null };
 type AccessRequest = Where & {
   id: number; email: string; method: string | null; status: "pending" | "approved" | "rejected"; role: Role | null;
   requested_at: string; last_seen_at: string; attempts: number; decided_at: string | null; decided_by: string | null;
 };
 type SignInEvent = Where & { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
 
-/* ── palette (matches the Executive pages) ── */
-const NAVY = "var(--brand-secondary)";
-const BAND = "var(--brand-secondary)";
-const TICK = "#D17A86";
-const C_BLUE = "#102C5E";
-const LINE = "rgba(0,33,71,0.08)";
-const DAY = 86_400_000;
-
-const METHOD_LABEL: Record<string, string> = { password: "Password", otp: "Email link", magiclink: "Email link", oauth: "Google" };
-const METHOD_COLOR: Record<string, string> = { Password: "#102C5E", "Email link": "#479BD6", Google: "#E0A458", Other: "#9CA3AF" };
-const methodName = (m: string | null) => (m && METHOD_LABEL[m]) || "Other";
-const PROVIDER_LABEL: Record<string, string> = { email: "Email", google: "Google" };
-const ROLE_LABEL: Record<Role, string> = { admin: "Admin", EXEC: "Executive", HEMP: "HEMP", HENT: "HENT", HECO: "HECO", HM: "HM" };
-const ROLE_COLOR: Record<string, string> = { Admin: "#102C5E", Executive: "#479BD6", HEMP: "#0D9488", HENT: "#7C3AED", HECO: "#2563EB", HM: "#E0A458", "No access": "#C5D2E0" };
-const DASH_LABEL: Record<string, string> = { EXEC: "Executive", HEMP: "HEMP", HENT: "HENT", HECO: "HECO", HM: "HM" };
-
 const SECTIONS = ["Overview", "Access Requests", "Accounts", "Sign-in Activity"] as const;
 type Section = (typeof SECTIONS)[number];
-const PERIODS = [
-  { value: "7", label: "Last 7 days" },
-  { value: "30", label: "Last 30 days" },
-  { value: "90", label: "Last 90 days" },
-];
-
-/* ── formatting ── */
-/** Times are shown in Central Africa Time, like the rest of the dashboard. */
-function fmtTime(iso: string | null): string {
-  if (!iso) return "Never";
-  return new Date(iso).toLocaleString("en-GB", { timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " CAT";
-}
-function ago(iso: string | null): string {
-  if (!iso) return "";
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs} h ago`;
-  const days = Math.round(hrs / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-/** A short device description from the browser's user agent. */
-function device(ua: string | null): string {
-  if (!ua) return "—";
-  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
-  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
-  return os ? `${browser} · ${os}` : browser;
-}
-/** "Kigali, Rwanda" from Vercel's location (country is a 2-letter code). Empty for local or older sign-ins. */
-const COUNTRY_NAME = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
-const countryName = (code: string | null) => (code ? (COUNTRY_NAME?.of(code) ?? code) : null);
-function place(p: Where): string | null {
-  const parts = [p.city, countryName(p.country)].filter(Boolean) as string[];
-  return parts.length ? parts.join(", ") : p.region;
-}
-/** Kigali calendar day (YYYY-MM-DD) for grouping. */
-const kigaliDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" });
-
-/* ── shared pieces, as on the Executive pages ── */
-function SectionHeader({ title, blurb }: { title: string; blurb: string }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 2 }}>
-      <span style={{ width: 4, height: 16, borderRadius: 999, backgroundColor: TICK, flexShrink: 0, alignSelf: "center" }} />
-      <div>
-        <h2 style={{ fontSize: 14, fontWeight: 800, color: NAVY, letterSpacing: "0.01em" }}>{title}</h2>
-        <p style={{ fontSize: 11, color: "#6B7280", marginTop: 1 }}>{blurb}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Navy-banded panel. Charts can be clicked to save as PNG; tables (`table`) cannot, so their buttons work. */
-function Panel({ title, subtitle, info, right, table = false, children }: {
-  title: string; subtitle: string; info?: string; right?: React.ReactNode; table?: boolean; children: React.ReactNode;
-}) {
-  const [tip, setTip] = useState(false);
-  return (
-    <div style={{ backgroundColor: "var(--bg-surface, white)", borderRadius: 10, border: `1px solid ${LINE}`, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      <div style={{ backgroundColor: BAND, padding: "10px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <div style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: TICK, flexShrink: 0 }} />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <p style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: "white", lineHeight: 1.2 }}>{title}</p>
-              {info && (
-                <span style={{ position: "relative", display: "flex", cursor: "pointer" }} onMouseEnter={() => setTip(true)} onMouseLeave={() => setTip(false)}>
-                  <Info size={11} color="rgba(181,212,244,0.85)" />
-                  {tip && (
-                    <span style={{ position: "absolute", top: "calc(100% + 7px)", left: "50%", transform: "translateX(-50%)", backgroundColor: "white", color: "var(--brand-secondary)", fontSize: 10.5, fontWeight: 400, textTransform: "none", letterSpacing: 0, lineHeight: 1.5, padding: "8px 11px", borderRadius: 7, width: 220, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", border: "1px solid #E0ECFF", zIndex: 100, textAlign: "left", pointerEvents: "none" }}>
-                      {info}
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
-            <p style={{ fontSize: 9.5, color: "rgba(181,212,244,0.7)", marginTop: 1 }}>{subtitle}</p>
-          </div>
-        </div>
-        {right}
-      </div>
-      {table ? (
-        <div style={{ padding: "14px 18px 18px", flex: 1 }}>{children}</div>
-      ) : (
-        <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG"
-          style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <ChartSaveButton title={title} />{children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ChartTip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div style={{ backgroundColor: "white", border: "1px solid #E0ECFF", borderRadius: 8, padding: "8px 11px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", fontSize: 11 }}>
-      {label && <p style={{ fontWeight: 700, color: C_BLUE, marginBottom: 4 }}>{label}</p>}
-      {payload.map((p: any) => (
-        <p key={p.dataKey} style={{ color: "#374151", display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: p.color ?? p.fill }} />{p.name}: <strong>{p.value}</strong>
-        </p>
-      ))}
-    </div>
-  );
-}
-
-function Pill({ label, color }: { label: string; color: string }) {
-  return <span style={{ display: "inline-block", fontSize: 10.5, fontWeight: 700, color, border: `1px solid ${color}55`, backgroundColor: `${color}14`, borderRadius: 999, padding: "2px 8px", marginRight: 4, marginBottom: 2, whiteSpace: "nowrap" }}>{label}</span>;
-}
-function PlaceCell({ p }: { p: Where }) {
-  const where = place(p);
-  return where ? <span>{where}</span> : <span style={{ color: "#9CA3AF" }}>Unknown</span>;
-}
-function Empty({ text }: { text: string }) {
-  return <p style={{ textAlign: "center", color: "#9CA3AF", fontSize: 13, padding: "36px 0" }}>{text}</p>;
-}
-
-const th: React.CSSProperties = { textAlign: "left", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280", padding: "9px 10px", borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", backgroundColor: "rgba(0,33,71,0.025)" };
-const td: React.CSSProperties = { fontSize: 12.5, color: "var(--text-primary, #111827)", padding: "10px", borderBottom: "1px solid rgba(0,33,71,0.05)", verticalAlign: "middle" };
-const controlStyle: React.CSSProperties = { fontSize: 12, border: "1px solid rgba(0,33,71,0.15)", borderRadius: 8, padding: "6px 9px", backgroundColor: "var(--bg-surface, #fff)", color: "var(--text-primary, #111827)" };
 
 export default function ControlPanelPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
@@ -178,7 +43,6 @@ export default function ControlPanelPage() {
   const [loadedAt, setLoadedAt] = useState<string>("");
 
   const [section, setSection] = useState<Section>("Overview");
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [period, setPeriod] = useState("30");
   const [methodFilter, setMethodFilter] = useState("All");
   const [roleFilter, setRoleFilter] = useState("All");
@@ -352,65 +216,15 @@ export default function ControlPanelPage() {
             <StatsKpiCard label="New Accounts" num={stats?.newUsers ?? null} sub="created this week" Icon={UserPlus} tooltip="Accounts created in the last 7 days." missingText={missing} />
           </div>
 
-          {/* Section pills (left) + Refresh and Filters (right) */}
-          <div className="chii-section-bar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {SECTIONS.map(s => {
-                const on = section === s;
-                const badge = s === "Access Requests" && stats?.pending ? stats.pending : 0;
-                return (
-                  <button key={s} onClick={() => setSection(s)} aria-pressed={on}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, padding: "7px 13px", borderRadius: 999, cursor: "pointer",
-                      border: `1px solid ${on ? NAVY : "rgba(0,33,71,0.15)"}`, backgroundColor: on ? NAVY : "white", color: on ? "white" : "#6B7280" }}>
-                    {s}
-                    {badge > 0 && <span style={{ fontSize: 9.5, fontWeight: 800, color: "white", backgroundColor: TICK, borderRadius: 999, minWidth: 16, height: 16, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{badge}</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button onClick={load} disabled={loading} title="Reload accounts and sign-ins"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, padding: "7px 13px", borderRadius: 999, cursor: loading ? "wait" : "pointer", border: "1px solid rgba(0,33,71,0.15)", backgroundColor: "white", color: "#374151" }}>
-                <RefreshCw size={13} className={loading ? "animate-spin" : undefined} /> Refresh
-              </button>
-              <div style={{ position: "relative", flexShrink: 0 }}>
-                <button onClick={() => setFiltersOpen(o => !o)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, padding: "7px 13px", borderRadius: 999, cursor: "pointer",
-                    border: `1px solid ${activeCount || filtersOpen ? NAVY : "rgba(0,33,71,0.15)"}`, backgroundColor: filtersOpen ? NAVY : "white", color: filtersOpen ? "white" : "#374151" }}>
-                  <SlidersHorizontal size={13} /> Filters
-                  {activeCount > 0 && (
-                    <span style={{ fontSize: 9.5, fontWeight: 800, color: "white", backgroundColor: filtersOpen ? "rgba(255,255,255,0.25)" : C_BLUE, borderRadius: 999, minWidth: 16, height: 16, padding: "0 4px", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{activeCount}</span>
-                  )}
-                </button>
-                {filtersOpen && (
-                  <div style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, zIndex: 50, width: 320, backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.12)", boxShadow: "0 10px 30px rgba(0,0,0,0.14)", overflow: "hidden" }}>
-                    <div style={{ backgroundColor: BAND, padding: "8px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <p style={{ fontSize: 11, fontWeight: 700, color: "white", textTransform: "uppercase", letterSpacing: "0.04em" }}>Filters</p>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        {activeCount > 0 && (
-                          <button onClick={resetFilters} style={{ fontSize: 10, fontWeight: 600, color: "white", border: "1px solid rgba(255,255,255,0.35)", borderRadius: 6, padding: "3px 8px", backgroundColor: "rgba(255,255,255,0.08)", cursor: "pointer" }}>Reset</button>
-                        )}
-                        <button onClick={() => setFiltersOpen(false)} title="Close" style={{ color: "white", display: "flex", cursor: "pointer", background: "none", border: "none", padding: 0 }}><X size={13} /></button>
-                      </div>
-                    </div>
-                    <div style={{ padding: "12px 14px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
-                      <label style={{ position: "relative", display: "block" }}>
-                        <span style={{ display: "block", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280", marginBottom: 4 }}>Email</span>
-                        <Search size={13} style={{ position: "absolute", left: 9, bottom: 9, color: "#9CA3AF" }} />
-                        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by email…" aria-label="Search by email"
-                          style={{ ...controlStyle, width: "100%", paddingLeft: 28 }} />
-                      </label>
-                      <FilterSelect label="Period" value={period} onChange={setPeriod} options={PERIODS} />
-                      <FilterSelect label="Sign-in method" value={methodFilter} onChange={setMethodFilter}
-                        options={[{ value: "All", label: "All methods" }, ...["Email link", "Google", "Password"].map(m => ({ value: m, label: m }))]} />
-                      <FilterSelect label="Role" value={roleFilter} onChange={setRoleFilter}
-                        options={[{ value: "All", label: "All roles" }, ...ROLES.map(r => ({ value: r, label: ROLE_LABEL[r] })), { value: "none", label: "No access" }]} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <SectionBar sections={SECTIONS} section={section} onSection={setSection} badges={{ "Access Requests": stats?.pending ?? 0 }}
+            loading={loading} onRefresh={load} activeCount={activeCount} onReset={resetFilters}>
+            <EmailSearch value={query} onChange={setQuery} />
+            <FilterSelect label="Period" value={period} onChange={setPeriod} options={PERIODS} />
+            <FilterSelect label="Sign-in method" value={methodFilter} onChange={setMethodFilter}
+              options={[{ value: "All", label: "All methods" }, ...["Email link", "Google", "Password"].map(m => ({ value: m, label: m }))]} />
+            <FilterSelect label="Role" value={roleFilter} onChange={setRoleFilter}
+              options={[{ value: "All", label: "All roles" }, ...ROLES.map(r => ({ value: r, label: ROLE_LABEL[r] })), { value: "none", label: "No access" }]} />
+          </SectionBar>
           {notice && <p role="status" style={{ fontSize: 12.5, fontWeight: 600, color: C_BLUE, backgroundColor: "#EEF4FB", border: "1px solid #D6E4F5", borderRadius: 8, padding: "8px 12px" }}>{notice}</p>}
         </section>
 

@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { trackDownload } from "@/lib/activity";
 
 const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
 
@@ -13,6 +14,7 @@ export async function downloadChart(container: HTMLElement, name: string) {
     ignoreElements: el => el.classList?.contains("chii-chart-save"),
   });
   const fileName = `${name.replace(/[^\w]+/g, "-").toLowerCase()}.png`;
+  trackDownload(name);
   const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/png"));
   if (!blob) return;
 
