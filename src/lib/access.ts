@@ -1,22 +1,23 @@
 // Who may open which dashboard. Shared by the server middleware and the sign-in page.
 //
 // Roles are stored in the `profiles` table in Supabase:
-//   admin  -> EXECUTIVE, HEMP, HENT and HECO (signs in with email only, no password)
-//   EXEC   -> EXECUTIVE, HEMP, HENT and HECO (email only; given automatically to every brand-new
+//   admin  -> EXECUTIVE, HEMP, HENT and HECO
+//   EXEC   -> EXECUTIVE, HEMP, HENT and HECO (given automatically to every brand-new
 //             ALU user, whether they sign in by email or with Google)
 //   HEMP   -> HEMP only
 //   HENT   -> HENT only
 //   HECO   -> HECO only
 //   HM     -> HM (Health Missions) only
 // A signed-in user with no profile, or a role not listed here, has no access.
+// Everyone signs in with their email (or Google); there are no passwords.
 
 export const ROLES = ["admin", "EXEC", "HEMP", "HENT", "HECO", "HM"] as const;
 export type Role = (typeof ROLES)[number];
 
 export type DashboardCode = "HEMP" | "HM" | "HENT" | "HECO" | "EXEC";
 
-/** Roles that sign in with their email alone, without a password. */
-export const EMAIL_ONLY_ROLES: Role[] = ["admin", "EXEC"];
+/** Roles that sign in with their email alone. The sign-in page has no password option, so every role does. */
+export const EMAIL_ONLY_ROLES: Role[] = [...ROLES];
 
 /** The role given to an ALU email that signs in with no account or no role yet. */
 export const NEW_ALU_EMAIL_ROLE: Role = "EXEC";
