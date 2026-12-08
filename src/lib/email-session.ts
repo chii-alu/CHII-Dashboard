@@ -33,13 +33,15 @@ export async function ensureAccount(email: string, existing: Account | null, rol
 
 /** Signs this email in: a one-time token, used at once on the server (no email is sent).
  *  The session cookies are set on the response. */
-export async function startSession(email: string): Promise<void> {
+/** Returns the new session's access token (used to tag the sign-in with its location). */
+export async function startSession(email: string): Promise<string | null> {
   const admin = getSupabaseServer();
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   if (error || !data.properties?.hashed_token) throw error ?? new Error("No sign-in token");
-  const { error: verifyError } = await createSupabaseSessionClient().auth.verifyOtp({
+  const { data: verified, error: verifyError } = await createSupabaseSessionClient().auth.verifyOtp({
     type: "magiclink",
     token_hash: data.properties.hashed_token,
   });
   if (verifyError) throw verifyError;
+  return verified.session?.access_token ?? null;
 }

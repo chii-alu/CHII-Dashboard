@@ -8,6 +8,7 @@ import { isRole, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { isAluEmail } from "@/lib/auth-rules";
 import { ensureAccount } from "@/lib/email-session";
 import { recordRequest } from "@/lib/access-requests";
+import { geoFrom, tagSignInLocation } from "@/lib/geo";
 import { LANDING } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
 
   const code = searchParams.get("code");
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) await tagSignInLocation(exchanged.session?.access_token, request.headers);
     if (error) {
       // Log the real reason (e.g. the browser that started sign-in no longer has its one-time key).
       console.error("[auth/callback] code exchange failed:", error.message);
@@ -56,7 +58,7 @@ export async function GET(request: NextRequest) {
       let code = "no-access";
       if (user.email && !isAluEmail(user.email) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
         try {
-          const status = await recordRequest(user.email, "google", user.id, origin);
+          const status = await recordRequest(user.email, "google", user.id, origin, geoFrom(request.headers));
           code = status === "rejected" ? "access-rejected" : "access-requested";
         } catch (err) {
           console.error("[auth/callback] could not record the access request", err);

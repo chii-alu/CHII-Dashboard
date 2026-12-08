@@ -16,8 +16,9 @@ type AdminUser = {
 type AccessRequest = {
   id: number; email: string; method: string | null; status: "pending" | "approved" | "rejected"; role: Role | null;
   requested_at: string; last_seen_at: string; attempts: number; decided_at: string | null; decided_by: string | null;
+  city: string | null; region: string | null; country: string | null;
 };
-type SignInEvent = { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
+type SignInEvent = { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string; city: string | null; region: string | null; country: string | null };
 
 const NAVY = "#102C5E";
 const BORDER = "rgba(16,44,94,0.12)";
@@ -53,6 +54,19 @@ function device(ua: string | null): string {
   const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
   return os ? `${browser} · ${os}` : browser;
 }
+/** "Kigali, Rwanda" from Vercel's location (country is a 2-letter code). Empty for local or older sign-ins. */
+const COUNTRY_NAME = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+function place(p: { city: string | null; region: string | null; country: string | null }): string | null {
+  const country = p.country ? (COUNTRY_NAME?.of(p.country) ?? p.country) : null;
+  const parts = [p.city, country].filter(Boolean) as string[];
+  if (parts.length) return parts.join(", ");
+  return p.region ?? null;
+}
+function PlaceCell({ p }: { p: { city: string | null; region: string | null; country: string | null } }) {
+  const where = place(p);
+  return where ? <span>{where}</span> : <span style={{ color: "#9CA3AF" }}>Unknown</span>;
+}
+
 /** Kigali calendar day (YYYY-MM-DD) for grouping. */
 const kigaliDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" });
 
@@ -258,10 +272,10 @@ export default function ControlPanelPage() {
             })}
           </div>
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 820 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 940 }}>
               <thead>
                 <tr>
-                  <th style={th}>Email</th><th style={th}>Tried with</th><th style={th}>Last tried</th><th style={{ ...th, textAlign: "right" }}>Attempts</th>
+                  <th style={th}>Email</th><th style={th}>Tried with</th><th style={th}>Location</th><th style={th}>Last tried</th><th style={{ ...th, textAlign: "right" }}>Attempts</th>
                   <th style={th}>{requestTab === "pending" ? "Role to give" : "Decision"}</th><th style={th}>Actions</th>
                 </tr>
               </thead>
@@ -279,6 +293,7 @@ export default function ControlPanelPage() {
                     <tr key={r.id}>
                       <td style={{ ...td, fontWeight: 600 }}>{r.email}</td>
                       <td style={td}><Pill label={r.method === "google" ? "Google" : "Email"} color={r.method === "google" ? "#B7791F" : "#2563EB"} /></td>
+                      <td style={td}><PlaceCell p={r} /></td>
                       <td style={td}><div>{fmtTime(r.last_seen_at)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>first {fmtTime(r.requested_at)}</div></td>
                       <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>{r.attempts}</td>
                       <td style={td}>
@@ -303,7 +318,7 @@ export default function ControlPanelPage() {
                   );
                 })}
                 {!loading && requests.filter(r => r.status === requestTab).length === 0 && (
-                  <tr><td colSpan={6} style={{ ...td, textAlign: "center", color: "#9CA3AF", padding: 24 }}>No {requestTab} requests</td></tr>
+                  <tr><td colSpan={7} style={{ ...td, textAlign: "center", color: "#9CA3AF", padding: 24 }}>No {requestTab} requests</td></tr>
                 )}
               </tbody>
             </table>
@@ -365,9 +380,9 @@ export default function ControlPanelPage() {
 
         <Panel title="Recent sign-ins" subtitle="The latest 100 sign-ins, newest first">
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 880 }}>
               <thead>
-                <tr><th style={th}>When</th><th style={th}>Email</th><th style={th}>Method</th><th style={th}>Device</th><th style={th}>IP address</th></tr>
+                <tr><th style={th}>When</th><th style={th}>Email</th><th style={th}>Method</th><th style={th}>Location</th><th style={th}>Device</th><th style={th}>IP address</th></tr>
               </thead>
               <tbody>
                 {events.slice(0, 100).map(e => {
@@ -377,13 +392,14 @@ export default function ControlPanelPage() {
                       <td style={td}><div>{fmtTime(e.created_at)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>{ago(e.created_at)}</div></td>
                       <td style={{ ...td, fontWeight: 600 }}>{e.email ?? "—"}</td>
                       <td style={td}><Pill label={m} color={METHOD_COLOR[m] ?? METHOD_COLOR.Other} /></td>
+                      <td style={td}><PlaceCell p={e} /></td>
                       <td style={td}>{device(e.user_agent)}</td>
                       <td style={{ ...td, color: "#6B7280", fontVariantNumeric: "tabular-nums" }}>{e.ip ?? "—"}</td>
                     </tr>
                   );
                 })}
                 {!loading && events.length === 0 && (
-                  <tr><td colSpan={5} style={{ ...td, textAlign: "center", color: "#9CA3AF", padding: 24 }}>No sign-ins recorded yet</td></tr>
+                  <tr><td colSpan={6} style={{ ...td, textAlign: "center", color: "#9CA3AF", padding: 24 }}>No sign-ins recorded yet</td></tr>
                 )}
               </tbody>
             </table>

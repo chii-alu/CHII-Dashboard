@@ -16,6 +16,7 @@ import { isAluEmail, validateAnyEmail } from "@/lib/auth-rules";
 import { EMAIL_ONLY_ROLES, NEW_ALU_EMAIL_ROLE } from "@/lib/access";
 import { ensureAccount, findAccount, startSession } from "@/lib/email-session";
 import { isApproved, recordRequest, sendSignInLink } from "@/lib/access-requests";
+import { geoFrom, tagSignInLocation } from "@/lib/geo";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({ needsPassword: true });
       }
-      const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin);
+      const status = await recordRequest(email, "email", account?.id ?? null, new URL(request.url).origin, geoFrom(request.headers));
       if (status === "rejected") return NextResponse.json({ rejected: true });
       return NextResponse.json({ requested: true });
     }
@@ -49,7 +50,8 @@ export async function POST(request: Request) {
     const role = account.role!;
     // Dashboard roles other than Executive sign in with their password.
     if (!EMAIL_ONLY_ROLES.includes(role)) return NextResponse.json({ needsPassword: true });
-    await startSession(email);
+    const token = await startSession(email);
+    await tagSignInLocation(token, request.headers);
     return NextResponse.json({ ok: true, role });
   } catch (err: any) {
     console.error("[email-sign-in]", err);

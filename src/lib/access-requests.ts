@@ -6,11 +6,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { notifyAccessRequest } from "@/lib/notify";
+import type { Geo } from "@/lib/geo";
 
 export type RequestStatus = "pending" | "approved" | "rejected";
 
 /** `origin` is the dashboard's address, for the link in the notification email (sent for new requests only). */
-export async function recordRequest(email: string, method: "email" | "google", userId?: string | null, origin?: string): Promise<RequestStatus> {
+export async function recordRequest(email: string, method: "email" | "google", userId?: string | null, origin?: string, geo?: Geo): Promise<RequestStatus> {
+  // Location of the latest attempt (only when known, so a local test never wipes a real one).
+  const where = geo && (geo.city || geo.region || geo.country) ? geo : {};
   const admin = getSupabaseServer();
   const em = email.trim().toLowerCase();
   const { data: existing, error } = await admin.from("access_requests").select("id, status, attempts, user_id").ilike("email", em).maybeSingle();
@@ -20,11 +23,12 @@ export async function recordRequest(email: string, method: "email" | "google", u
       last_seen_at: new Date().toISOString(),
       attempts: (existing.attempts ?? 0) + 1,
       user_id: existing.user_id ?? userId ?? null,
+      ...where,
     }).eq("id", existing.id);
     if (upErr) throw upErr;
     return existing.status as RequestStatus;
   }
-  const { error: insErr } = await admin.from("access_requests").insert({ email: em, method, user_id: userId ?? null });
+  const { error: insErr } = await admin.from("access_requests").insert({ email: em, method, user_id: userId ?? null, ...where });
   if (insErr) throw insErr;
   if (origin) await notifyAccessRequest(em, method, origin);
   return "pending";

@@ -36,6 +36,8 @@ export default function ConfirmPage() {
         window.location.replace("/sign-in?error=no-access");
         return;
       }
+      // Note where this sign-in came from, for the Control Panel (never blocks the sign-in).
+      await fetch("/api/sign-in-location", { method: "POST" }).catch(() => null);
       setMessage("Opening your dashboard…");
       window.location.replace(LANDING[profile.role]);
     })();

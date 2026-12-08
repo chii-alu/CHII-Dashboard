@@ -34,7 +34,7 @@ export async function GET() {
     const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
     const { data: events, error: eErr } = await admin
       .from("sign_in_events")
-      .select("id, user_id, email, method, ip, user_agent, created_at")
+      .select("id, user_id, email, method, ip, user_agent, created_at, city, region, country")
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(5000);
@@ -42,7 +42,7 @@ export async function GET() {
 
     const { data: requests, error: rErr } = await admin
       .from("access_requests")
-      .select("id, email, method, status, role, requested_at, last_seen_at, attempts, decided_at, decided_by")
+      .select("id, email, method, status, role, requested_at, last_seen_at, attempts, decided_at, decided_by, city, region, country")
       .order("last_seen_at", { ascending: false })
       .limit(500);
     if (rErr) throw rErr;
