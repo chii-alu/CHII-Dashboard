@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { UNTRACKED, newActivityId, sendActivity } from "@/lib/activity";
 
 const IDLE_MS = 5 * 60_000;
-const SAVE_EVERY_MS = 30_000;
+const SAVE_EVERY_MS = 60_000;
 
 export default function ActivityTracker() {
   const pathname = usePathname();

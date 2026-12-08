@@ -1,4 +1,5 @@
 "use client";
+import { useRefreshTick } from "@/hooks/useRefreshTick";
 import React, { useState, useEffect, useRef, type ComponentType, createContext, useContext } from "react";
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import { Info, ChevronRight, SlidersHorizontal, X } from "lucide-react";
@@ -582,16 +583,13 @@ export default function AtAGlancePage() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
 
-  const [refreshKey, setRefreshKey] = useState(0);
+  // Goes up after each Excel sync (useRefreshTick), so the page reloads only when the data changed.
+  const refreshKey = useRefreshTick();
   // Cumulative Total: no progress bars. A year or half: no progress bars. A year: that year's totals, each against that year's target.
   const [year, setYear] = useState<string>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const yearQuery = periodQuery(year);
   const yearProgressRows = useProgress("EXEC", undefined, "At a Glance", undefined, year);
-  useEffect(() => {
-    const id = setInterval(() => setRefreshKey(k => k + 1), 30000);
-    return () => clearInterval(id);
-  }, []);
 
   // Fetch all KPI data from "At a Glance" section (contains all program outcome metrics)
   const { data: atAGlanceHeadlines } = useDashboardData(

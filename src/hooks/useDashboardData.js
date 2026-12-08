@@ -2,12 +2,11 @@
 
 // Load data in a component:
 //   const { data, loading, error } = useDashboardData(() => getHeadlines('EXEC', 'At a Glance'), [])
-// With live: true, the component refreshes by itself a couple of seconds
-// after the Excel sync writes new numbers to Supabase.
+// The component reloads by itself after each Excel sync (useRefreshTick).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { useRefreshTick } from './useRefreshTick'
 
-export function useDashboardData(fetcher, deps = [], { live = true } = {}) {
+export function useDashboardData(fetcher, deps = []) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -27,21 +26,11 @@ export function useDashboardData(fetcher, deps = [], { live = true } = {}) {
     }
   }, deps)
 
-  useEffect(() => { load() }, [load])
-
-  useEffect(() => {
-    if (!live) return
-    // A sync writes many rows at once; wait until it's quiet, then refresh once.
-    let timer
-    const channel = supabase
-      .channel(`metric-values-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'metric_values' }, () => {
-        clearTimeout(timer)
-        timer = setTimeout(load, 2000)
-      })
-      .subscribe()
-    return () => { clearTimeout(timer); supabase.removeChannel(channel) }
-  }, [live, load])
+  // Reload after each Excel sync (see useRefreshTick). This used to keep a live Supabase Realtime
+  // subscription per hook, which cost a lot of database disk IO.
+  const tick = useRefreshTick()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [load, tick])
 
   return { data, loading, error, refresh: load }
 }
