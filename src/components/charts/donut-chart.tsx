@@ -253,12 +253,12 @@ export function DonutRing({
 
   /* "fit" mode: responsive radius + radial labels — each name sits just outside
      its own slice with a short hook, anchored left/right by side. */
-  // Phones: when the names would not fit beside the ring, they are left off the chart (the legend
-  // under it lists every name and colour) and the ring keeps its full size.
+  // Every slice keeps its leader line. A name too long for the space beside the ring is wrapped onto
+  // two lines, and if it still does not fit the line ends in the slice's % (the legend under the chart
+  // lists every name).
   const [boxW, setBoxW] = useState(0);
-  const longest = Math.max(0, ...data.map(d => String(d.name).length));
-  const ringR = 0.7 * Math.min(boxW, height - 16) / 2;
-  const hideNames = legendPercent && boxW > 0 && boxW / 2 - ringR < longest * 6.4 + 40;
+  const CHAR_W = 6.2; // average width of a 10.5px label character
+  const dataSum = data.reduce((t, d) => t + (Number(d.value) || 0), 0);
   const ir = legendPercent ? "52%" : innerRadius;
   const or = legendPercent ? "70%" : outerRadius;
   const RAD = Math.PI / 180;
@@ -267,7 +267,7 @@ export function DonutRing({
      their names on top of each other: on each side the labels keep at least LABEL_GAP px apart
      (pushed down, then back up if they run past the ring). Same angles as the Pie below
      (start 90°, clockwise, paddingAngle 2). */
-  const LABEL_GAP = 14;
+  const LABEL_GAP = 18; // room for a name wrapped onto two lines
   const labelLayout = (cx: number, cy: number, orr: number) => {
     const shown = data.map((d, i) => ({ i, v: Number(d.value) || 0 })).filter(d => d.v > 0);
     const sum = shown.reduce((t, d) => t + d.v, 0);
@@ -303,11 +303,30 @@ export function DonutRing({
     if (!pos) return null;
     const { right, sx, sy, lx, ly, y } = pos;
     const ex = lx + (right ? 8 : -8);
+    const tx = ex + (right ? 4 : -4);
+    // Room for the text on this side of the ring (the whole chart width until it has been measured).
+    const room = boxW > 0 ? (right ? boxW - tx : tx) - 4 : Infinity;
+    const text = String(name);
+    let lines: string[] = [text];
+    if (text.length * CHAR_W > room) {
+      // Two lines, split at the space nearest the middle.
+      const words = text.split(" ");
+      let best: string[] | null = null;
+      for (let k = 1; k < words.length; k++) {
+        const a = words.slice(0, k).join(" "), b = words.slice(k).join(" ");
+        if (!best || Math.max(a.length, b.length) < Math.max(best[0].length, best[1].length)) best = [a, b];
+      }
+      const value = Number(data[index]?.value) || 0;
+      const share = dataSum ? `${Math.round((value / dataSum) * 100)}%` : "";
+      lines = best && Math.max(best[0].length, best[1].length) * CHAR_W <= room ? best : [share];
+    }
     return (
       <g style={{ pointerEvents: "none" }}>
         <polyline points={`${sx},${sy} ${lx},${ly} ${ex},${y}`} stroke="var(--chart-axis)" strokeWidth={1} fill="none" />
-        <text x={ex + (right ? 4 : -4)} y={y} textAnchor={right ? "start" : "end"}
-          dominantBaseline="central" fontSize={10.5} fontWeight={600} fill="var(--chart-label)">{name}</text>
+        <text x={tx} y={y} textAnchor={right ? "start" : "end"}
+          dominantBaseline="central" fontSize={10.5} fontWeight={600} fill="var(--chart-label)">
+          {lines.length === 1 ? lines[0] : lines.map((l, k) => <tspan key={k} x={tx} dy={k === 0 ? "-0.55em" : "1.15em"}>{l}</tspan>)}
+        </text>
       </g>
     );
   };
@@ -342,7 +361,7 @@ export function DonutRing({
               startAngle={90} endAngle={-270}
               isAnimationActive={firstRun} animationBegin={0} animationDuration={1000} animationEasing="ease-out"
               activeIndex={active ?? undefined} activeShape={ActiveShape}
-              label={legendPercent ? (hideNames ? false : renderPointer) : renderLabel}
+              label={legendPercent ? renderPointer : renderLabel}
               labelLine={labels && !legendPercent ? { stroke: "var(--chart-grid)" } : false}
               onMouseEnter={(_: any, i: number) => setActive(i)} onMouseLeave={() => setActive(null)}
               className="donut-pie">
