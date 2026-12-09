@@ -135,6 +135,10 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
   const female = get("Total Beneficiaries Reached", "female");
   // The sheet's own Female Participation (%) comes first; worked out from the female count only without it.
   const femalePct = get("Female Participation (%)") ?? (reached && female !== null ? pct(female, reached) : null);
+  // Female target from the sheet's Targets row; 50% parity only when none is set.
+  const femaleTarget = rows.find(r => r.value_type === "target" && r.value !== null && !r.label && r.year == null && r.period == null
+    && r.section === "At a Glance" && norm(r.metric) === norm("Female Participation (%)") && r.segment === "all")?.value ?? null;
+  const goal = femaleTarget ?? GENDER_PARITY_TARGET;
   const graduated = get("PSF Fellows Graduated");
   const hier = getIn("Health Expert in Residence Programme", "Participants Reached");
   return [
@@ -149,8 +153,8 @@ export function computeHecoInsights(rows: HentRow[]): Insight[] {
       key: "gender",
       title: "Gender Balance",
       figure: femalePct === null ? null : fmtPct(femalePct),
-      detail: `Female beneficiaries (target: ${GENDER_PARITY_TARGET}%)`,
-      copy: "",
+      detail: `Female beneficiaries (target: ${fmtPct(goal)})`,
+      copy: femalePct === null ? "" : femalePct >= goal ? `At or above the ${fmtPct(goal)} target` : `${Math.round(goal - femalePct)} pts below the ${fmtPct(goal)} target`,
     },
     {
       key: "psf",

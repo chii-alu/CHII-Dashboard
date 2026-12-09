@@ -31,7 +31,7 @@ const CARDS: { label: string; icon: LucideIcon; percent?: boolean; tip: string }
   { label: "Fellows Graduated", icon: GraduationCap, tip: "Fellows who completed the fellowship" },
   { label: "Completion Rate", icon: TrendingUp, percent: true, tip: "Share of accepted fellows who completed" },
   { label: "Countries Represented", icon: Globe, tip: "Countries the fellows come from" },
-  { label: "Female Fellows", icon: Users, percent: true, tip: "Share of fellows who are female" },
+  { label: "Female Fellows", icon: Users, tip: "Fellows who are female (the sheet stores a count)" },
 ];
 
 export default function PsfPage() {

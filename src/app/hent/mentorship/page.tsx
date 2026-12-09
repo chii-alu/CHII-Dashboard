@@ -322,7 +322,7 @@ export default function MentorshipPage() {
 
   const [yearFilter,  setYearFilter]  = useState<YearVal>(ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
-  const progressRows = useProgress("HENT", undefined, undefined, undefined, yearFilter);
+  const progressRows = useProgress("HENT", "Mentorship", undefined, undefined, yearFilter);
   const [typeFilter,  setTypeFilter]  = useState<TypeVal>("All");
   const [genderView,  setGenderView]  = useState<GenderVal>("All");
   const [filtersOpen, setFiltersOpen] = useState(false);

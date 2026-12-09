@@ -48,6 +48,13 @@ export function isMetric(rowMetric: unknown, name: string): boolean {
 
 const warned = new Set<string>();
 
+/** The row whose metric name matches `name` ignoring capitals and extra spaces. */
+function byLowerCase(rows: Record<string, ProgressRow>, name: string): ProgressRow | undefined {
+  const want = name.trim().toLowerCase();
+  const key = Object.keys(rows).find(k => k.trim().toLowerCase() === want);
+  return key ? rows[key] : undefined;
+}
+
 /** The database name for a card label (the label itself when it isn't mapped). */
 export function progressName(cardLabel: string, section?: string): string {
   return (section && PROGRESS_NAMES[`${section}:${cardLabel}`]) || PROGRESS_NAMES[cardLabel] || cardLabel;
@@ -60,7 +67,11 @@ export function progressFor(rows: Record<string, ProgressRow>, cardLabel: string
   const name = (section && PROGRESS_NAMES[`${section}:${cardLabel}`]) || PROGRESS_NAMES[cardLabel] || cardLabel;
   // A mapped name is for the dashboard it was written for (e.g. Executive "Total Participants"); when that
   // row isn't here, the card's own label still matches a metric of the same name (e.g. Career Workshops).
-  const row = rows[name] ?? (PREVIOUS_NAMES[name] ? rows[PREVIOUS_NAMES[name]] : undefined) ?? rows[cardLabel];
+  const row = rows[name] ?? (PREVIOUS_NAMES[name] ? rows[PREVIOUS_NAMES[name]] : undefined) ?? rows[cardLabel]
+    // Same words, different capitals (card "Jobs Created by Ventures" vs row "Jobs Created By Ventures").
+    ?? byLowerCase(rows, name) ?? byLowerCase(rows, cardLabel)
+    // A card that drops the "(%)" from its metric name (HEIR "Female Participation").
+    ?? byLowerCase(rows, `${cardLabel} (%)`);
   // Rows load asynchronously; an empty map means "not loaded yet", not "missing".
   const loaded = Object.keys(rows).length > 0;
   const key = `${section ?? ""}|${cardLabel}`;

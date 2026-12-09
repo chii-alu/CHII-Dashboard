@@ -195,7 +195,7 @@ export default function HackathonsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterYear, setFilterYear] = useState(ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
-  const progressRows = useProgress("HENT", undefined, undefined, undefined, filterYear);
+  const progressRows = useProgress("HENT", "Hackathon", undefined, undefined, filterYear);
   const show = (n: number) => activeSection === n;
   const activeFilterCount = [filterYear !== ALL_PERIODS].filter(Boolean).length;
 

@@ -141,7 +141,7 @@ function derive(rows: typeof ALL_VENTURES) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function VentureFundingPage() {
   // Live progress against target for the stat cards, from v_progress (HENT rows).
-  const progressRows = useProgress("HENT");
+  const progressRows = useProgress("HENT", "Venture Funding");
   // Stat card values from Supabase (this page's section first, then At a Glance).
   const headline = useHentHeadline({ section: "Intervention", intervention: "Venture Funding" });
   // Milestone Funnel (workbook table): its steps in sheet order, Cumulative Total column, largest first

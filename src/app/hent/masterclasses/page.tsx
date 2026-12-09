@@ -240,7 +240,7 @@ export default function MasterclassesPage() {
   const syncedAt = useSyncedAt("HENT");
   const [yearFilter,  setYearFilter]  = useState<string>(ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
-  const progressRows = useProgress("HENT", undefined, undefined, undefined, yearFilter);
+  const progressRows = useProgress("HENT", "Masterclasses", undefined, undefined, yearFilter);
   const [topicFilter, setTopicFilter] = useState<"All"|MCTopic>("All");
   const [genderView,  setGenderView]  = useState<"All"|"Female"|"Male">("All");
   const [activeSection, setActiveSection] = useState<number>(1);

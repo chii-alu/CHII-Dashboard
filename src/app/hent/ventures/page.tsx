@@ -220,7 +220,7 @@ export default function HENTVentures() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterYear, setFilterYear] = useState(ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
-  const progressRows = useProgress("HENT", undefined, undefined, undefined, filterYear);
+  const progressRows = useProgress("HENT", "Ventures", undefined, undefined, filterYear);
   const [filterStage, setFilterStage] = useState("All");
   const [filterGender, setFilterGender] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
