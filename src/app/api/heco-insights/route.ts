@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { computeHentInsights, computeHecoInsights, type HentRow } from "@/lib/hent-insights";
+import { parsePeriod } from "@/lib/filter-years";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -18,8 +19,12 @@ export async function GET(request: Request) {
       console.error("[API] Supabase error for HECO insights:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    const rows = (data ?? []) as HentRow[];
-    void period;
+    // A chosen period: keep that period's rows and read them as the totals (the insights use year-less rows).
+    const { year, half } = parsePeriod(period);
+    const all = (data ?? []) as HentRow[];
+    const rows = year === null ? all : all
+      .filter(r => r.year === year && (half ? r.period === half : !r.period))
+      .map(r => ({ ...r, year: null, period: null }));
     return NextResponse.json({ insights: computeHecoInsights(rows) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     console.error("[API] Error computing HECO insights:", error);

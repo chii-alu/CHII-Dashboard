@@ -8,7 +8,7 @@ import { progressFor } from "@/lib/progressLabels";
 import { progressInsight, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import HeaderDesign from "@/components/layout/header-design";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
-import { HECO_NAVY, formatPercent, useHecoHeadlines, useHecoInsights } from "@/components/heco/heco-shared";
+import { HECO_NAVY, formatPercent, useHecoHeadlines, useHecoInsights, useHecoPeriod, HecoPeriodFilter } from "@/components/heco/heco-shared";
 import HecoMap from "@/components/heco/heco-map";
 import { PhoneMap } from "@/components/maps/phone-map";
 import { hecoMapRows, type MapCountry } from "@/components/heco/heco-map-rows";
@@ -75,7 +75,8 @@ export default function HecoAtAGlance() {
   );
   const dataSource = useDataSource("HECO");
   const syncedAt = useSyncedAt("HECO");
-  const progressRows = useProgress("HECO");
+  const hecoPeriod = useHecoPeriod();
+  const progressRows = useProgress("HECO", undefined, undefined, undefined, hecoPeriod.value);
   const headline = useHecoHeadlines();
   const insights = useHecoInsights();
 
@@ -101,6 +102,8 @@ export default function HecoAtAGlance() {
               <div className="chii-meta-row mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(215,225,245,0.5)" }}>
                 <span className="chii-meta-optional"><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
+                <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {hecoPeriod.text}</span>
+                <span aria-hidden="true">·</span>
                 <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
             </div>
@@ -119,8 +122,9 @@ export default function HecoAtAGlance() {
             layers={[{ key: "reach", label: "Beneficiaries", rows: hecoMapRows(mapData?.countries) }]}
             headlines={{ reach: { total: headline("Total Beneficiaries Reached"), countries: headline("Countries Reached") } }} />
 
+          <div style={{ marginTop: 18 }}><HecoPeriodFilter /></div>
           {/* Headline cards, two to a row */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 18 }} className="chii-heco-cards">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 10 }} className="chii-heco-cards">
             {CARDS.map(spec => (
               <KpiCard key={spec.label} compact spec={spec} value={headline(spec.label)}
                 insight={progressInsight(progressFor(progressRows, spec.label))} />
@@ -144,6 +148,7 @@ export default function HecoAtAGlance() {
         </div>
       ) : (<>
       <div className="max-w-[1600px] mx-auto px-10 py-7">
+        <div style={{ marginBottom: 16 }}><HecoPeriodFilter /></div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 220px", gap: 24, alignItems: "stretch" }}>
           <div style={{ display: "flex", minHeight: 420 }}>
             <HecoMap />
@@ -172,7 +177,7 @@ export default function HecoAtAGlance() {
       </>)}
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
-        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} />
+        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
   );

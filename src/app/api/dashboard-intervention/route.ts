@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
+import { periodFromRequest } from "@/lib/period-query";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -27,7 +28,10 @@ export async function GET(request: Request) {
 
     // Yearly rows: any segment with a year, plus non-'all' segments (e.g. refugee_idp, pwd, female).
     const yearly = (data ?? []).filter((row: any) => row.value_type === "actual" && (row.segment !== "all" || row.year !== null));
-    const actual = (data ?? []).filter((row: any) => row.value_type === "actual" && row.year === null);
+    // ?year=2026 or 2026-H1: headlines and breakdowns for that period; none gives the cumulative totals.
+    const { year, half } = periodFromRequest(request);
+    const inChosen = (row: any) => year === null ? row.year === null : row.year === year && (half ? row.period === half : !row.period);
+    const actual = (data ?? []).filter((row: any) => row.value_type === "actual" && inChosen(row));
     const headlines = actual
       .filter((row: any) => row.segment === "all" && !row.label)
       .map((row: any) => ({ metric: row.metric, value: row.value }));

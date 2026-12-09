@@ -72,7 +72,6 @@ export function HackathonSection() {
 
   return (
       <div className="space-y-7">
-        <HecoPeriodFilter />
         <HeaderStatsPanel title="Hackathon Overview" progressRows={progressRows} columns={6} cards={statCards} />
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16 }}>
@@ -130,6 +129,7 @@ export function HackathonSection() {
 export default function HackathonPage() {
   const dataSource = useDataSource("HECO");
   const syncedAt = useSyncedAt("HECO");
+  const hecoPeriod = useHecoPeriod();
   return (
     <div style={{ backgroundColor: "#f8fafc" }}>
       <ProgrammeBanner
@@ -139,7 +139,8 @@ export default function HackathonPage() {
         syncedAt={syncedAt}
         headerDesign={<HeaderDesign />}
       />
-      <div className="max-w-[1440px] mx-auto px-6 py-7">
+      <div className="max-w-[1440px] mx-auto px-6 py-7 space-y-7">
+        <HecoPeriodFilter />
         <HackathonSection />
       </div>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">

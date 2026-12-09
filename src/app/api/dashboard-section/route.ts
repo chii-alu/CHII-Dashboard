@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
+import { periodFromRequest, withPeriod } from "@/lib/period-query";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -25,8 +26,9 @@ export async function GET(request: Request) {
       .eq("dashboard", dashboard)
       .eq("section", section)
       .eq("value_type", "actual")
-      .eq("segment", "all")
-      .is("year", null);
+      .eq("segment", "all");
+    // ?year=2026 or 2026-H1 picks a period; none gives the cumulative totals.
+    query = withPeriod(query, periodFromRequest(request));
     query = intervention ? query.eq("intervention", intervention) : query.is("intervention", null);
 
     const { data, error } = await query;

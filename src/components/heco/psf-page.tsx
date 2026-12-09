@@ -97,8 +97,8 @@ export default function PsfPage() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 py-7 space-y-7">
+        <HecoPeriodFilter />
         {activeCategory !== HACKATHON && (
-          <HecoPeriodFilter />
           <HeaderStatsPanel title="Programme Overview" progressRows={progressRows} columns={6} cards={statCards} />
         )}
 
