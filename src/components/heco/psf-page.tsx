@@ -12,7 +12,7 @@ import { ChartWithPlaceholder } from "@/components/ChartWithPlaceholder";
 import HeaderDesign from "@/components/layout/header-design";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import { HackathonSection } from "@/components/heco/hackathon-page";
-import { HECO_NAVY, HECO_HERO, HECO_BRAND, HECO_BRAND_DK, HECO_LIGHT_BORDER, formatPercent, Panel } from "@/components/heco/heco-shared";
+import { HECO_NAVY, HECO_HERO, HECO_BRAND, HECO_BRAND_DK, HECO_LIGHT_BORDER, formatPercent, Panel, useHecoPeriod, HecoPeriodFilter } from "@/components/heco/heco-shared";
 
 const PROGRAMME = "Public Sector Fellowship";
 // Section tabs, each with the subheading shown under its tab.
@@ -37,7 +37,8 @@ const CARDS: { label: string; icon: LucideIcon; percent?: boolean; tip: string }
 export default function PsfPage() {
   const dataSource = useDataSource("HECO");
   const syncedAt = useSyncedAt("HECO");
-  const progressRows = useProgress("HECO", PROGRAMME);
+  const hecoPeriod = useHecoPeriod();
+  const progressRows = useProgress("HECO", PROGRAMME, undefined, undefined, hecoPeriod.value);
   const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].name);
   // ?section=hackathon opens the hackathon section (used by the old hackathon URL).
   useEffect(() => {
@@ -46,8 +47,8 @@ export default function PsfPage() {
   const active = CATEGORIES.find(c => c.name === activeCategory) ?? CATEGORIES[0];
 
   const { data: programme } = useDashboardData<{ headlines: { metric: string; value: number }[]; breakdowns: Record<string, { name: string; count: number | null }[]> }>(
-    () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}`).then(r => r.json()),
-    []
+    () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}${hecoPeriod.param ? `&year=${hecoPeriod.param}` : ""}`).then(r => r.json()),
+    [hecoPeriod.param]
   );
   const { data: mapData } = useDashboardData<{ countries: { country: string; interventions: Record<string, number>; missionStudents: number | null }[] }>(
     () => fetch(`/api/dashboard-map?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}`).then(r => r.json()),
@@ -86,6 +87,8 @@ export default function PsfPage() {
               <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(215,225,245,0.5)" }}>
                 <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true">·</span>
+                <span aria-hidden="true">·</span>
+                <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {hecoPeriod.text}</span>
                 <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
             </div>
@@ -95,6 +98,7 @@ export default function PsfPage() {
 
       <div className="max-w-[1440px] mx-auto px-6 py-7 space-y-7">
         {activeCategory !== HACKATHON && (
+          <HecoPeriodFilter />
           <HeaderStatsPanel title="Programme Overview" progressRows={progressRows} columns={6} cards={statCards} />
         )}
 
@@ -190,7 +194,7 @@ export default function PsfPage() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
-        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} />
+        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
   );

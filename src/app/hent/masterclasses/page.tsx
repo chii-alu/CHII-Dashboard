@@ -33,11 +33,12 @@ import PortalFooter from "@/components/layout/portal-footer";
 import SectionPills from "@/components/filters/section-pills";
 import OutreachFilters, { FilterSelect as OFilterSelect } from "@/components/filters/filter-popover";
 import { DonutRing } from "@/components/charts/donut-chart";
-import { ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, halfOfMonth } from "@/lib/filter-years";
+import { ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, halfOfMonth, periodText } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
 import { useHentRows, tableRows, yearsOf, yearValue, timePoints } from "@/lib/hent-rows";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -329,6 +330,7 @@ export default function MasterclassesPage() {
   const RANK_BG = [AMBER_MC, "#9CA3AF", "#D97706"];
 
   return (
+    <ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -356,7 +358,7 @@ export default function MasterclassesPage() {
             <div className="chii-meta-row mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px]" style={{ color: "rgba(181,212,244,0.5)" }}>
               <span className="chii-meta-optional"><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
-              <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+              <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {periodText(yearFilter)}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
               <span className="chii-meta-optional">{hasHentData ? `${masterclasses.length} sessions tracked` : "In coming data"}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
@@ -378,7 +380,7 @@ export default function MasterclassesPage() {
             { label: "Total Masterclasses", num: headline("Total Masterclasses"), displayFmt: (n) => String(Math.round(n)), icon: Briefcase, tip: "Capacity-building sessions delivered across all periods." },
             { label: "Total Attendees", num: headline("Total Attendees"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: Users, tip: "Cumulative participant attendance across all sessions." },
             { label: "Ventures Represented", num: headline("Ventures Represented"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: TrendingUp, tip: "Unique ventures with founder/team attendance." },
-            { label: "Female Participants", num: (() => { const f = headline("Female Participants"), t = headline("Total Attendees"); return f != null && t ? (f / t) * 100 : null; })(), displayFmt: (n) => `${Math.round(n)}%`, icon: WomanIcon, tip: "Share of female attendees." },
+            { label: "Female Participants", num: (() => { const f = headline("Female Participants"), t = headline("Total Attendees"); return f != null && t ? (f / t) * 100 : null; })(), displayFmt: (n) => `${Math.round(n)}%`, icon: WomanIcon, tip: "Share of female attendees. The target is a number of female attendees, so the line under the % counts people.", targetNoun: "female attendees" },
             { label: "Alumni Participants", num: headline("Alumni Participants"), displayFmt: (n) => `${Math.round(n)}%`, icon: CheckCircle2, tip: "Share of alumni attendees." },
             { label: "Inclusion Reach", num: headline("Inclusion Reach"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: Users, tip: "Share of participants with a disability or humanitarian (refugee / IDP) status. A participant counts if Disability Status = 1 (Yes) or Has Humanitarian Status = 1 (Yes). A participant with both counts once." },
             { label: "Attendance Rate", num: headline("Attendance Rate"), displayFmt: (n) => `${Math.round(n * 10) / 10}%`, icon: TrendingUp, tip: "Share of registered attendees who attended." },
@@ -615,9 +617,7 @@ export default function MasterclassesPage() {
             <ChartCard title="Satisfaction Score"
               sub="Participant satisfaction scores"
               accent={ORANGE_MC}
-              headerRight={
-                <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white flex-shrink-0">Cumulative Total</span>
-              }>
+>
               <ChartWithPlaceholder data={hasHentData ? satisfactionData : null} height={208}>
               <ResponsiveContainer width="100%" height={208}>
                 <BarChart data={satisfactionData} barCategoryGap="30%">
@@ -636,9 +636,7 @@ export default function MasterclassesPage() {
             <ChartCard title="Quality Dimensions & Recommendation"
               sub="Rating by quality dimension and likelihood to recommend"
               accent={VIOLET_MC}
-              headerRight={
-                <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white flex-shrink-0">Cumulative Total</span>
-              }>
+>
               <ChartWithPlaceholder data={hasHentData ? qualityDimensions : null} height={176}>
               <ResponsiveContainer width="100%" height={176}>
                 <BarChart data={qualityDimensions} layout="vertical" barCategoryGap="25%" margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
@@ -773,9 +771,10 @@ export default function MasterclassesPage() {
         )}
 
         {/* FOOTER */}
-        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} />
+        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} period={periodText(yearFilter)} />
 
       </div>
     </div>
+    </ChartPeriodProvider>
   );
 }

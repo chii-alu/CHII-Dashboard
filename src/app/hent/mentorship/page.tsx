@@ -20,6 +20,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Program Delivery & Performance": "Delivery",
@@ -94,6 +95,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       </div>
+      {!filterOptions && <ChartPeriodRow padding="8px 18px 0" />}
       {filterOptions && filterValue && onFilterChange && (
         <div style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
           <div style={{ position: "relative" }}>
@@ -329,6 +331,8 @@ export default function MentorshipPage() {
 
   const show = (category: string) => activeCategory === category;
   const [qualityYear, setQualityYear] = useState(ALL_PERIODS);
+  // Each chart's own period follows the main filter whenever it changes.
+  useFollowPeriod(yearFilter, setQualityYear);
   const qualityYearOptions = PERIOD_FILTER_OPTIONS;
   // Quality & Impact data: filled from the database once HENT rows exist; empty means "In coming data".
   const qualityRatings: { name: string; value: number }[] = [];
@@ -454,6 +458,7 @@ export default function MentorshipPage() {
   ];
 
   return (
+    <ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -473,7 +478,7 @@ export default function MentorshipPage() {
               <div className="chii-meta-row mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px]" style={{ color: "rgba(190,228,214,0.5)" }}>
                 <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> {periodText(yearFilter)}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span className="chii-meta-optional">{hasHentData ? `${mentorshipPrograms.length} programmes tracked` : "In coming data"}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
@@ -794,10 +799,11 @@ export default function MentorshipPage() {
         )}
 
         {/* FOOTER */}
-        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} />
+        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} period={periodText(yearFilter)} />
 
       </div>
       </div>
     </div>
+    </ChartPeriodProvider>
   );
 }

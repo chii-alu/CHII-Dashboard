@@ -10,7 +10,7 @@ import { HeaderStatsPanel, type HeaderStatCard } from "@/components/hemp/header-
 import { useDataSource, useSyncedAt } from "@/hooks/useDataSource";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useProgress } from "@/hooks/useProgress";
-import { HECO_BAR, HECO_GRID, HECO_NAVY, Panel, ProgrammeBanner, SectionTabs, formatPercent } from "@/components/heco/heco-shared";
+import { HECO_BAR, HECO_GRID, HECO_NAVY, Panel, ProgrammeBanner, SectionTabs, formatPercent, useHecoPeriod, HecoPeriodFilter } from "@/components/heco/heco-shared";
 
 const PROGRAMME = "Executive Courses";
 const CATEGORIES = [
@@ -38,11 +38,12 @@ type Programme = {
 export default function ExecutiveCoursesPage() {
   const dataSource = useDataSource("HECO");
   const syncedAt = useSyncedAt("HECO");
-  const progressRows = useProgress("HECO", PROGRAMME);
+  const hecoPeriod = useHecoPeriod();
+  const progressRows = useProgress("HECO", PROGRAMME, undefined, undefined, hecoPeriod.value);
   const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].name);
   const { data: programme } = useDashboardData<Programme>(
-    () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}`).then(r => r.json()),
-    []
+    () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}${hecoPeriod.param ? `&year=${hecoPeriod.param}` : ""}`).then(r => r.json()),
+    [hecoPeriod.param]
   );
 
   const headline = (label: string): number | null => programme?.headlines?.find(h => h.metric === label)?.value ?? null;
@@ -79,6 +80,7 @@ export default function ExecutiveCoursesPage() {
       />
 
       <div className="max-w-[1440px] mx-auto px-6 py-7 space-y-7">
+        <HecoPeriodFilter />
         <HeaderStatsPanel title="Programme Overview" progressRows={progressRows} columns={6} cards={statCards} />
 
         <SectionTabs categories={CATEGORIES} active={activeCategory} onChange={setActiveCategory} />
@@ -141,7 +143,7 @@ export default function ExecutiveCoursesPage() {
       </div>
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10">
-        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} />
+        <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
   );

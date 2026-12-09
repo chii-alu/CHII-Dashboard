@@ -32,6 +32,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Reach & Enterprise": "Reach & Ventures",
@@ -122,6 +123,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       </div>
+      {!filterOptions && <ChartPeriodRow padding="8px 18px 0" />}
       {filterOptions && filterValue && onFilterChange && (
         <div style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
           <div style={{ position: "relative" }}>
@@ -242,6 +244,19 @@ export default function HENTOverview() {
   const [filterEmploymentTrendYear, setFilterEmploymentTrendYear] = useState(ALL_PERIODS);
   const [filterQualityYear, setFilterQualityYear] = useState(ALL_PERIODS);
   const [filterQualityInclusionYear, setFilterQualityInclusionYear] = useState(ALL_PERIODS);
+  // Each chart's own period follows the main filter whenever it changes.
+  useFollowPeriod(filterYear, setFilterReachYear);
+  useFollowPeriod(filterYear, setFilterReachGenderYear);
+  useFollowPeriod(filterYear, setFilterInnovationYear);
+  useFollowPeriod(filterYear, setFilterInnovationFunnelYear);
+  useFollowPeriod(filterYear, setFilterVenturesYear);
+  useFollowPeriod(filterYear, setFilterVenturesFemaleYear);
+  useFollowPeriod(filterYear, setFilterFundingYear);
+  useFollowPeriod(filterYear, setFilterFundingTrendYear);
+  useFollowPeriod(filterYear, setFilterEmploymentYear);
+  useFollowPeriod(filterYear, setFilterEmploymentTrendYear);
+  useFollowPeriod(filterYear, setFilterQualityYear);
+  useFollowPeriod(filterYear, setFilterQualityInclusionYear);
 
   // Aggregations
   const hackPart = hackathons.reduce((s, h) => s + h.participants, 0);
@@ -324,6 +339,7 @@ export default function HENTOverview() {
   ];
 
   return (
+    <ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div style={{ backgroundColor: LIGHT_BG, minHeight: "100vh" }}>
       <PortalNav portal="hent" />
 
@@ -345,7 +361,7 @@ export default function HENTOverview() {
               <div className="chii-meta-row mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(190,228,214,0.5)" }}>
                 <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> {periodText(filterYear)}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
               </div>
@@ -963,9 +979,10 @@ export default function HENTOverview() {
         )}
 
         {/* FOOTER */}
-        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} />
+        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} period={periodText(filterYear)} />
 
       </div>
     </div>
+    </ChartPeriodProvider>
   );
 }

@@ -9,8 +9,8 @@ export const FILTER_YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
 /** Years reported in halves. */
 export const HALF_YEARS = FILTER_YEARS.filter(y => y >= 2026);
 
-/** Years with no targets: stat cards show no progress bar or target caption for these periods. */
-export const NO_TARGET_YEARS = [2025];
+/** Years with no targets (2025 and 2026; targets start in 2027): stat cards show no progress bar or target caption for these periods. */
+export const NO_TARGET_YEARS = [2025, 2026];
 
 export type Half = "H1" | "H2";
 

@@ -9,6 +9,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentT
 import { CHART, COLORS, TYPE } from "@/theme/tokens";
 import { trackDownload } from "@/lib/activity";
 import { getPortalTheme, type Portal, type PortalTheme } from "@/theme/portals";
+import { ChartPeriodRow } from "@/components/filters/chart-period";
 
 // ─── Portal theme context ────────────────────────────────────────────────────
 // A page declares its portal once; every primitive below then picks up the right
@@ -93,12 +94,14 @@ export function SectionHeader({ title, sub, accent }: {
 // ─── ChartCard ───────────────────────────────────────────────────────────────
 
 /** White card with a coloured header. Right-click downloads it as a PNG. */
-export function ChartCard({ title, sub, info, accent, headerRight, children }: {
+export function ChartCard({ title, sub, info, accent, headerRight, noPeriodFilter, children }: {
   title: string;
   sub?: string;
   info?: string;
   accent?: string;
   headerRight?: React.ReactNode;
+  /** The card has its own period picker (in headerRight), so the page's period filter isn't added. */
+  noPeriodFilter?: boolean;
   children: React.ReactNode;
 }) {
   const theme = usePortalTheme();
@@ -135,6 +138,8 @@ export function ChartCard({ title, sub, info, accent, headerRight, children }: {
         </div>
         {headerRight}
       </div>
+      {/* The page's period filter (inside a ChartPeriodProvider only). */}
+      {!noPeriodFilter && <ChartPeriodRow padding="10px 20px 0" />}
       <div className="p-5">{children}</div>
     </div>
   );

@@ -19,6 +19,9 @@ export interface HeaderStatCard {
   pace?: boolean;
   paceA?: number;
   paceT?: number;
+  /** The card shows a % but its target is a head count: names the people, so the caption reads
+   *  "50 of 133 female attendees targeted" (see progressInsight). */
+  targetNoun?: string;
 }
 
 export interface HeaderStatsPanelProps {
@@ -67,7 +70,7 @@ export function HeaderStatsPanel({
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
   // With progress rows, the progress data alone decides the bar and caption; hardcoded sub-text is never shown.
   const insightOf = (card: HeaderStatCard): ProgressInsight | null =>
-    progressRows ? progressInsight(progressFor(progressRows, card.label)) : null;
+    progressRows ? progressInsight(progressFor(progressRows, card.label), { countNoun: card.targetNoun }) : null;
 
   return (
     <div>

@@ -13,7 +13,7 @@ import PortalFooter from "@/components/layout/portal-footer";
 import SectionPills from "@/components/filters/section-pills";
 import { DonutRing } from "@/components/charts/donut-chart";
 import { PeriodPicker } from "@/components/filters/period-picker";
-import { ALL_PERIODS } from "@/lib/filter-years";
+import { ALL_PERIODS, periodText } from "@/lib/filter-years";
 import { Briefcase, Banknote, Lightbulb, Rocket, TrendingUp, Users } from "lucide-react";
 import { useState } from "react";
 import {
@@ -21,6 +21,7 @@ import {
 } from "recharts";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 // ─── Theme (HENT green) ──────────────────────────────────────────────────────
 const HERO     = "#2D6A4F";
 const BRAND    = "#2D6A4F";
@@ -123,6 +124,7 @@ export default function IncubatorProgramPage() {
   const scaleByCountry: { name: string; value: number }[] = [];
 
   return (
+    <ChartPeriodProvider value={period} onChange={setPeriod} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <PortalThemeProvider portal="hent">
     <div className="min-h-screen" style={{ backgroundColor: "#f8fafc" }}>
       <PortalNav portal="hent" />
@@ -145,7 +147,7 @@ export default function IncubatorProgramPage() {
               <div className="chii-meta-row mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px]" style={{ color: "rgba(190,228,214,0.5)" }}>
                 <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> {periodText(period)}</span>
               </div>
             </div>
           </div>
@@ -279,9 +281,10 @@ export default function IncubatorProgramPage() {
           </div>
         </section>
 
-        <PortalFooter synced={syncedAt} source={dataSource} portal="hent" />
+        <PortalFooter synced={syncedAt} source={dataSource} portal="hent" period={periodText(period)} />
       </div>
     </div>
     </PortalThemeProvider>
+    </ChartPeriodProvider>
   );
 }

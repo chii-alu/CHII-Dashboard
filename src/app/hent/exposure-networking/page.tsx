@@ -29,6 +29,7 @@ import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -194,6 +195,7 @@ export default function ExposureNetworkingPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   return (
+    <ChartPeriodProvider value={fYear} onChange={setFYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <PortalThemeProvider portal="hent">
     <div className="min-h-screen" style={{ backgroundColor: "#f8fafc" }}>
       <PortalNav portal="hent" />
@@ -216,7 +218,7 @@ export default function ExposureNetworkingPage() {
               <div className="chii-meta-row mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px]" style={{ color: "rgba(190,228,214,0.5)" }}>
                 <span className="chii-meta-optional"><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
-                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+                <span><span style={{ color: "rgba(190,228,214,0.8)", fontWeight: 600 }}>Period:</span> {periodText(fYear)}</span>
                 <span aria-hidden="true" className="chii-meta-sep">·</span>
                 <span className="chii-meta-optional">{hasHentData ? `${D.events} events · ${D.founders} founder placements` : "In coming data"}</span>
               </div>
@@ -498,10 +500,11 @@ export default function ExposureNetworkingPage() {
           </div>
         </section>
 
-        <PortalFooter synced={syncedAt} source={dataSource} portal="hent" />
+        <PortalFooter synced={syncedAt} source={dataSource} portal="hent" period={periodText(fYear)} />
 
       </div>
     </div>
     </PortalThemeProvider>
+    </ChartPeriodProvider>
   );
 }

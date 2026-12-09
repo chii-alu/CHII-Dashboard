@@ -52,6 +52,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
+import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -130,6 +131,7 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
+      <ChartPeriodRow />
       <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{children}</div>
     </div>
   );
@@ -348,6 +350,7 @@ export default function EntrepreneurshipPage() {
   }, []);
 
   return (
+    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
 
       {/* ── Header ─────────────────────────────────────── */}
@@ -692,5 +695,6 @@ export default function EntrepreneurshipPage() {
         .ent-row:hover { background-color: rgba(24,95,165,0.07) !important; }
       `}</style>
     </div>
+    </ChartPeriodProvider>
   );
 }

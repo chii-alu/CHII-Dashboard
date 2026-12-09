@@ -24,6 +24,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 import { useHentHeadline } from "@/lib/hent-headlines";
 import { useHentRows, tableRows } from "@/lib/hent-rows";
+import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const hackathons: any[] = [];
@@ -269,6 +270,7 @@ export default function HackathonsPage() {
 
   // â”€â”€â”€ render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
+    <ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -296,7 +298,7 @@ export default function HackathonsPage() {
             <div className="chii-meta-row mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px]" style={{ color: "rgba(181,212,244,0.5)" }}>
               <span className="chii-meta-optional"><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
-              <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> 2025–2030</span>
+              <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {periodText(filterYear)}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
               <span className="chii-meta-optional">{hasHentData ? `${total.events} hackathons tracked` : "In coming data"}</span>
               <span aria-hidden="true" className="chii-meta-sep">·</span>
@@ -548,9 +550,7 @@ export default function HackathonsPage() {
             <ChartCard title="Satisfaction Score"
               sub="Participant satisfaction scores"
               accent={SKY}
-              headerRight={
-                <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white flex-shrink-0">Cumulative Total</span>
-              }>
+>
               <ChartWithPlaceholder data={hasHentData ? satisfactionData : null} height={208}>
               <ResponsiveContainer width="100%" height={208}>
                 <BarChart data={satisfactionData} barCategoryGap="30%">
@@ -568,9 +568,7 @@ export default function HackathonsPage() {
             <ChartCard title="Quality Dimensions & Recommendation"
               sub="Rating by quality dimension and likelihood to recommend"
               accent={VIOLET}
-              headerRight={
-                <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white flex-shrink-0">Cumulative Total</span>
-              }>
+>
               <ChartWithPlaceholder data={hasHentData ? qualityDimensions : null} height={176}>
               <ResponsiveContainer width="100%" height={176}>
                 <BarChart data={qualityDimensions} layout="vertical" barCategoryGap="25%" margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
@@ -734,9 +732,10 @@ export default function HackathonsPage() {
         </section>
 
         {/* â”€â”€ FOOTER STRIP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
-        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} />
+        <PortalFooter source={dataSource} portal="hent" synced={syncedAt} period={periodText(filterYear)} />
 
       </div>
     </div>
+    </ChartPeriodProvider>
   );
 }

@@ -1,11 +1,14 @@
 "use client";
 // Shared HECO pieces: the same header, footer, data hooks and card design as the HEMP dashboard.
 import { chartClick } from "@/lib/download-chart";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ChartPeriodProvider, useChartPeriod } from "@/components/filters/chart-period";
+import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
+import { FilterButton } from "@/components/hemp/filter-button";
 import { Info, ChevronDown } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { progressName } from "@/lib/progressLabels";
-import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, halfOfMonth } from "@/lib/filter-years";
+import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod, parsePeriod, periodText, periodParam, halfOfMonth } from "@/lib/filter-years";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 export const HECO_NAVY = "#042C53";
@@ -16,15 +19,48 @@ export const HECO_BRAND = "#14306B";
 export const HECO_BRAND_DK = "#0C447C";
 export const HECO_LIGHT_BORDER = "rgba(16, 44, 94, 0.12)";
 
-/** Current-total actual headlines for a HECO section (or one intervention). Returns a lookup by card label. */
+/** The HECO period filter, shared by every HECO page (kept in the HECO layout, so it stays as you move
+ *  between pages). Charts, stat cards, the header and the footer all follow it. */
+export function HecoPeriodRoot({ children }: { children: ReactNode }) {
+  const [period, setPeriod] = useState(ALL_PERIODS);
+  return (
+    <ChartPeriodProvider value={period} onChange={setPeriod} accent={HECO_BRAND} dark={HECO_BRAND_DK} border={HECO_LIGHT_BORDER}>
+      {children}
+    </ChartPeriodProvider>
+  );
+}
+
+/** The chosen HECO period: the filter value, the text for headers/footers and the API `year` parameter. */
+export function useHecoPeriod() {
+  const ctx = useChartPeriod();
+  const value = ctx?.value ?? ALL_PERIODS;
+  return { value, set: ctx?.onChange ?? (() => {}), text: periodText(value), param: periodParam(value) };
+}
+
+/** The page's Filters button (period), right-aligned above the stat cards, as on HEMP. */
+export function HecoPeriodFilter() {
+  const { value, set } = useHecoPeriod();
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ display: "flex", justifyContent: "flex-end", position: "relative" }}>
+      <div style={{ position: "relative" }}>
+        <FilterButton activeFilterCount={value === ALL_PERIODS ? 0 : 1} isOpen={open} onClick={() => setOpen(o => !o)} />
+        <PeriodFilterPanel isOpen={open} period={value} onPeriodChange={set} onReset={() => set(ALL_PERIODS)} />
+      </div>
+    </div>
+  );
+}
+
+/** Actual headlines for a HECO section (or one intervention) in the chosen period. Returns a lookup by card label. */
 export function useHecoHeadlines(intervention?: string) {
+  const { param } = useHecoPeriod();
   const { data } = useDashboardData<{ headlines: { metric: string; value: number }[] }>(
     () => {
       const section = intervention ? "Intervention" : "At a Glance";
-      const query = `dashboard=HECO&section=${encodeURIComponent(section)}${intervention ? `&intervention=${encodeURIComponent(intervention)}` : ""}`;
+      const query = `dashboard=HECO&section=${encodeURIComponent(section)}${intervention ? `&intervention=${encodeURIComponent(intervention)}` : ""}${param ? `&year=${param}` : ""}`;
       return fetch(`/api/dashboard-section?${query}`).then(r => r.json());
     },
-    [intervention]
+    [intervention, param]
   );
   return (cardLabel: string): number | null => {
     const name = progressName(cardLabel);
@@ -63,9 +99,11 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
   const [tip, setTip] = useState(false);
   const [open, setOpen] = useState(false);
   const [ownValue, setOwnValue] = useState(ALL_PERIODS);
+  const page = useChartPeriod();
   const options = filterOptions ?? PERIOD_FILTER_OPTIONS;
-  const value = filterValue ?? ownValue;
-  const choose = onFilterChange ?? setOwnValue;
+  // With no filter of its own the chart shows the page's period, and changing it changes the page filter.
+  const value = filterValue ?? page?.value ?? ownValue;
+  const choose = onFilterChange ?? page?.onChange ?? setOwnValue;
   const tipText = info ?? subtitle;
 
   return (
@@ -135,6 +173,7 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
 
 /** The programme page banner: title, subtitle, data source and last updated. */
 export function ProgrammeBanner({ title, subtitle, dataSource, syncedAt, headerDesign }: { title: string; subtitle: string; dataSource: string; syncedAt: string; headerDesign: React.ReactNode }) {
+  const { text: periodLabel } = useHecoPeriod();
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2">
       <header style={{ position: "relative", overflow: "hidden", backgroundColor: HECO_HERO, borderRadius: 12, minHeight: 120, display: "flex", alignItems: "center" }}>
@@ -145,6 +184,8 @@ export function ProgrammeBanner({ title, subtitle, dataSource, syncedAt, headerD
             <p className="text-[13px] mt-2 font-medium" style={{ color: "rgba(215,225,245,0.8)" }}>{subtitle}</p>
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px]" style={{ color: "rgba(215,225,245,0.5)" }}>
               <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Data source:</span> {dataSource}</span>
+              <span aria-hidden="true">·</span>
+              <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Period:</span> {periodLabel}</span>
               <span aria-hidden="true">·</span>
               <span><span style={{ color: "rgba(181,212,244,0.8)", fontWeight: 600 }}>Last updated:</span> {syncedAt}</span>
             </div>

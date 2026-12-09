@@ -57,6 +57,7 @@ import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import RankedBars from "@/components/charts/ranked-bars";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
+import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -133,6 +134,7 @@ function Panel({ id, title, subtitle, info, children }: {
           <p style={{ fontSize: 9.5, color: "rgba(181,212,244,0.7)", marginTop: 1 }}>{subtitle}</p>
         </div>
       </div>
+      <ChartPeriodRow />
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }}
         data-chart-body onClick={chartClick(title)}
         title="Click to download as PNG"><ChartSaveButton title={title} />
@@ -472,6 +474,7 @@ export default function OutreachPage() {
   );
 
   return (
+    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
 
       {/* ── Header ─────────────────────────────────────── */}
@@ -498,9 +501,9 @@ export default function OutreachPage() {
               tooltip="Number of participants who are also mission (degree) students." />
             <StatsKpiCard missingText={supabaseData === null ? "" : "In coming data"} label="Female Participants" progress={progressInsight(progressFor(progressRows, "Female Participants"))} num={femaleParticipants} displayFmt={(n) => Math.round(n).toLocaleString()} sub="Across outreach programmes" Icon={WomanIcon}
               tooltip="Female participants across outreach interventions in scope." />
-            <StatsKpiCard missingText={supabaseData === null ? "" : "–"} label="Refugee / IDP" progress={progressInsight(progressFor(progressRows, "Refugee / IDP"))} num={inclusion.refugee} displayFmt={(n) => `${(Math.round((n + Number.EPSILON) * 10) / 10).toFixed(1)}%`} sub={inclusion.refugeeCount !== null && inclusion.total ? `${Math.round(inclusion.refugeeCount).toLocaleString()} of ${Math.round(inclusion.total).toLocaleString()} participants` : "Of participants"} Icon={Shield}
+            <StatsKpiCard missingText={supabaseData === null ? "" : "–"} label="Refugee / IDP" progress={progressInsight(progressFor(progressRows, "Refugee / IDP"), { countNoun: "refugee / IDP participants" })} num={inclusion.refugee} displayFmt={(n) => `${(Math.round((n + Number.EPSILON) * 10) / 10).toFixed(1)}%`} sub={inclusion.refugeeCount !== null && inclusion.total ? `${Math.round(inclusion.refugeeCount).toLocaleString()} of ${Math.round(inclusion.total).toLocaleString()} participants` : "Of participants"} Icon={Shield}
               tooltip="Refugee / IDP participants as a share of total participants (count ÷ total participants for the selected period)." />
-            <StatsKpiCard missingText={supabaseData === null ? "" : "–"} label="Persons w/ Disability" progress={progressInsight(progressFor(progressRows, "Persons w/ Disability"))} num={inclusion.pwd} displayFmt={(n) => `${(Math.round((n + Number.EPSILON) * 10) / 10).toFixed(1)}%`} sub={inclusion.pwdCount !== null && inclusion.total ? `${Math.round(inclusion.pwdCount).toLocaleString()} of ${Math.round(inclusion.total).toLocaleString()} participants` : "Of participants"} Icon={Accessibility}
+            <StatsKpiCard missingText={supabaseData === null ? "" : "–"} label="Persons w/ Disability" progress={progressInsight(progressFor(progressRows, "Persons w/ Disability"), { countNoun: "participants with a disability" })} num={inclusion.pwd} displayFmt={(n) => `${(Math.round((n + Number.EPSILON) * 10) / 10).toFixed(1)}%`} sub={inclusion.pwdCount !== null && inclusion.total ? `${Math.round(inclusion.pwdCount).toLocaleString()} of ${Math.round(inclusion.total).toLocaleString()} participants` : "Of participants"} Icon={Accessibility}
               tooltip="Participants with a disability as a share of total participants (count ÷ total participants for the selected period)." />
           </div>
 
@@ -765,5 +768,6 @@ export default function OutreachPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={periodLabel} />
       </div>
     </div>
+    </ChartPeriodProvider>
   );
 }

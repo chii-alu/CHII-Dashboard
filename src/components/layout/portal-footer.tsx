@@ -9,12 +9,15 @@ export default function PortalFooter({
   portal,
   source,
   synced = "04 Jun 2026, EAT",
+  period,
 }: {
   portal: Portal;
   /** Defaults to the portal's consolidated database. Only pass this to name a
    *  narrower source — every page should normally use the default. */
   source?: string;
   synced?: string;
+  /** The period the page's main filter shows (e.g. "2025–2030", "H1 2026"); left out when not given. */
+  period?: string;
 }) {
   const theme = getPortalTheme(portal);
   const sourceLabel = source ?? DATA_SOURCE[portal];
@@ -46,6 +49,14 @@ export default function PortalFooter({
           <span className="text-[12px] sm:text-[13px]" style={{ color: theme.heroText }}>
             <span style={{ color: theme.heroAccent, fontWeight: 600 }}>Source:</span> {sourceLabel}
           </span>
+          {period && (
+            <>
+              <span className="chii-meta-sep text-[12px] sm:text-[13px]" style={{ color: theme.heroText, opacity: 0.6 }}>|</span>
+              <span className="text-[12px] sm:text-[13px]" style={{ color: theme.heroText }}>
+                <span style={{ color: theme.heroAccent, fontWeight: 600 }}>Period:</span> {period}
+              </span>
+            </>
+          )}
           <span className="chii-meta-sep text-[12px] sm:text-[13px]" style={{ color: theme.heroText, opacity: 0.6 }}>|</span>
           <a href="mailto:patadja@si.alueducation.com" className="text-[12px] sm:text-[13px]"
             style={{ fontWeight: 600, color: "white", border: `1px solid ${theme.heroAccent}66`, borderRadius: 6, padding: "4px 11px", textDecoration: "none", whiteSpace: "nowrap" }}>
