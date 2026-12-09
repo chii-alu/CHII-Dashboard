@@ -377,6 +377,8 @@ function MapContainer({
         attributionControl: false,
         cooperativeGestures: true,
       });
+      // Zoom in / out buttons (top right; Reset sits top left).
+      map.current.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
       map.current.on("style.load", () => {
         mapReady.current = true;

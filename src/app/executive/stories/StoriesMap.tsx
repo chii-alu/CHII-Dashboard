@@ -100,6 +100,8 @@ export default function StoriesMap({ stories, cluster, onSelect }: {
         scrollZoom: true,
         cooperativeGestures: true
       });
+      // Zoom in / out buttons (top right; Reset sits top left).
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
       // style.load fires once the map style is ready; the markers are drawn then.
       map.on("style.load", () => {
@@ -320,6 +322,7 @@ export default function StoriesMap({ stories, cluster, onSelect }: {
       scrollZoom: true,
       cooperativeGestures: true
     });
+    newMap.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
 
     newMap.on("load", () => {
       renderMarkers(newMap, stories, cluster);

@@ -107,6 +107,8 @@ export function PhoneMap({
         interactive: full,
         cooperativeGestures: false,
       });
+      // Full map: zoom in / out buttons on the right, below the layer chips (see .chii-phone-map in globals.css).
+      if (full) m.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = m;
       m.on("load", () => { if (!cancelled) setReady(true); });
       if (full) m.on("click", () => setSelected(null));
@@ -207,7 +209,7 @@ export function PhoneMap({
     : [];
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#1f2937" }}>
+    <div className="chii-phone-map" style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#1f2937" }}>
       <div ref={box} style={{ position: "absolute", inset: 0 }} />
 
       {/* Back + layer chips */}

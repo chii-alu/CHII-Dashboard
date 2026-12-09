@@ -199,6 +199,8 @@ function HentMap({ countries }: { countries: HentCountry[] }) {
         attributionControl: false,
         cooperativeGestures: false,
       });
+      // Zoom in / out buttons (top right; Reset sits top left).
+      map.current.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
       map.current.on("style.load", () => renderMarkers(countriesRef.current));
     })();
     return () => {

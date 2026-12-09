@@ -334,3 +334,9 @@ html {
 @media (min-width: 641px) and (max-width: 1023px) {
   div.chii-table-figures[style] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
+
+/* Map zoom buttons (+ / −): white, rounded, like the Reset button. On the full phone map they sit
+   on the right below the layer chips. */
+.mapboxgl-ctrl-group { border-radius: 8px !important; box-shadow: 0 2px 8px rgba(0,0,0,0.18) !important; }
+.mapboxgl-ctrl-group button { width: 32px !important; height: 32px !important; }
+.chii-phone-map .mapboxgl-ctrl-top-right { top: 46px; }

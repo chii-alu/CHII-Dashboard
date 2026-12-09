@@ -66,6 +66,8 @@ export default function HecoMap({ intervention }: { intervention?: string }) {
         attributionControl: false,
         cooperativeGestures: true,
       });
+      // Zoom in / out buttons (top right; Reset sits top left).
+      map.current.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
       map.current.on("style.load", () => {
         ready.current = true;
         draw(latest.current);
