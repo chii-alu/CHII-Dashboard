@@ -109,7 +109,9 @@ const WORKCAT_COLOR: Record<string, string> = {
   "Full-time": "#102C5E", "Part-time": "#479BD6", "Contract": "#D45F2C",
   "Internship": "#E0A458", "Self-employed": "#D17A86", "Enterprise": "#A81B2D",
   "Permanent": "#102C5E", "Freelance": "#479BD6", "Seasonal": "#E0A458",
+  "Temporary": "#D45F2C", "Stability not known": "#9CA3AF",
 };
+const JOB_CATEGORY_NAMES = ["Full-time", "Part-time", "Seasonal"];
 const JOBCAT_COLOR: Record<string, string> = { New: "#102C5E", Additional: "#479BD6", Improved: "#A81B2D" };
 /* trend reporting window: 2022 → 2026 */
 const TREND_YEARS = FILTER_YEARS;
@@ -448,7 +450,13 @@ export default function YouthInWorkPage() {
       primarySecondary: primaryJobs !== null && secondaryJobs !== null
         ? [{ name: "Primary Jobs", Total: primaryJobs }, { name: "Secondary Jobs", Total: secondaryJobs }]
         : null,
-      byCategory: items(rows, "Job Categories - Full-Time, Part-Time, Seasonal"),
+      // Full-time / Part-time / Seasonal, plus "Stability not known" (stored only under Work Stability).
+      byCategory: (() => {
+        const cats = (items(rows, "Job Categories - Full-Time, Part-Time, Seasonal") ?? []).filter(d => JOB_CATEGORY_NAMES.includes(d.name));
+        const unknown = (items(rows, "Work Stability (Primary + Secondary)") ?? []).filter(d => d.name === "Stability not known");
+        const all = [...cats, ...unknown];
+        return all.length ? all : null;
+      })(),
       createdByProgram: items(rows, "Jobs Created By Pillar", { nameOf: r => r.pillar ?? r.item })?.map(d => ({ program: d.name, jobs: d.value })) ?? null,
       // Totals only: the gender rows ("New - Female") are a split of these.
       jobCategories: items(rows, "Job Categories - New, Additional, Improved")?.filter(d => !d.name.includes(" - ")) ?? null,
@@ -752,11 +760,11 @@ export default function YouthInWorkPage() {
 
           {/* Jobs by category + jobs created by program (with legends) */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
-            <Panel title="Jobs by Category" subtitle="Full-time · Part-time · Seasonal"
-              info="Distribution of jobs by employment category type.">
-              <ChartWithPlaceholder data={(jobs.byCategory || []).filter((d: any) => ["Full-time", "Part-time", "Seasonal"].includes(d.name))} height={300}>
+            <Panel title="Jobs by Category" subtitle="Full-time · Part-time · Seasonal · Stability not known"
+              info="Distribution of jobs by employment category type. Stability not known: jobs where it was not recorded whether the work is stable (from the Work Stability numbers).">
+              <ChartWithPlaceholder data={(jobs.byCategory || [])} height={300}>
                 {(jobs.byCategory || []).length > 0 && (
-                  <Donut data={(jobs.byCategory || []).filter((d: any) => ["Full-time", "Part-time", "Seasonal"].includes(d.name))} colors={WORKCAT_COLOR} total={(jobs.byCategory || []).filter((d: any) => ["Full-time", "Part-time", "Seasonal"].includes(d.name)).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Jobs" height={300} legendPercent />
+                  <Donut data={(jobs.byCategory || [])} colors={WORKCAT_COLOR} total={(jobs.byCategory || []).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Jobs" height={300} legendPercent />
                 )}
               </ChartWithPlaceholder>
             </Panel>
