@@ -112,7 +112,7 @@ const WORKCAT_COLOR: Record<string, string> = {
   "Temporary": "#D45F2C", "Stability not known": "#9CA3AF",
 };
 const JOB_CATEGORY_NAMES = ["Full-time", "Part-time", "Seasonal"];
-const JOBCAT_COLOR: Record<string, string> = { New: "#102C5E", Additional: "#479BD6", Improved: "#A81B2D" };
+const JOBCAT_COLOR: Record<string, string> = { New: "#102C5E", Additional: "#479BD6", Improved: "#A81B2D", "Job category not known": "#9CA3AF" };
 /* trend reporting window: 2022 → 2026 */
 const TREND_YEARS = FILTER_YEARS;
 const EMPLOYER_PALETTE = ["#102C5E", "#479BD6", "#D17A86", "#E0A458", "#A81B2D"];
@@ -683,8 +683,8 @@ export default function YouthInWorkPage() {
               </ResponsiveContainer>
             </ChartWithPlaceholder>
           </Panel>
-          <Panel id="job-categories" title="Job Categories" subtitle="New · Additional · Improved"
-            info="New: first job or re-entry after a break. Additional: a second income source alongside existing work. Improved: better pay, conditions, or advancement.">
+          <Panel id="job-categories" title="Job Categories" subtitle="New · Additional · Improved · Job category not known"
+            info="New: first job or re-entry after a break. Additional: a second income source alongside existing work. Improved: better pay, conditions, or advancement. Job category not known: jobs where the category was not recorded.">
             <ChartWithPlaceholder data={jobs.jobCategories || []} height={250}>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={jobs.jobCategories || []} margin={{ top: 18, right: 12, bottom: 0, left: -10 }} barCategoryGap="34%">
