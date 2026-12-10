@@ -326,6 +326,7 @@ export default function HENTVentures() {
         {/* ════ TOP STATS HEADER ════ */}
         <HeaderStatsPanel
         progressRows={progressRows}
+          columns={6}
           title="Portfolio Overview"
           cards={[
             { label: "Ventures Supported", num: headline("Total of Ventures Supported"), displayFmt: (n) => Math.round(n).toLocaleString(), icon: Briefcase, tip: "Ventures supported across the HENT portfolio." },

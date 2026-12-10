@@ -31,6 +31,8 @@ export interface HeaderStatsPanelProps {
   cards: HeaderStatCard[];
   // Live progress rows from v_progress (see useProgress). When given, each card shows its progress bar and caption.
   progressRows?: Record<string, ProgressRow>;
+  /** Fixed number of cards per row (all cards the same width); without it the cards wrap to fit. */
+  columns?: number;
 }
 
 // Shared progress colours (same on every dashboard).
@@ -67,6 +69,7 @@ export function HeaderStatsPanel({
   description,
   cards,
   progressRows,
+  columns,
 }: HeaderStatsPanelProps) {
   const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
   // With progress rows, the progress data alone decides the bar and caption; hardcoded sub-text is never shown.
@@ -89,14 +92,11 @@ export function HeaderStatsPanel({
       </div>
 
       {/* Cards Grid - flex row with auto-wrap and gap (two across on phones: .chii-kpi-row) */}
-      <div className="chii-kpi-row" style={{
-        display: "flex",
-        gap: 12,
-        flexWrap: "wrap",
-        marginBottom: 24,
-      }}>
+      <div className="chii-kpi-row" style={columns
+        ? { display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 12, marginBottom: 24 }
+        : { display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
         {cards.map((card, idx) => (
-          <div key={idx} style={{
+          <div key={idx} style={columns ? { minWidth: 0, minHeight: 0 } : {
             flex: "1 1 auto",
             minWidth: 160,
             minHeight: 0,
@@ -114,6 +114,8 @@ export function HeaderStatsPanel({
                 overflow: "visible",
                 transition: "all 0.2s ease",
                 boxShadow: hoveredCardIdx === idx ? "0 2px 8px rgba(0,0,0,0.08)" : "none",
+                height: columns ? "100%" : undefined,
+                boxSizing: "border-box",
               }}
               onMouseEnter={() => setHoveredCardIdx(idx)}
               onMouseLeave={() => setHoveredCardIdx(null)}
