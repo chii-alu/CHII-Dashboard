@@ -713,12 +713,12 @@ export default function HEMPInternships() {
           nowrap={false}
           cards={[
             {
-              label: "Total Applicants",
-              num: headlineFor("Total Applicants"),
+              label: "Total Internships",
+              num: headlineFor("Total Internships"),
               icon: Users,
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
-              tip: "Total students who applied for internships",
+              tip: "Total internships",
             },
             {
               label: "Unique Participants",
