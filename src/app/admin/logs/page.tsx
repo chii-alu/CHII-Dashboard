@@ -99,6 +99,9 @@ function dur(seconds: number): string {
 }
 const mins = (seconds: number) => Math.round((seconds / 60) * 10) / 10;
 
+/** Pages shown in a collapsed visit path before "+N more". */
+const PATH_PREVIEW = 4;
+
 export default function LogsPage() {
   const [activity, setActivity] = useState<Act[]>([]);
   const [security, setSecurity] = useState<Sec[]>([]);
@@ -115,6 +118,9 @@ export default function LogsPage() {
   const [period, setPeriod] = useState("30");
   const [dashboard, setDashboard] = useState("All");
   const [query, setQuery] = useState("");
+  // Visits table: each path starts collapsed to its first few pages.
+  const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
+  const [allPathsOpen, setAllPathsOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -593,26 +599,48 @@ export default function LogsPage() {
                 <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 940 }}>
                   <thead><tr>
                     <th style={th}>Started</th><th style={th}>Email</th><th style={{ ...th, textAlign: "right" }}>Time in use</th>
-                    <th style={{ ...th, textAlign: "right" }}>Pages</th><th style={th}>Path through the dashboards</th>
+                    <th style={{ ...th, textAlign: "right" }}>Pages</th>
+                    <th style={th}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                        Path through the dashboards
+                        <button type="button" onClick={() => { setAllPathsOpen(o => !o); setOpenPaths(new Set()); }}
+                          style={{ fontSize: 10.5, fontWeight: 600, color: "#002147", background: "#F3F4F6", border: "1px solid #E5E7EB", borderRadius: 6, padding: "2px 8px", cursor: "pointer", textTransform: "none", letterSpacing: 0 }}>
+                          {allPathsOpen ? "Collapse all" : "Expand all"}
+                        </button>
+                      </span>
+                    </th>
                   </tr></thead>
                   <tbody>
-                    {visits.slice(0, 200).map(v => (
-                      <tr key={`${v.user}-${v.start}`}>
+                    {visits.slice(0, 200).map(v => {
+                      const key = `${v.user}-${v.start}`;
+                      const open = allPathsOpen !== openPaths.has(key);
+                      const shown = open ? v.views : v.views.slice(0, PATH_PREVIEW);
+                      const hidden = v.views.length - shown.length;
+                      const toggle = () => setOpenPaths(prev => { const n = new Set(prev); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+                      return (
+                      <tr key={key}>
                         <td style={{ ...td, whiteSpace: "nowrap" }}><div>{fmtTime(new Date(v.start).toISOString())}</div><div style={{ fontSize: 11, color: "#6B7280" }}>open for {dur((v.end - v.start) / 1000)}</div></td>
                         <td style={{ ...td, fontWeight: 600 }}>{v.email}</td>
                         <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>{dur(v.seconds)}</td>
                         <td style={{ ...td, textAlign: "right" }}>{v.views.length}{v.downloads ? <span style={{ display: "block", fontSize: 11, color: "#6B7280" }}>{v.downloads} downloaded</span> : null}</td>
                         <td style={{ ...td, fontSize: 11.5, lineHeight: 1.7 }}><div style={{ display: "flex", flexWrap: "wrap", columnGap: 0, rowGap: 2 }}>
-                          {v.views.map((a, i) => (
+                          {shown.map((a, i) => (
                             <span key={a.id} style={{ whiteSpace: "nowrap" }}>
                               {i > 0 && <span style={{ color: "#9CA3AF", margin: "0 5px" }}>→</span>}
                               <span style={{ color: DASH_COLOR[dashboardOf(a.path)], fontWeight: 700 }}>{dashboardOf(a.path)}</span> {pageOf(a.path)}
                               <span style={{ color: "#9CA3AF" }}> ({dur(a.seconds)})</span>
                             </span>
                           ))}
+                          {v.views.length > PATH_PREVIEW && (
+                            <button type="button" onClick={toggle}
+                              style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: "#2563EB", background: "none", border: "none", padding: 0, cursor: "pointer", whiteSpace: "nowrap" }}>
+                              {open ? "Show less ▲" : `+${hidden} more ▼`}
+                            </button>
+                          )}
                         </div></td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
                 {loaded && visits.length === 0 && <Empty text="No visits in this period" />}
