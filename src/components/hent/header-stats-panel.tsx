@@ -77,7 +77,7 @@ export function HeaderStatsPanel({
     progressRows ? progressInsight(progressFor(progressRows, card.label), { countNoun: card.targetNoun }) : null;
 
   return (
-    <div>
+    <div data-tour="cards">
       {/* Section Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>

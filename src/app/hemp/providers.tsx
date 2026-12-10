@@ -21,7 +21,6 @@ function HEMPRefine({ children }: { children: React.ReactNode }) {
       dataProvider={dataProvider}
       resources={[
         { name: "overview",         list: "/hemp",                  meta: { label: "Overview"         } },
-        { name: "healthx",          list: "/hemp/healthx",          meta: { label: "HealthX"          } },
         { name: "internships",      list: "/hemp/internships",      meta: { label: "Internships"      } },
         { name: "mission-students", list: "/hemp/mission-students", meta: { label: "Mission Students" } },
       ]}

@@ -131,7 +131,7 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
         </div>
       </div>
 
-      <div style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
+      <div data-tour="chart-filter" style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
         <div style={{ position: "relative" }}>
           <button
             onClick={() => setOpen(!open)}

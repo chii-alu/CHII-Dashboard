@@ -497,7 +497,7 @@ export default function OutreachPage() {
             <StatsKpiCard missingText={supabaseData === null ? "" : "In coming data"} label="Total Participants" progress={progressInsight(progressFor(progressRows, "Total Participants"))} num={kpis.total} sub="People reached in scope" Icon={Users}
               tooltip="Unique participants engaged across CHII outreach interventions within the current filters." />
             <StatsKpiCard missingText={supabaseData === null ? "" : "In coming data"} label="Interventions" progress={progressInsight(progressFor(progressRows, "Interventions"))} num={kpis.interventionCount} sub="Active outreach programs" Icon={Layers}
-              tooltip="Distinct outreach interventions in scope (HealthX, Masterclasses, Mentorship, Hackathons, and more)." />
+              tooltip="Distinct outreach interventions in scope (Masterclasses, Mentorship, Hackathons, and more)." />
             <StatsKpiCard missingText={supabaseData === null ? "" : "In coming data"} label="Mission Students" progress={progressInsight(progressFor(progressRows, "Mission Students"))} num={kpis.missionCount} sub="Also degree / mission students" Icon={BookOpen}
               tooltip="Number of participants who are also mission (degree) students." />
             <StatsKpiCard missingText={supabaseData === null ? "" : "In coming data"} label="Female Participants" progress={progressInsight(progressFor(progressRows, "Female Participants"))} num={femaleParticipants} displayFmt={(n) => Math.round(n).toLocaleString()} sub="Across outreach programmes" Icon={WomanIcon}

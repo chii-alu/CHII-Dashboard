@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LayoutGrid, ChevronDown, Download, LogOut, Sun, Moon, BookOpen } from "lucide-react";
 import { DashboardGuide } from "@/components/auth/dashboard-guide";
+import { DashboardTour } from "@/components/layout/dashboard-tour";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
@@ -140,7 +141,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         )}
 
         {/* Tab navigation — full row once there's room for all tabs, collapses to a hamburger menu below */}
-        <nav className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+        <nav data-tour="tabs" className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
           {tabs.map((tab) => {
             const isActive = tab.label === activeLabel;
             return (
@@ -171,7 +172,8 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
 
         {guide && (<>{/* Guide to the dashboards (same pop-up as the sign-in page) */}
         <button
-          title="Guide to the dashboards"
+          data-tour="guide"
+            title="Guide to the dashboards"
           onClick={() => setGuideOpen(true)}
           className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors flex-shrink-0"
           style={{ borderColor: "#E5E7EB", color: "#6B7280", backgroundColor: "white" }}
@@ -262,6 +264,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         onGuide={guide ? () => setGuideOpen(true) : undefined}
       />
       {guide && <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />}
+      {guide && <DashboardTour />}
     </div>
   );
 }

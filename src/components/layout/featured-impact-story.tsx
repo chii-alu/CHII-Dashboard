@@ -9,7 +9,7 @@ export default function FeaturedImpactStory({
   meta = "HEMP · Cohort 2024",
   location = "Nairobi, Kenya",
   quote = "From healthcare worker to health-tech founder in 18 months",
-  body = "After completing HEMP HealthX, Amara launched a telemedicine platform for rural communities in East Africa. The venture now employs 12 fellow graduates and has served over 4,200 patients.",
+  body = "After completing HEMP, Amara launched a telemedicine platform for rural communities in East Africa. The venture now employs 12 fellow graduates and has served over 4,200 patients.",
   footer = false,
   mission = "Nurturing the next generation of health leaders committed to transforming healthcare in Africa.",
   dataSynced = "18 June 2026, 16:30 CAT",

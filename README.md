@@ -59,6 +59,12 @@ Each page has a **main filter** (the **Filters** button) and most charts have th
 
 Periods: **Cumulative Total** (everything to date), a year (2025–2030), or a half year (H1 = Jan–Jun, H2 = Jul–Dec).
 
+## Guide and tour
+
+- **Guide** (top bar; on phones under **More**): what each dashboard covers, its pages, and how to read a page. It is also on the sign-in page. The page lists come from the menu, so they always match the tabs.
+- **Tour**: the first time someone opens a dashboard, a short tour points out the tabs, header, stat cards, map, main filter, charts, the chart filter and the Guide. Every other page gets its own short tour the first time it is opened. To see it again: **Guide → Take the tour of this page**.
+- The browser remembers which tours were seen. Clearing site data, or a new browser, shows them again.
+
 ## How it works in one picture
 
 ```
@@ -267,6 +273,8 @@ python sync_to_supabase.py --watch      # keep syncing on changes
 - Page filters and tabs use `useLinkedState(name, initial)` so the hidden copy sees the same filters. The main period uses the name `"period"`.
 
 ### Key components
+
+- **`DashboardTour`** (`src/components/layout/dashboard-tour.tsx`): finds page parts by `data-tour` tags (`tabs`, `cards`, `chart-filter`, `guide`, `more`) and `data-tour-card` on stat cards. Seen state is in localStorage: `chii-tour-dash:<dashboard>` and `chii-tour-page:<path>`.
 
 - **`ChartWithPlaceholder`**: shows "In coming data" when the chart data is null or empty.
 - **`MetadataHeader`**: page title, data source, period and last-updated time.

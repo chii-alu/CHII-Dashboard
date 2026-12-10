@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Download, LayoutGrid, LogOut, BookOpen } from "lucide-react";
 import { DashboardGuide } from "@/components/auth/dashboard-guide";
+import { DashboardTour } from "@/components/layout/dashboard-tour";
 import { getPortalTheme, type Portal } from "@/theme/portals";
 import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
@@ -104,7 +105,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         <p className="xl:hidden min-w-0 flex-1 truncate text-[13px] font-extrabold" style={{ color: tabAccent }}>{activeLabel}</p>
 
         {/* Tabs — full row once there's room for the longest portal's items, collapses to a hamburger menu below */}
-        <nav className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+        <nav data-tour="tabs" className="hidden xl:flex items-stretch justify-center flex-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
           {config.items.map(({ label, href }) => {
             const isActive = href === activeHref;
             return (
@@ -131,6 +132,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
 
           {/* Guide to the dashboards (same pop-up as the sign-in page) */}
           <button
+            data-tour="guide"
             title="Guide to the dashboards"
             onClick={() => setGuideOpen(true)}
             className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors flex-shrink-0"
@@ -214,6 +216,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         onGuide={() => setGuideOpen(true)}
       />
       <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />
+      <DashboardTour />
     </div>
   );
 }

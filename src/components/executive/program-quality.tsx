@@ -10,7 +10,7 @@ const SEL: React.CSSProperties = {
 };
 
 /* Programmes shown in the index. Their sub-metrics come from Supabase; until they load, each row shows "In coming data". */
-const PROGRAMS = ["HealthX", "Internships", "Masterclasses", "Field Visits", "Mentorship"];
+const PROGRAMS = ["Internships", "Masterclasses", "Field Visits", "Mentorship"];
 
 const SUBS = [
   { key: "completion",   label: "Completion" },

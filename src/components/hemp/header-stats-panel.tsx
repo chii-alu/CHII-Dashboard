@@ -65,7 +65,7 @@ export function HeaderStatsPanel({
   const [hoveredIconIdx, setHoveredIconIdx] = useState<number | null>(null);
 
   return (
-    <div>
+    <div data-tour="cards">
       {/* Section Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>

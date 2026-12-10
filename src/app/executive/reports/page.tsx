@@ -47,7 +47,6 @@ const SECTIONS: Section[] = [
     type: "HEMP",
     range: "Health Employability & Mission Programme",
     cards: [
-      { eyebrow: "HEMP", title: "HealthX report", tags: [fmtTag("PDF"), stTag("Coming Soon")], desc: "Outcomes and reach across the HealthX programme.", href: "#", state: "coming", statusLabel: "Coming soon" },
       { eyebrow: "HEMP", title: "SIE cohort report", tags: [fmtTag("PDF"), stTag("Coming Soon")], desc: "Performance and progression of the SIE cohort.", href: "#", state: "coming", statusLabel: "Coming soon" },
       { eyebrow: "HEMP", title: "Mission Students report", tags: [fmtTag("PDF"), stTag("Coming Soon")], desc: "Engagement and impact of Mission Students.", href: "#", state: "coming", statusLabel: "Coming soon" },
       { eyebrow: "HEMP", title: "Internship funnel report", tags: [stTag("In Progress"), stTag("Due Q3 2026")], desc: "Applicant-to-placement funnel across the internship pipeline.", href: "#", state: "coming", statusLabel: "In progress – due Q3 2026" },

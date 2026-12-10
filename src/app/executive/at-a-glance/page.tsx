@@ -415,7 +415,7 @@ function KPICard({
   const LIGHT_BLUE = "#B5D4F4";
 
   return (
-    <div
+    <div data-tour-card
       style={{
         backgroundColor: "var(--bg-surface-raised)",
         borderRadius: 10,

@@ -66,7 +66,7 @@ export default function StatsKpiCard({
   const hasTarget = pct !== undefined && bench !== undefined;
 
   return (
-    <div className="chii-kpi-tile" style={{
+    <div className="chii-kpi-tile" data-tour-card style={{
       ["--chii-tile" as any]: fill,
       backgroundColor: fill,
       border,

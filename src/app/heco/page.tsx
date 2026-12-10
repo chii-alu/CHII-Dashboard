@@ -33,7 +33,7 @@ function KpiCard({ spec, value, insight, compact = false }: { spec: CardSpec; va
   const [tip, setTip] = useState(false);
   const shown = value === null ? "In coming data" : spec.format === "percent" ? formatPercent(value) : Math.round(value).toLocaleString();
   return (
-    <div style={{ backgroundColor: "var(--bg-surface, #fff)", borderRadius: 10, border: "1px solid #E5E7EB", borderLeft: `5px solid ${HECO_NAVY}`, padding: compact ? "10px 10px" : "12px 14px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", height: compact ? "100%" : undefined, boxSizing: "border-box" }}>
+    <div data-tour-card style={{ backgroundColor: "var(--bg-surface, #fff)", borderRadius: 10, border: "1px solid #E5E7EB", borderLeft: `5px solid ${HECO_NAVY}`, padding: compact ? "10px 10px" : "12px 14px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", height: compact ? "100%" : undefined, boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
         <p style={{ fontSize: compact ? 9.5 : 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.03em", color: HECO_NAVY, margin: 0, lineHeight: 1.25 }}>{spec.label.replace(" (%)", "")}</p>
         <span style={{ position: "relative", display: "flex", cursor: "pointer" }} onMouseEnter={() => setTip(true)} onMouseLeave={() => setTip(false)}>

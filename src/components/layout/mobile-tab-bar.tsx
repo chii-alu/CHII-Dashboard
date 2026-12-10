@@ -124,6 +124,7 @@ export function MobileTabBar({
           2.5px bar (on top here), muted navy for the rest. */}
       <nav
         aria-label="Dashboard sections"
+        data-tour="tabs-mobile"
         className="xl:hidden fixed inset-x-0 bottom-0 z-40 border-t"
         style={{ backgroundColor: "var(--bg-surface, #fff)", borderColor: "var(--border-default, #E5E7EB)", boxShadow: "0 -1px 3px rgba(0,0,0,0.06)", paddingBottom: "env(safe-area-inset-bottom)" }}
       >
@@ -131,7 +132,7 @@ export function MobileTabBar({
           {primary.map(t => (
             <BottomLink key={t.label} href={t.href} label={shortLabel(t.label)} Icon={iconFor(t.label)} active={t.label === activeLabel} />
           ))}
-          <TabButton onClick={() => setMoreOpen(true)} label={activeInMore ? shortLabel(activeLabel) : "More"} Icon={MoreHorizontal}
+          <TabButton data-tour="more" onClick={() => setMoreOpen(true)} label={activeInMore ? shortLabel(activeLabel) : "More"} Icon={MoreHorizontal}
             active={activeInMore || moreOpen} aria-haspopup="dialog" aria-expanded={moreOpen} />
         </div>
       </nav>

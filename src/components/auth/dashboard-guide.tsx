@@ -6,7 +6,10 @@
 // brand art, navy panel bands with the pink tick, and white cards with a navy left edge.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import HeaderDesign from "@/components/layout/header-design";
+import { START_TOUR_EVENT } from "@/components/layout/dashboard-tour";
 import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
+import { PORTAL_NAVS } from "@/config/navigation";
 import { BookOpen, X, LayoutDashboard, Briefcase, Rocket, Landmark, Compass, Building2, Check, ArrowRight,
   LayoutGrid, SlidersHorizontal, MoreHorizontal, BarChart3, CalendarRange, Hourglass, Info, type LucideIcon } from "lucide-react";
 
@@ -24,6 +27,9 @@ type Guide = {
   pages: string[];
   points: string[];
 };
+
+/** A dashboard's pages, read from its menu so the guide always matches the tabs. */
+const tabsOf = (portal: keyof typeof PORTAL_NAVS) => PORTAL_NAVS[portal].items.map(item => item.label);
 
 const GUIDES: Guide[] = [
   {
@@ -46,7 +52,7 @@ const GUIDES: Guide[] = [
     color: PRIMARY,
     icon: Briefcase,
     about: "Preparing young people for work in health, and connecting them to jobs and internships.",
-    pages: ["Overview", "Internships", "Career Workshops", "Course", "Exposure Events", "SIE", "HealthX", "Map", "Gallery"],
+    pages: tabsOf("hemp"),
     points: [
       "Each page is one programme activity, with its participants, completion and satisfaction.",
       "Internships shows interns, placements, host organisations and employer feedback.",
@@ -59,7 +65,7 @@ const GUIDES: Guide[] = [
     color: PRIMARY,
     icon: Rocket,
     about: "Supporting health founders and their ventures, from first idea to funding and jobs created.",
-    pages: ["At a Glance", "Overview", "Ventures", "Venture Funding", "Incubator Program", "Masterclasses", "Hackathons", "Mentorship", "Exposure & Networking", "Map", "Gallery"],
+    pages: tabsOf("hent"),
     points: [
       "Ventures and Venture Funding follow the portfolio: stage, sector, funding raised and jobs created.",
       "Masterclasses, Hackathons, Mentorship and Exposure & Networking cover the support founders receive.",
@@ -72,7 +78,7 @@ const GUIDES: Guide[] = [
     color: PRIMARY,
     icon: Landmark,
     about: "Strengthening health systems through public-sector leaders, experts, research and executive education.",
-    pages: ["At a Glance", "Public Sector Fellowship", "Health Expert in Residence", "Research Activities", "Executive Courses", "Innovation Hackathon", "Map", "Impact Stories", "Gallery"],
+    pages: tabsOf("heco"),
     points: [
       "Public Sector Fellowship follows fellows from application to graduation, and their capstone projects.",
       "Health Expert in Residence, Research Activities and Executive Courses show sessions, papers, grants and course participation.",
@@ -85,7 +91,7 @@ const GUIDES: Guide[] = [
     color: PRIMARY,
     icon: Compass,
     about: "Following Health Mission students from onboarding through their missions, training and next steps.",
-    pages: ["At a Glance", "Onboarding", "Training", "Mission Support", "Progress Monitoring", "Mentorship", "Research", "Experiential Learning", "Career Workshops", "Gallery"],
+    pages: tabsOf("hm"),
     points: [
       "Onboarding covers new students each term and the termly census.",
       "Mission Support and Progress Monitoring follow support sessions, mission pathways and mission status.",
@@ -98,7 +104,7 @@ const GUIDES: Guide[] = [
     color: PRIMARY,
     icon: Building2,
     about: "How CHII itself is doing as an organisation: its research, partners, people, funding and reputation.",
-    pages: ["At a Glance", "Health Systems", "Research", "Partnerships", "Talent", "Operations", "Recognition", "Gallery"],
+    pages: tabsOf("alu"),
     points: [
       "Health Systems: what is changing in health systems, and for whom.",
       "Research and Partnerships: what research is produced and funded, and whether partners move from identified to active.",
@@ -207,6 +213,13 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
     { key: HOW_TO, code: "How to read a page", name: "Cards, filters and periods", icon: BookOpen },
   ];
   const choose = (key: number) => { setActive(key); setMoreOpen(false); };
+  // On a dashboard: close the guide and start the interactive tour of the page.
+  const takeTour = () => { setMoreOpen(false); setOpen(false); window.dispatchEvent(new Event(START_TOUR_EVENT)); };
+  const tourButton = controlled && (
+    <button type="button" onClick={takeTour} className="dg-pill dg-tour-btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <Compass size={14} /> Take the tour of this page
+    </button>
+  );
   const g = active === HOW_TO ? null : GUIDES[active];
   const next = active === HOW_TO ? null : active + 1 < GUIDES.length ? GUIDES[active + 1] : null;
   // Phones: the first four dashboards in the bottom bar, the rest under "More" (as on the Executive dashboard).
@@ -226,7 +239,7 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
         <BookOpen size={15} strokeWidth={2} /> Guide to the dashboards
       </button>}
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -328,6 +341,7 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
                     </Panel>
 
                     <div className="dg-actions">
+                      {tourButton}
                       <button type="button" onClick={() => choose(HOW_TO)} className="dg-pill">How to read a page</button>
                       {next && (
                         <button type="button" onClick={() => choose(active + 1)} className="dg-pill dg-pill-on" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
@@ -352,6 +366,7 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
                         </div>
                       ))}
                     </div>
+                    {tourButton && <div className="dg-actions" style={{ marginTop: 14 }}>{tourButton}</div>}
                   </div>
                 )}
               </div>
@@ -443,6 +458,7 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
               .dg-howto { grid-template-columns: 1fr; gap: 10px; }
               .dg-actions { display: grid; grid-template-columns: 1fr 1fr; }
               .dg-actions .dg-pill { padding: 10px 12px; }
+              .dg-tour-btn { grid-column: 1 / -1; }
               .dg-mob-bar { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); background: white; border-top: 1px solid #E5E7EB;
                 box-shadow: 0 -1px 3px rgba(0,0,0,0.06); padding-bottom: env(safe-area-inset-bottom); flex-shrink: 0; }
               .dg-bar-btn { position: relative; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -456,7 +472,7 @@ export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolea
             }
           `}</style>
         </div>
-      )}
+      , document.body)}
     </>
   );
 }

@@ -84,7 +84,7 @@ export function useChartScope(title: string) {
     const onChange = renderCopy ? setLocal : ctx.onChange;
     const value = renderCopy ? local : main;
     return (
-      <div style={{ padding, display: "flex", justifyContent: "flex-end" }}>
+      <div data-tour="chart-filter" style={{ padding, display: "flex", justifyContent: "flex-end" }}>
         <ChartPeriodFilter value={value} onChange={onChange} />
       </div>
     );
