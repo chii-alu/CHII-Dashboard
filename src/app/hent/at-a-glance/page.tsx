@@ -9,6 +9,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import PortalNav from "@/components/layout/portal-nav";
 import { PhoneMap } from "@/components/maps/phone-map";
+import { hentMapLayers } from "@/lib/hent-map-layers";
 import PortalFooter from "@/components/layout/portal-footer";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { getPortalTheme } from "@/theme/portals";
@@ -128,65 +129,79 @@ function KPICard({ label, value, unit, info, Icon, secondaryText, insight }: {
   );
 }
 
-type HentCountry = { country: string; value: number; female?: number };
+/** One country on the HENT map (from /api/hent-map); a figure with no row in the workbook is null. */
+type HentCountry = { country: string; ventures: number | null; funding: number | null; jobs: number | null; femaleLedPct: number | null };
 
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const POPUP_W = 300;
+const fmtMoneyUsd = (n: number) => `$${Math.round(n).toLocaleString()}`;
 
-const fmtOrNA = (v: number | null | undefined) =>
-  v === null || v === undefined ? NOT_AVAILABLE : v.toLocaleString();
-
+/** HENT map, built like the HEMP one. A country's figures are for ventures whose founders come from it
+ *  (founder nationality), not where the ventures operate. One marker per country sized by its ventures; a click
+ *  zooms in and opens a card with the country's ventures, venture funding, jobs and female-led share. */
 function HentMap({ countries }: { countries: HentCountry[] }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
+  const mapReady = useRef(false);
   const countriesRef = useRef<HentCountry[]>(countries);
-  countriesRef.current = countries;
+  const [selected, setSelected] = useState<HentCountry | null>(null);
+  const [popupPos, setPopupPos] = useState<{ top: number; left: number } | null>(null);
 
-  const renderMarkers = (rows: HentCountry[]) => {
-    if (!map.current) return;
+  // Draws one marker per country with ventures. Runs once the map has loaded.
+  const drawMarkers = (rows: HentCountry[]) => {
+    if (!map.current || !mapReady.current) return;
     markers.current.forEach(m => m.remove());
     markers.current = [];
-    rows.forEach(row => {
+    rows.filter(r => (r.ventures ?? 0) > 0).forEach(row => {
       const coords = COUNTRY_COORDS[row.country];
       if (!coords) return;
       const [lat, lng] = coords;
-      const size = Math.min(8 + Math.log(Math.max(row.value, 1)) * 2, 16) * 2;
+      const count = Math.round(row.ventures!);
+      const size = Math.min(8 + Math.log(count) * 2, 16) * 2;
       const el = document.createElement("div");
       el.style.width = `${size}px`;
       el.style.height = `${size}px`;
       el.style.borderRadius = "50%";
-      el.style.background = "#2D6A4F";
+      el.style.background = HERO;
       el.style.border = "3px solid white";
+      el.style.cursor = "pointer";
       el.style.boxShadow = "0 2px 10px rgba(45,106,79,0.5)";
-      el.style.color = "white";
-      el.style.fontSize = "11px";
-      el.style.fontWeight = "700";
       el.style.display = "flex";
       el.style.alignItems = "center";
       el.style.justifyContent = "center";
-      el.style.cursor = "pointer";
-      el.textContent = String(row.value);
+      el.style.fontSize = "11px";
+      el.style.fontWeight = "700";
+      el.style.color = "white";
+      el.style.transition = "all 200ms ease";
+      el.textContent = count.toString();
 
-      const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;min-width:200px">
-        <strong style="color:#2D6A4F">${escapeHtml(row.country)}</strong>
-        <div style="margin-top:8px;font-size:12px">
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Ventures</span><b>${NOT_AVAILABLE}</b></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Venture Funding</span><b>${NOT_AVAILABLE}</b></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Jobs created</span><b>${NOT_AVAILABLE}</b></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Female-led</span><b>${NOT_AVAILABLE}</b></div>
-        </div></div>`;
       el.addEventListener("click", e => {
         e.stopPropagation();
-        new mapboxgl.Popup({ offset: 12, closeButton: true }).setLngLat([lng, lat]).setHTML(html).addTo(map.current!);
+        const point = map.current!.project([lng, lat]);
+        map.current!.flyTo({ center: [lng, lat], zoom: 4, duration: 1000 });
+        setSelected(row);
+        // Keep the card inside the map so it never slides under the cards beside it.
+        const box = container.current!.getBoundingClientRect();
+        setPopupPos({
+          top: Math.max(10, Math.min(point.y + 20, box.height - 220)),
+          left: Math.max(10, Math.min(point.x + 20, box.width - POPUP_W - 10)),
+        });
       });
+      el.addEventListener("mouseenter", () => { el.style.opacity = "0.8"; el.style.filter = "brightness(1.2)"; });
+      el.addEventListener("mouseleave", () => { el.style.opacity = "1"; el.style.filter = "brightness(1)"; });
 
       markers.current.push(new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map.current!));
     });
   };
 
   useEffect(() => {
+    countriesRef.current = countries;
+    drawMarkers(countries);
+  }, [countries]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (!container.current) return;
+    // Development mounts effects twice; a cancelled run must not create a second map.
     let cancelled = false;
     (async () => {
       await initMapboxToken();
@@ -197,30 +212,38 @@ function HentMap({ countries }: { countries: HentCountry[] }) {
         center: [20, 0],
         zoom: 3.2,
         attributionControl: false,
-        cooperativeGestures: false,
+        cooperativeGestures: true,
       });
       // Zoom in / out buttons (top right; Reset sits top left).
       map.current.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
-      map.current.on("style.load", () => renderMarkers(countriesRef.current));
+      map.current.on("style.load", () => {
+        mapReady.current = true;
+        drawMarkers(countriesRef.current);
+      });
     })();
     return () => {
       cancelled = true;
+      mapReady.current = false;
       markers.current.forEach(m => m.remove());
       markers.current = [];
       map.current?.remove();
       map.current = null;
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (map.current && map.current.isStyleLoaded()) renderMarkers(countries);
-  }, [countries]);
+  // The country card: each figure the workbook has for the country (0 shows as 0); missing ones are named below.
+  const rowsFor = (c: HentCountry) => [
+    { label: "Ventures", value: c.ventures, text: (n: number) => Math.round(n).toLocaleString() },
+    { label: "Venture funding", value: c.funding, text: fmtMoneyUsd },
+    { label: "Jobs created", value: c.jobs, text: (n: number) => Math.round(n).toLocaleString() },
+    { label: "Female-led", value: c.femaleLedPct, text: (n: number) => `${Math.round(n * 10) / 10}%`, bar: true },
+  ];
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <div ref={container} style={{ width: "100%", height: "100%", borderRadius: 10, border: "1px solid #E5E7EB", overflow: "hidden", background: "#0B1A33" }} />
       <button
-        onClick={() => map.current?.flyTo({ center: [20, 0], zoom: 3.2 })}
+        onClick={() => { map.current?.flyTo({ center: [20, 0], zoom: 3.2 }); setSelected(null); setPopupPos(null); }}
         title="Reset map view"
         style={{
           position: "absolute", top: 10, left: 10, zIndex: 500,
@@ -237,6 +260,64 @@ function HentMap({ countries }: { countries: HentCountry[] }) {
         </svg>
         Reset
       </button>
+      {/* What the numbers mean: the founders' nationality, not where the ventures operate. */}
+      <div style={{ position: "absolute", left: 10, bottom: 10, zIndex: 5, maxWidth: "calc(100% - 20px)", padding: "6px 11px", borderRadius: 8, backgroundColor: "rgba(15,23,42,0.78)", color: "white", fontSize: 11, fontWeight: 600, lineHeight: 1.4, pointerEvents: "none" }}>
+        Ventures by founder nationality · not where the ventures operate
+      </div>
+
+      {selected && popupPos && (() => {
+        const c = selected;
+        const rows = rowsFor(c);
+        const withData = rows.filter(r => r.value !== null);
+        const missing = rows.filter(r => r.value === null).map(r => r.label.toLowerCase());
+        return (
+          <div style={{ position: "absolute", top: popupPos.top, left: popupPos.left, backgroundColor: "#fff", borderRadius: 10, padding: 12, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", border: "1px solid #E5E7EB", width: POPUP_W, maxWidth: "calc(100% - 20px)", boxSizing: "border-box", zIndex: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: HEADER_NAVY }}>Founders from {c.country}</h2>
+                <div style={{ marginTop: 4, display: "flex", alignItems: "baseline", gap: 6 }}>
+                  {c.ventures === null
+                    ? <span style={{ fontSize: 11, fontStyle: "italic", color: "#9CA3AF" }}>No venture data yet</span>
+                    : <>
+                        <span style={{ fontSize: 20, fontWeight: 800, color: HERO, lineHeight: 1 }}>{Math.round(c.ventures).toLocaleString()}</span>
+                        <span style={{ fontSize: 10, fontWeight: 600, color: "#6B7280", textTransform: "uppercase", letterSpacing: "0.04em" }}>ventures</span>
+                      </>}
+                </div>
+              </div>
+              <button onClick={() => { setSelected(null); setPopupPos(null); }} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#9CA3AF", padding: 0, width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
+            </div>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid #E5E7EB" }}>
+                  <th style={{ textAlign: "left", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Measure</th>
+                  <th style={{ textAlign: "right", padding: "4px 0", fontWeight: 600, color: "#6B7280", fontSize: 10 }}>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withData.map(r => (
+                  <tr key={r.label} style={{ borderBottom: "1px solid #F3F4F6" }}>
+                    <td style={{ padding: "6px 0", color: HEADER_NAVY, fontWeight: 600 }}>{r.label}</td>
+                    <td style={{ padding: "6px 0", textAlign: "right" }}>
+                      {r.bar
+                        ? <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+                            <div style={{ width: 50, height: 4, borderRadius: 2, backgroundColor: "#E5E7EB", overflow: "hidden" }}>
+                              <div style={{ width: `${Math.min(r.value!, 100)}%`, height: "100%", backgroundColor: HERO }} />
+                            </div>
+                            <span style={{ color: HEADER_NAVY, fontWeight: 700, minWidth: 38, textAlign: "right" }}>{r.text(r.value!)}</span>
+                          </div>
+                        : <span style={{ color: HEADER_NAVY, fontWeight: 700 }}>{r.text(r.value!)}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {missing.length > 0 && (
+              <p style={{ margin: "8px 0 0", fontSize: 10, color: "#9CA3AF" }}>No data yet for {missing.join(", ")}.</p>
+            )}
+            <p style={{ margin: "8px 0 0", fontSize: 10, color: "#6B7280" }}>Ventures whose founders are from {c.country}. The ventures may operate elsewhere.</p>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -270,7 +351,7 @@ export default function HENTAtAGlance() {
   const { data: segments } = useDashboardData(() => fetchSection("At a Glance").then(r => r.segments || []), []);
 
   const { data: hentCountries } = useDashboardData(
-    () => fetch("/api/hent-map").then(r => r.json()).then(rows => (Array.isArray(rows) ? rows : [])),
+    () => fetch("/api/hent-map").then(r => r.json()).then(r => (Array.isArray(r?.countries) ? r.countries : [])),
     []
   );
 
@@ -335,12 +416,12 @@ export default function HENTAtAGlance() {
         {phone && (
           <div style={{ marginBottom: 18 }}>
             <div style={{ marginBottom: 10 }}>
-              <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)" }}>Where we reach</h2>
-              <p style={{ fontSize: 11.5, color: "#6B7280" }}>Tap the map to explore by country</p>
+              <h2 style={{ fontSize: 15, fontWeight: 800, color: "var(--text-primary, #111827)" }}>Founder nationality</h2>
+              <p style={{ fontSize: 11.5, color: "#6B7280" }}>Ventures by the country their founders come from, not where the ventures operate</p>
             </div>
-            <PhoneMap variant="preview" href="/hent/map" unit="participants" color={HERO}
-              layers={[{ key: "participants", label: "Participants", rows: hentCountries ?? [] }]}
-              headlines={{ participants: { total: totalParticipants, countries: headline("Countries Reached") } }} />
+            <PhoneMap variant="preview" href="/hent/map" unit="ventures" color={HERO} basis="by founder nationality"
+              layers={hentMapLayers({ countries: hentCountries ?? [] })}
+              headlines={{ ventures: { total: headline("Ventures Supported"), countries: (hentCountries ?? []).filter((c: any) => (c.ventures ?? 0) > 0).length } }} />
             {/* The standard section filter pills; they name the group, so no section title below */}
             <div className="chii-section-pills" style={{ display: "flex", gap: 8, marginTop: 18 }}>
               {GLANCE_GROUPS.map((g, i) => {

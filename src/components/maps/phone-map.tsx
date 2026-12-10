@@ -55,6 +55,7 @@ export function PhoneMap({
   unit = "reached",
   headlines,
   color = "#479BD6",
+  basis,
 }: {
   layers: MapLayer[];
   variant?: "full" | "preview";
@@ -70,6 +71,9 @@ export function PhoneMap({
   headlines?: Record<string, { total?: number | null; countries?: number | null }>;
   /** Marker colour (HENT uses its green). */
   color?: string;
+  /** What a country's number is based on when that isn't obvious, e.g. "by founder nationality"
+   *  (HENT: the founders' country, not where the venture operates). Shown in the hint and the country card. */
+  basis?: string;
 }) {
   const full = variant === "full";
   const box = useRef<HTMLDivElement>(null);
@@ -242,7 +246,7 @@ export function PhoneMap({
       {/* Hint, then the tapped country's card */}
       {!pick && rows.length > 0 && (
         <div style={{ position: "absolute", left: 10, top: 52, zIndex: 3, height: 28, display: "flex", alignItems: "center", padding: "0 11px", borderRadius: 999, backgroundColor: "rgba(15,23,42,0.7)", color: "white", fontSize: 11, fontWeight: 600, backdropFilter: "blur(6px)" }}>
-          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()}{countriesText} · tap one
+          {shownTotal.toLocaleString()} {layer?.label.toLowerCase()}{basis ? ` ${basis}` : ""}{countriesText} · tap one
         </div>
       )}
       {!pick && rows.length === 0 && hasData && (
@@ -267,6 +271,7 @@ export function PhoneMap({
             <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted, #6B7280)" }}>{Math.round((pick.value / Math.max(total, 1)) * 1000) / 10}% of all</span>
             {pickPct !== null && <span style={{ fontSize: 11, fontWeight: 700, color: FEMALE, marginLeft: "auto" }}>{pickPct}% female</span>}
           </div>
+          {basis && <p style={{ fontSize: 10.5, color: "var(--text-muted, #6B7280)", marginTop: 3 }}>Counted {basis}, not where the venture operates.</p>}
           {pickOthers.length > 0 && (
             <div style={{ display: "flex", gap: 6, marginTop: 8, overflowX: "auto", scrollbarWidth: "none" }}>
               {pickOthers.map(o => (
