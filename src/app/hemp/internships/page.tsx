@@ -718,7 +718,7 @@ export default function HEMPInternships() {
               icon: Users,
               displayFmt: (n) => n.toLocaleString(),
               sub: ``,
-              tip: "Total internships",
+              tip: "Every internship placement to date, counted once per placement. One person can hold more than one internship, so this can be higher than Unique Participants, which counts people.",
             },
             {
               label: "Unique Participants",
