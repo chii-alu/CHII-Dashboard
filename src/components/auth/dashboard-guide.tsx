@@ -1,10 +1,12 @@
 "use client";
-// "Guide to the dashboards" on the sign-in page: a link that opens a pop-up describing each dashboard
+// "Guide to the dashboards": on the sign-in page a link opens it; on the dashboards the top bar (and the phone
+// "More" sheet) opens it on the dashboard you are in. A pop-up describing each dashboard
 // (Executive, HEMP, HENT, HECO, HM, ALU-CHII), its pages, and how to read the pages.
 // Admin pages are left out on purpose. Styled like the Executive dashboard: navy header banner with the
 // brand art, navy panel bands with the pink tick, and white cards with a navy left edge.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import HeaderDesign from "@/components/layout/header-design";
+import { usePathname } from "next/navigation";
 import { BookOpen, X, LayoutDashboard, Briefcase, Rocket, Landmark, Compass, Building2, Check, ArrowRight,
   LayoutGrid, SlidersHorizontal, MoreHorizontal, BarChart3, CalendarRange, Hourglass, Info, type LucideIcon } from "lucide-react";
 
@@ -155,19 +157,41 @@ const CARD: React.CSSProperties = {
   boxShadow: "0 1px 2px rgba(0,33,71,0.04)",
 };
 
-export function DashboardGuide() {
-  const [open, setOpen] = useState(false);
+/** The guide tab for the dashboard a path belongs to (Executive when none matches). */
+function guideIndexFor(path: string | null): number {
+  const seg = (path ?? "").split("/")[1] ?? "";
+  const code = ({ executive: "Executive", hemp: "HEMP", hent: "HENT", heco: "HECO", hm: "HM", "alu-chii": "ALU-CHII" } as Record<string, string>)[seg];
+  const i = GUIDES.findIndex(g => g.code === code);
+  return i < 0 ? 0 : i;
+}
+
+/** The guide. With no props it shows its own "Guide to the dashboards" link (sign-in page).
+ *  Pass `open` and `onOpenChange` to open it from elsewhere (the dashboards' top bar); it then starts
+ *  on the dashboard of the current page. */
+export function DashboardGuide({ open: openProp, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void } = {}) {
+  const pathname = usePathname();
+  const controlled = openProp !== undefined;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlled ? openProp : ownOpen;
+  const setOpen = (v: boolean) => { if (controlled) onOpenChange?.(v); else setOwnOpen(v); };
   const [active, setActive] = useState(0);
+  // Opened from a dashboard: start on that dashboard.
+  useEffect(() => { if (controlled && openProp) { setActive(guideIndexFor(pathname)); setMoreOpen(false); } }, [controlled, openProp, pathname]);
   const [moreOpen, setMoreOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef(false);
+  moreRef.current = moreOpen;
+  const setOpenRef = useRef(setOpen);
+  setOpenRef.current = setOpen;
 
   useEffect(() => {
     if (!open) return;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setMoreOpen(m => { if (!m) setOpen(false); return false; });
+      // Escape closes the "More" sheet first, then the guide.
+      if (moreRef.current) setMoreOpen(false); else setOpenRef.current(false);
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
@@ -193,14 +217,14 @@ export function DashboardGuide() {
 
   return (
     <>
-      <button
+      {!controlled && <button
         type="button"
         onClick={() => { setActive(0); setMoreOpen(false); setOpen(true); }}
         className="w-full flex items-center justify-center gap-2 hover:underline"
         style={{ marginTop: 12, background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: PRIMARY }}
       >
         <BookOpen size={15} strokeWidth={2} /> Guide to the dashboards
-      </button>
+      </button>}
 
       {open && (
         <div

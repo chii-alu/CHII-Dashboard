@@ -6,7 +6,8 @@ import { downloadDashboard } from "@/lib/download-dashboard";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Download, LayoutGrid, LogOut } from "lucide-react";
+import { ChevronDown, Download, LayoutGrid, LogOut, BookOpen } from "lucide-react";
+import { DashboardGuide } from "@/components/auth/dashboard-guide";
 import { getPortalTheme, type Portal } from "@/theme/portals";
 import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
@@ -27,6 +28,7 @@ const SWITCH_TO: { portal: Portal; code: DashboardCode; label: string; desc: str
 ];
 
 export default function PortalNav({ portal }: { portal: Portal }) {
+  const [guideOpen, setGuideOpen] = useState(false);
   const pathname = usePathname();
   const [role, setRole] = useState<Role | null>(null);
   const [custom, setCustom] = useState<string[] | null>(null);
@@ -127,6 +129,17 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         {/* Controls */}
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
 
+          {/* Guide to the dashboards (same pop-up as the sign-in page) */}
+          <button
+            title="Guide to the dashboards"
+            onClick={() => setGuideOpen(true)}
+            className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors flex-shrink-0"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
+          >
+            <BookOpen size={10} />
+            Guide
+          </button>
+
           <button
             title="Download this dashboard as PNG"
             onClick={() => downloadDashboard(document.title || "dashboard")}
@@ -198,7 +211,9 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         ]}
         onDownload={() => downloadDashboard(document.title || "dashboard")}
         onSignOut={() => signOutToSignIn()}
+        onGuide={() => setGuideOpen(true)}
       />
+      <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />
     </div>
   );
 }

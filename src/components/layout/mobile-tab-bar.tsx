@@ -1,7 +1,7 @@
 "use client";
 // Phones only (below md): the Program Manager's mobile navigation.
 //  - A fixed bottom tab bar with the first four tabs and "More".
-//  - "More" opens a bottom sheet with every tab, the portal switcher, download, theme and sign out.
+//  - "More" opens a bottom sheet with every tab, the portal switcher, the dashboard guide, download, theme and sign out.
 // The page gets bottom padding while the bar is shown (body.chii-has-tabbar in globals.css).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -87,12 +87,15 @@ export function MobileTabBar({
   portals,
   onDownload,
   onSignOut,
+  onGuide,
 }: {
   tabs: readonly Tab[];
   activeLabel: string;
   portals: readonly Portal[];
   onDownload: () => void;
   onSignOut: () => void;
+  /** Opens the dashboard guide (left out where the guide isn't offered). */
+  onGuide?: () => void;
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -201,6 +204,7 @@ export function MobileTabBar({
             <div className="mt-4">
               <Eyebrow>Account</Eyebrow>
               <List>
+                {onGuide && <ActionRow onClick={() => { setMoreOpen(false); onGuide(); }} Icon={BookOpen} label="Guide to the dashboards" />}
                 <ActionRow onClick={() => { setMoreOpen(false); onDownload(); }} Icon={Download} label="Download this page" />
                 <ActionRow onClick={toggleTheme} Icon={dark ? Sun : Moon} label={dark ? "Light mode" : "Dark mode"} />
                 <ActionRow onClick={() => { setMoreOpen(false); onSignOut(); }} Icon={LogOut} label="Logout" />

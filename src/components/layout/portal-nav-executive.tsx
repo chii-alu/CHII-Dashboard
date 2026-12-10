@@ -3,7 +3,8 @@ import { downloadDashboard } from "@/lib/download-dashboard";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LayoutGrid, ChevronDown, Download, LogOut, Sun, Moon } from "lucide-react";
+import { LayoutGrid, ChevronDown, Download, LogOut, Sun, Moon, BookOpen } from "lucide-react";
+import { DashboardGuide } from "@/components/auth/dashboard-guide";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
@@ -51,9 +52,10 @@ function getActiveTab(pathname: string): ImpactTabLabel {
 
 type NavTab = { label: string; href: string };
 
-/** Executive navigation. Pass `tabs` and `logoHref` to use the same bar for another dashboard (ALU-CHII). `showPortals` hides the Portals switcher. */
+/** Executive navigation. Pass `tabs` and `logoHref` to use the same bar for another dashboard (ALU-CHII). `showPortals` hides the Portals switcher; `guide={false}` hides the dashboard guide. */
 /** `wordmark` (e.g. the Control Panel) shows a HEMP-style wordmark on phones in place of the logo and portal label. */
-export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true, wordmark }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean; wordmark?: { name: string; lines: readonly string[] } } = {}) {
+export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive", showPortals = true, wordmark, guide = true }: { tabs?: readonly NavTab[]; logoHref?: string; showPortals?: boolean; wordmark?: { name: string; lines: readonly string[] }; guide?: boolean } = {}) {
+  const [guideOpen, setGuideOpen] = useState(false);
   const pathname    = usePathname();
   // Portals are listed only when the account may open them: by role, and ALU-CHII only for
   // the accounts in ALU_CHII_USERS.
@@ -167,6 +169,17 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
 
         {/* Hamburger — mobile/tablet only */}
 
+        {guide && (<>{/* Guide to the dashboards (same pop-up as the sign-in page) */}
+        <button
+          title="Guide to the dashboards"
+          onClick={() => setGuideOpen(true)}
+          className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors flex-shrink-0"
+          style={{ borderColor: "#E5E7EB", color: "#6B7280", backgroundColor: "white" }}
+        >
+          <BookOpen size={10} />
+          Guide
+        </button></>)}
+
         {/* Export */}
         <button
           title="Download this dashboard as PNG"
@@ -246,7 +259,9 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         portals={showPortals ? otherPortals : []}
         onDownload={() => downloadDashboard(document.title || "dashboard")}
         onSignOut={() => signOutToSignIn()}
+        onGuide={guide ? () => setGuideOpen(true) : undefined}
       />
+      {guide && <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />}
     </div>
   );
 }
