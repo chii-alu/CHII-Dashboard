@@ -193,7 +193,9 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         </button></>)}
 
         {/* Portals dropdown */}
-        {showPortals && otherPortals.length > 0 ? (
+        {/* Portals menu: other dashboards and Logout. Shown to everyone, so it is also where
+            single-dashboard users sign out ("Account" when there is nothing to switch to). */}
+        {(() => { const switching = showPortals && otherPortals.length > 0; return (
         <div className="relative flex-shrink-0" ref={ref}>
           <button
             onClick={() => setOpen((v) => !v)}
@@ -205,16 +207,16 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
             }}
           >
             <LayoutGrid size={10} />
-            Portals
+            {switching ? "Portals" : "Account"}
             <ChevronDown size={9} className="transition-transform" style={{ transform: open ? "rotate(180deg)" : "none" }} />
           </button>
 
           {open && (
             <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-xl border border-gray-100 shadow-lg overflow-hidden z-50">
-              <div className="px-3 py-2 border-b border-gray-50">
+              {switching && <div className="px-3 py-2 border-b border-gray-50">
                 <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-gray-400">Switch Portal</p>
-              </div>
-              {otherPortals.map((p) => (
+              </div>}
+              {switching && otherPortals.map((p) => (
                 <Link
                   key={p.label}
                   href={p.href}
@@ -232,7 +234,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
               <Link
                 href="/sign-in"
                 onClick={e => { e.preventDefault(); setOpen(false); signOutToSignIn(); }}
-                className="flex items-center gap-2 px-3 py-2.5 border-t border-gray-50 hover:bg-gray-50 transition-colors"
+                className={`flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 transition-colors${switching ? " border-t border-gray-50" : ""}`}
               >
                 <LogOut size={12} className="text-gray-500 flex-shrink-0" />
                 <p className="text-[12px] font-bold text-gray-900 leading-none">Logout</p>
@@ -240,16 +242,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
             </div>
           )}
         </div>
-        ) : (
-          <button
-            onClick={() => signOutToSignIn()}
-            className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-medium transition-colors"
-            style={{ borderColor: "#E5E7EB", color: "#6B7280", backgroundColor: "white" }}
-          >
-            <LogOut size={10} />
-            Logout
-          </button>
-        )}
+        ); })()}
 
         </div>
       </div>

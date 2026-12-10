@@ -151,7 +151,9 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             Guide
           </button>
 
-          {switchChoices.length > 0 && (
+          {/* Portals menu: other dashboards, the Control Panel (if allowed) and Logout. Shown to everyone,
+              so it is also where single-dashboard users sign out ("Account" when there is nothing to switch to). */}
+          {(
             <div className="relative flex-shrink-0" ref={switchRef}>
               <button
                 onClick={() => setSwitchOpen(v => !v)}
@@ -159,14 +161,14 @@ export default function PortalNav({ portal }: { portal: Portal }) {
                 style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
               >
                 <LayoutGrid size={10} />
-                Portals
+                {switchChoices.length > 0 ? "Portals" : "Account"}
                 <ChevronDown size={9} style={{ transform: switchOpen ? "rotate(180deg)" : "none" }} />
               </button>
               {switchOpen && (
                 <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-xl border border-gray-100 shadow-lg overflow-hidden z-50">
-                  <div className="px-3 py-2 border-b border-gray-50">
+                  {switchChoices.length > 0 && <div className="px-3 py-2 border-b border-gray-50">
                     <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-gray-400">Switch Portal</p>
-                  </div>
+                  </div>}
                   {switchChoices.map(c => (
                     <Link key={c.label} href={PORTAL_NAVS[c.portal].rootHref} onClick={() => setSwitchOpen(false)}
                       className="flex items-center px-3 py-2.5 hover:bg-gray-50 transition-colors">
@@ -185,21 +187,16 @@ export default function PortalNav({ portal }: { portal: Portal }) {
                       </div>
                     </Link>
                   ))}
+                  {/* Logout — returns to the sign-in page */}
+                  <Link href="/sign-in" onClick={e => { e.preventDefault(); setSwitchOpen(false); signOutToSignIn(); }}
+                    className={`flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 transition-colors${switchChoices.length + controlPanel.length > 0 ? " border-t border-gray-100" : ""}`}>
+                    <LogOut size={12} className="text-gray-500 flex-shrink-0" />
+                    <p className="text-[12px] font-bold text-gray-900 leading-none">Logout</p>
+                  </Link>
                 </div>
               )}
             </div>
           )}
-
-          <Link
-            href="/sign-in"
-            title="Sign out"
-            onClick={e => { e.preventDefault(); signOutToSignIn(); }}
-            className="hidden xl:flex items-center gap-1 text-[10px] px-2 py-1 rounded-md border font-bold uppercase tracking-wide transition-colors flex-shrink-0"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
-          >
-            <LogOut size={10} />
-            <span className="hidden sm:inline">Logout</span>
-          </Link>
         </div>
       </div>
 
