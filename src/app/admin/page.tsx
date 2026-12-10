@@ -5,7 +5,7 @@
 // navy-banded panels and the shared footer.
 // Data: /api/admin/overview. Actions: /api/admin/role (change a role), /api/admin/requests (approve etc.).
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, LogIn, UserPlus, Activity, MailQuestion } from "lucide-react";
+import { Users, LogIn, UserPlus, Activity, MailQuestion, MonitorSmartphone } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList } from "recharts";
 import { MetadataHeader } from "@/components/MetadataHeader";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
@@ -33,15 +33,26 @@ type AccessRequest = Where & {
   id: number; email: string; method: string | null; status: "pending" | "approved" | "rejected"; role: Role | null;
   requested_at: string; last_seen_at: string; attempts: number; decided_at: string | null; decided_by: string | null;
 };
+/** One open sign-in session (a person on one device) that has not signed out. */
+type OpenSession = {
+  id: string; userId: string; email: string | null; role: Role | null;
+  signedInAt: string; sessionSeenAt: string | null; pageSeenAt: string | null;
+  userAgent: string | null; ip: string | null;
+};
+/** Active now: a dashboard page in use in the last 2 minutes (same rule as Logs "Online Now"). */
+const ACTIVE_MS = 2 * 60_000;
+/** Tab open: the session was refreshed recently (the app refreshes it about hourly while a tab is open). */
+const OPEN_MS = 65 * 60_000;
 type SignInEvent = Where & { id: number; user_id: string | null; email: string | null; method: string | null; ip: string | null; user_agent: string | null; created_at: string };
 
-const SECTIONS = ["Overview", "Access Requests", "Accounts", "Sign-in Activity"] as const;
+const SECTIONS = ["Overview", "Signed In Now", "Access Requests", "Accounts", "Sign-in Activity"] as const;
 type Section = (typeof SECTIONS)[number];
 
 export default function ControlPanelPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [events, setEvents] = useState<SignInEvent[]>([]);
   const [requests, setRequests] = useState<AccessRequest[]>([]);
+  const [sessions, setSessions] = useState<OpenSession[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +78,7 @@ export default function ControlPanelPage() {
       setUsers(json.users);
       setEvents(json.events);
       setRequests(json.requests ?? []);
+      setSessions(json.sessions ?? []);
       setMe(json.me);
       setError(null);
       setLoadedAt(fmtTime(new Date().toISOString()));
@@ -177,7 +189,22 @@ export default function ControlPanelPage() {
     week: events.filter(e => now - new Date(e.created_at).getTime() < 7 * DAY).length,
     pending: requests.filter(r => r.status === "pending").length,
     newUsers: users.filter(u => u.createdAt && now - new Date(u.createdAt).getTime() < 7 * DAY).length,
-  }), [users, events, requests, now, todayKey]);
+    signedIn: new Set(sessions.map(x => x.userId)).size,
+    activeNow: new Set(sessions.filter(x => x.pageSeenAt && now - new Date(x.pageSeenAt).getTime() < ACTIVE_MS).map(x => x.userId)).size,
+  }), [users, events, requests, sessions, now, todayKey]);
+
+  /* ── signed in now: open sessions, most recently active first (follow the email and role filters) ── */
+  const shownSessions = useMemo(() => sessions
+    .map(x => {
+      const times = [x.sessionSeenAt, x.pageSeenAt].filter(Boolean).map(t => new Date(t as string).getTime());
+      const last = times.length ? Math.max(...times) : new Date(x.signedInAt).getTime();
+      const status = x.pageSeenAt && now - new Date(x.pageSeenAt).getTime() < ACTIVE_MS ? "Active now"
+        : now - last < OPEN_MS ? "Tab open" : "Idle";
+      return { ...x, last, status };
+    })
+    .filter(x => (roleFilter === "All" ? true : roleFilter === "none" ? !x.role : x.role === roleFilter))
+    .filter(x => !q || (x.email ?? "").toLowerCase().includes(q))
+    .sort((a, b) => b.last - a.last), [sessions, roleFilter, q, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── chart data (follow the filters) ── */
   const daily = useMemo(() => {
@@ -238,11 +265,12 @@ export default function ControlPanelPage() {
             <StatsKpiCard label="Active (7 days)" num={stats?.active7 ?? null} sub="signed in this week" Icon={Activity} tooltip="Accounts whose last sign-in was in the last 7 days." missingText={missing} />
             <StatsKpiCard label="Sign-ins Today" num={stats?.today ?? null} sub="since midnight CAT" Icon={LogIn} tooltip="Sign-ins today, Central Africa Time." missingText={missing} />
             <StatsKpiCard label="Sign-ins (7 days)" num={stats?.week ?? null} sub="all methods" Icon={LogIn} tooltip="Sign-ins in the last 7 days, by any method." missingText={missing} />
+            <StatsKpiCard label="Signed In Now" num={stats?.signedIn ?? null} sub={stats ? `${stats.activeNow} active now` : ""} Icon={MonitorSmartphone} tooltip="People with a session that has not signed out, on any device. Active now: using a dashboard in the last 2 minutes." missingText={missing} />
             <StatsKpiCard label="Pending Requests" num={stats?.pending ?? null} sub="awaiting approval" Icon={MailQuestion} tooltip="People without an ALU email waiting for approval." missingText={missing} />
             <StatsKpiCard label="New Accounts" num={stats?.newUsers ?? null} sub="created this week" Icon={UserPlus} tooltip="Accounts created in the last 7 days." missingText={missing} />
           </div>
 
-          <SectionBar sections={SECTIONS} section={section} onSection={setSection} badges={{ "Access Requests": stats?.pending ?? 0 }}
+          <SectionBar sections={SECTIONS} section={section} onSection={setSection} badges={{ "Access Requests": stats?.pending ?? 0, "Signed In Now": stats?.signedIn ?? 0 }}
             loading={loading} onRefresh={load} activeCount={activeCount} onReset={resetFilters}>
             <EmailSearch value={query} onChange={setQuery} />
             <FilterSelect label="Period" value={period} onChange={setPeriod} options={PERIODS} />
@@ -476,6 +504,37 @@ export default function ControlPanelPage() {
                   </tbody>
                 </table>
                 {!loading && shownUsers.length === 0 && <Empty text="No accounts match the filters" />}
+              </div>
+            </Panel>
+          </section>
+        )}
+
+        {/* ════ SIGNED IN NOW ════ */}
+        {section === "Signed In Now" && (
+          <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <SectionHeader title="Signed In Now" blurb="Everyone who signed in and has not logged out, one row per device" />
+            <Panel table title="Open Sessions" subtitle={`${shownSessions.length} session${shownSessions.length === 1 ? "" : "s"} · ${new Set(shownSessions.map(x => x.userId)).size} people · most recently active first`}
+              info="From Supabase Auth. A session stays open until the person logs out. Active now: a dashboard page in use in the last 2 minutes. Tab open: the session was refreshed in the last hour (the app does this while a tab is open). Idle: still signed in, but not seen for over an hour (often a closed browser).">
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 880 }}>
+                  <thead>
+                    <tr><th style={th}>Email</th><th style={th}>Role</th><th style={th}>Status</th><th style={th}>Last active</th><th style={th}>Signed in</th><th style={th}>Device</th><th style={th}>IP address</th></tr>
+                  </thead>
+                  <tbody>
+                    {shownSessions.map(x => (
+                      <tr key={x.id}>
+                        <td style={{ ...td, fontWeight: 600 }}>{x.email ?? "—"}</td>
+                        <td style={td}>{x.role ? <Pill label={ROLE_LABEL[x.role]} color={ROLE_COLOR[ROLE_LABEL[x.role]]} /> : <span style={{ color: "#6B7280" }}>No access</span>}</td>
+                        <td style={td}><Pill label={x.status} color={x.status === "Active now" ? "#16A34A" : x.status === "Tab open" ? C_BLUE : "#9CA3AF"} /></td>
+                        <td style={td}><div>{ago(new Date(x.last).toISOString())}</div><div style={{ fontSize: 11, color: "#6B7280" }}>{fmtTime(new Date(x.last).toISOString())}</div></td>
+                        <td style={td}><div>{fmtTime(x.signedInAt)}</div><div style={{ fontSize: 11, color: "#6B7280" }}>{ago(x.signedInAt)}</div></td>
+                        <td style={td}>{device(x.userAgent)}</td>
+                        <td style={{ ...td, color: "#6B7280", fontVariantNumeric: "tabular-nums" }}>{x.ip ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!loading && shownSessions.length === 0 && <Empty text={sessions.length ? "No open sessions match the filters" : "No one is signed in"} />}
               </div>
             </Panel>
           </section>

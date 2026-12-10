@@ -52,6 +52,31 @@ export async function GET(request: Request) {
       .limit(500);
     if (rErr) throw rErr;
 
+    // Signed in now: every open session (signed in and not signed out), one per device. The session's own
+    // time moves about hourly while a tab is open; page activity (public.activity_events) is more exact,
+    // so the later of the two is the person's last activity. Missing before the migration runs: then empty.
+    const { data: openSessions, error: sErr } = await admin.rpc("admin_open_sessions");
+    if (sErr) console.error("[admin/overview] open sessions:", sErr.message);
+    const { data: recent } = await admin
+      .from("activity_events")
+      .select("user_id, last_seen_at")
+      .gte("last_seen_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
+      .order("last_seen_at", { ascending: false })
+      .limit(5000);
+    const seenByUser = new Map<string, string>();
+    (recent ?? []).forEach((a: any) => { if (a.user_id && !seenByUser.has(a.user_id)) seenByUser.set(a.user_id, a.last_seen_at); });
+    const sessions = ((openSessions ?? []) as any[]).map(s => ({
+      id: s.session_id,
+      userId: s.user_id,
+      email: s.email ?? null,
+      role: roleOf.get(s.user_id) ?? null,
+      signedInAt: s.signed_in_at,
+      sessionSeenAt: s.last_refreshed_at,
+      pageSeenAt: seenByUser.get(s.user_id) ?? null,
+      userAgent: s.user_agent ?? null,
+      ip: s.ip ?? null,
+    }));
+
     const countByUser = new Map<string, number>();
     (events ?? []).forEach((e: any) => e.user_id && countByUser.set(e.user_id, (countByUser.get(e.user_id) ?? 0) + 1));
 
@@ -70,6 +95,7 @@ export async function GET(request: Request) {
       })),
       events: events ?? [],
       requests: requests ?? [],
+      sessions,
     });
   } catch (err) {
     console.error("[admin/overview]", err);
