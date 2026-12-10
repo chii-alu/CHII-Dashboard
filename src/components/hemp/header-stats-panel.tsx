@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Info, type LucideIcon } from "lucide-react";
 import { progressInsight, type ProgressInsight, type ProgressRow, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
 import { progressFor } from "@/lib/progressLabels";
+import { tidyPercentText } from "@/lib/format-card";
 
 // Color palette - HEMP blue
 const BRAND = "#14306B";
@@ -157,7 +158,7 @@ export function HeaderStatsPanel({
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                 <card.icon size={18} style={{ color: BRAND_DK, opacity: 0.85, flexShrink: 0 }} />
                 <p className={card.num === null ? undefined : "chii-kpi-tile-value"} style={{ fontSize: card.num === null ? 13 : 24, fontWeight: 700, color: BRAND_DK, lineHeight: 1, margin: 0 }}>
-                  {card.num === null ? "In coming data" : card.displayFmt ? card.displayFmt(card.num) : Math.round(card.num).toLocaleString()}
+                  {card.num === null ? "In coming data" : card.displayFmt ? tidyPercentText(card.displayFmt(card.num)) : Math.round(card.num).toLocaleString()}
                 </p>
               </div>
 

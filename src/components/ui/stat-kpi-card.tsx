@@ -2,6 +2,7 @@
 import { useState, useEffect, type ComponentType } from "react";
 import { benchColor } from "@/theme/tokens";
 import { isHiddenProgress, type ProgressInsight, type ProgressStatus, PROGRESS_COLORS } from "@/lib/progressInsight";
+import { tidyPercentText, countUpStep } from "@/lib/format-card";
 
 // Shared progress colours (same on every dashboard).
 const PROGRESS_COLOR = PROGRESS_COLORS;
@@ -133,7 +134,7 @@ export default function StatsKpiCard({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
         <Icon className="chii-kpi-tile-icon" size={22} style={{ color: lbl, flexShrink: 0, opacity: 0.8 }} />
         <p className={num === null ? undefined : "chii-kpi-tile-value"} style={{ fontSize: num === null ? 13 : 24, fontWeight: 700, color: num === null ? "#9CA3AF" : numColor, lineHeight: 1 }}>
-          {num === null ? missingText : displayFmt(animated)}
+          {num === null ? missingText : tidyPercentText(displayFmt(countUpStep(animated, num)))}
         </p>
       </div>
 

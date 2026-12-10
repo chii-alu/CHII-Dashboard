@@ -10,6 +10,7 @@ import { CHART, COLORS, TYPE } from "@/theme/tokens";
 import { trackDownload } from "@/lib/activity";
 import { getPortalTheme, type Portal, type PortalTheme } from "@/theme/portals";
 import { ChartPeriodRow } from "@/components/filters/chart-period";
+import { tidyPercentText, countUpStep } from "@/lib/format-card";
 
 // ─── Portal theme context ────────────────────────────────────────────────────
 // A page declares its portal once; every primitive below then picks up the right
@@ -170,7 +171,7 @@ export function StatCard({
       </div>
       <div className="flex items-center justify-center gap-2.5">
         {Icon && <Icon className="chii-kpi-tile-icon" size={22} style={{ color: labelColor, flexShrink: 0, opacity: 0.8 }} />}
-        <p className="chii-kpi-tile-value" style={{ ...TYPE.kpiValue, color: "white" }}>{displayFmt(animated)}</p>
+        <p className="chii-kpi-tile-value" style={{ ...TYPE.kpiValue, color: "white" }}>{tidyPercentText(displayFmt(countUpStep(animated, value)))}</p>
       </div>
       {sub && <p className="chii-kpi-tile-sub" style={{ fontSize: 9.5, color: labelColor, opacity: 0.75, marginTop: 4 }}>{sub}</p>}
     </div>
