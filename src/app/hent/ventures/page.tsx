@@ -241,12 +241,10 @@ export default function HENTVentures() {
     .map(y => ({ year: String(y), jobs: yearValue(jobsRows, y) }))
     .filter((p): p is { year: string; jobs: number } => p.jobs !== null);
   const [filterCompYear, setFilterCompYear] = useState(ALL_PERIODS);
-  const [filterGeoYear, setFilterGeoYear] = useState(ALL_PERIODS);
   const [filterHealthYear, setFilterHealthYear] = useState(ALL_PERIODS);
   // Each chart's own period follows the main filter whenever it changes.
   useFollowPeriod(filterYear, setFilterGrowthYear);
   useFollowPeriod(filterYear, setFilterCompYear);
-  useFollowPeriod(filterYear, setFilterGeoYear);
   useFollowPeriod(filterYear, setFilterHealthYear);
 
   // Filtered ventures based on global filters
@@ -429,28 +427,6 @@ export default function HENTVentures() {
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-              <Panel title="Ventures by Country" subtitle="Number of active ventures based in each country" info="Number of active ventures based in each country" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterGeoYear} onFilterChange={setFilterGeoYear}>
-                <ChartWithPlaceholder data={hasHentData ? Array.from(new Set(filteredVentures.map(v => v.country))).map(c => ({
-                    name: c,
-                    value: filteredVentures.filter(v => v.country === c).length
-                  })).sort((a, b) => b.value - a.value).slice(0, 8) : null} height={250}>
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={Array.from(new Set(filteredVentures.map(v => v.country))).map(c => ({
-                    name: c,
-                    value: filteredVentures.filter(v => v.country === c).length
-                  })).sort((a, b) => b.value - a.value).slice(0, 8)} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
-                    <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(14, 70, 51, 0.04)" }} />
-                    <Bar dataKey="value" fill={GREEN} barSize={46} radius={[4, 4, 0, 0]}>
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
-                    </Bar>
-                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
-                  </BarChart>
-                </ResponsiveContainer>
-                </ChartWithPlaceholder>
-              </Panel>
               <Panel title="Ventures by Stage" subtitle="How the portfolio splits across Expose, Build and Scale" info="How the portfolio splits across Expose, Build and Scale" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterGrowthYear} onFilterChange={setFilterGrowthYear}>
                 <ChartWithPlaceholder data={hasHentData ? [
                     { name: "Expose", value: filteredVentures.filter(v => sg(v.stage) === "Expose").length },
@@ -491,6 +467,8 @@ export default function HENTVentures() {
                 </ResponsiveContainer>
                 </ChartWithPlaceholder>
               </Panel>
+              {/* Last chart of the section: full width (Ventures by Country was removed). */}
+              <div style={{ gridColumn: "1 / -1" }}>
               <Panel title="Jobs Created Over Time" subtitle="Total jobs created by ventures each year" info="Total jobs created by ventures each year" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterGrowthYear} onFilterChange={setFilterGrowthYear}>
                 <ChartWithPlaceholder data={jobsOverTime} height={250}>
                 <ResponsiveContainer width="100%" height={250}>
@@ -505,6 +483,7 @@ export default function HENTVentures() {
                 </ResponsiveContainer>
                 </ChartWithPlaceholder>
               </Panel>
+              </div>
             </div>
           </section>
         )}
