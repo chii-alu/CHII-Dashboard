@@ -98,6 +98,8 @@ function buildSteps(code: string, name: string, full: boolean): Step[] {
   const tabs = !full ? null : phone ? firstVisible('[data-tour="tabs-mobile"]') : firstVisible('[data-tour="tabs"]');
   const filters = Array.from(document.querySelectorAll("button")).find(b => /^filters$/i.test((b.textContent ?? "").trim()) && visible(b)) ?? null;
   const { panel: chartPanel, filter: chartFilter } = findChart();
+  // The page footer: the tagged banner, else the box around the footer text.
+  const footer = firstVisible('[data-tour="footer"]') ?? firstVisible(".chii-footer-text")?.parentElement ?? null;
   const guide = !full ? null : phone ? firstVisible('[data-tour="more"]') : firstVisible('[data-tour="guide"]');
   const steps: (Step | null)[] = [
     tabs && {
@@ -113,6 +115,10 @@ function buildSteps(code: string, name: string, full: boolean): Step[] {
     filters && { el: filters, title: "Main filter", body: "Choose the period, and any other filters, here. It changes every chart and card on the page, and the period in the header." },
     (() => { const el = chartPanel; return el && { el, title: "Charts", body: "Hover a chart for the exact numbers. You can download any chart as an image. \"In coming data\" means the numbers have not been added yet." }; })(),
     chartFilter && { el: chartFilter, title: "This chart's filter", body: "Pick a period for this chart only. Changing the main filter puts every chart back on the main period." },
+    footer && {
+      el: footer, title: "Footer",
+      body: "Every page ends here: when the data was last synced, where it comes from, and the period shown. Use Contact Analyst to email the data team about a number.",
+    },
     guide && {
       el: guide, title: phone ? "More" : "Guide",
       body: phone ? "Open More for the dashboard guide, downloads, other dashboards and this tour again." : "Open the Guide any time to see what each dashboard covers, or to take this tour again.",

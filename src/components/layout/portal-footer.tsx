@@ -24,7 +24,7 @@ export default function PortalFooter({
   const heroRgb = portal === "hent" ? "14,70,51" : "16,44,94";
 
   return (
-    <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: theme.hero, minHeight: 116, display: "flex", alignItems: "center" }}>
+    <div data-tour="footer" style={{ position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: theme.hero, minHeight: 116, display: "flex", alignItems: "center" }}>
       {/* Faint triangle pattern */}
       <div className="chii-header-pattern" style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", backgroundImage: "url('/images/Pat.png')", backgroundSize: "auto 100%", backgroundRepeat: "repeat", backgroundPosition: "center", opacity: 0.05 }} />
 

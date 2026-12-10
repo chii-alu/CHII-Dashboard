@@ -31,7 +31,7 @@ export default function FeaturedImpactStory({
   analystEmail?: string;
 } = {}) {
   return (
-    <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#102C5E" }}>
+    <div data-tour={footer ? "footer" : undefined} style={{ position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#102C5E" }}>
       {/* Brand header design — design elements, centre-blue & triangle pattern */}
       <HeaderDesign />
 
