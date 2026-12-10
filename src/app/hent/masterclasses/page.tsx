@@ -374,6 +374,7 @@ export default function MasterclassesPage() {
 
         {/* KPI strip */}
         <HeaderStatsPanel
+          columns={4}
         progressRows={progressRows}
           title="Masterclasses Metrics"
           cards={[

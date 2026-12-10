@@ -375,6 +375,7 @@ export default function HENTOverview() {
 
         {/* ════ TOP STATS HEADER ════ */}
         <HeaderStatsPanel
+          columns={4}
         progressRows={progressRows}
           title="HENT Programme Overview"
           description="Key performance indicators across all HENT programs"
