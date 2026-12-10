@@ -170,6 +170,16 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
 
         {/* Hamburger — mobile/tablet only */}
 
+        {/* Export */}
+        <button
+          title="Download this dashboard as PNG"
+            onClick={() => downloadDashboard(document.title || "dashboard")}
+          className="hidden xl:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
+          style={{ borderColor: "#E5E7EB", color: "#6B7280", backgroundColor: "white" }}
+        >
+          <Download size={12} />
+        </button>
+
         {guide && (<>{/* Guide to the dashboards (same pop-up as the sign-in page) */}
         <button
           data-tour="guide"
@@ -181,16 +191,6 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
           <BookOpen size={10} />
           Guide
         </button></>)}
-
-        {/* Export */}
-        <button
-          title="Download this dashboard as PNG"
-            onClick={() => downloadDashboard(document.title || "dashboard")}
-          className="hidden xl:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
-          style={{ borderColor: "#E5E7EB", color: "#6B7280", backgroundColor: "white" }}
-        >
-          <Download size={12} />
-        </button>
 
         {/* Portals dropdown */}
         {showPortals && otherPortals.length > 0 ? (

@@ -130,6 +130,15 @@ export default function PortalNav({ portal }: { portal: Portal }) {
         {/* Controls */}
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
 
+          <button
+            title="Download this dashboard as PNG"
+            onClick={() => downloadDashboard(document.title || "dashboard")}
+            className="hidden xl:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
+            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
+          >
+            <Download size={12} />
+          </button>
+
           {/* Guide to the dashboards (same pop-up as the sign-in page) */}
           <button
             data-tour="guide"
@@ -140,15 +149,6 @@ export default function PortalNav({ portal }: { portal: Portal }) {
           >
             <BookOpen size={10} />
             Guide
-          </button>
-
-          <button
-            title="Download this dashboard as PNG"
-            onClick={() => downloadDashboard(document.title || "dashboard")}
-            className="hidden xl:flex items-center justify-center w-7 h-7 rounded-md border transition-colors flex-shrink-0"
-            style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
-          >
-            <Download size={12} />
           </button>
 
           {switchChoices.length > 0 && (
