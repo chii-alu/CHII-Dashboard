@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase-client";
 import HeaderDesign from "@/components/layout/header-design";
 import { AuthShell, AuthPanel } from "@/components/auth/auth-shell";
+import { DashboardGuide } from "@/components/auth/dashboard-guide";
 import { isRole, type Role } from "@/lib/access";
 import { LANDING, PORTAL_NAME } from "@/lib/landing";
 import { isAluEmail, validateAnyEmail as validateEmail } from "@/lib/auth-rules";
@@ -363,6 +364,9 @@ export default function LoginPage() {
               </a>
             </p>
           )}
+
+          {/* What each dashboard covers (opens a pop-up) */}
+          <DashboardGuide />
 
           {/* Partners — centred under a rule. They sit on the white panel because
               the logo files have an opaque white background baked in. */}
