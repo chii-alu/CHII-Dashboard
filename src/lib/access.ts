@@ -49,7 +49,10 @@ const ROLE_DASHBOARDS: Record<Role, DashboardCode[]> = {
 /** The only accounts that may open the Control Panel (/admin: accounts, roles, sign-ins).
  *  They must also have the admin role. */
 // The first address is also the sender of the dashboard's emails (it is the sender verified in Brevo).
-export const CONTROL_PANEL_USERS = ["patadja@si.alueducation.com"];
+export const CONTROL_PANEL_USERS = ["patadja@si.alueducation.com", "gokoth@alueducation.com"];
+
+/** Who gets the access-request and security-alert emails. Kept separate from CONTROL_PANEL_USERS on purpose. */
+export const NOTIFY_USERS = ["patadja@si.alueducation.com"];
 
 export function canOpenControlPanel(role: Role | null | undefined, email: string | null | undefined): boolean {
   return role === "admin" && !!email && CONTROL_PANEL_USERS.includes(email.trim().toLowerCase());

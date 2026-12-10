@@ -1,14 +1,14 @@
 // Server-only: emails sent by the dashboard itself, through Brevo's transactional email API.
 // Needs BREVO_API_KEY (Brevo → SMTP & API → API Keys). BREVO_SENDER_EMAIL must be a sender verified in
 // Brevo; it defaults to the Control Panel account's address. Without a key nothing is sent (and nothing fails).
-import { CONTROL_PANEL_USERS } from "@/lib/access";
+import { NOTIFY_USERS } from "@/lib/access";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 async function sendEmail(to: string[], subject: string, html: string): Promise<boolean> {
   const key = process.env.BREVO_API_KEY;
   if (!key || to.length === 0) return false;
-  const sender = process.env.BREVO_SENDER_EMAIL || CONTROL_PANEL_USERS[0];
+  const sender = process.env.BREVO_SENDER_EMAIL || NOTIFY_USERS[0];
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
@@ -25,7 +25,7 @@ export async function notifyAccessRequest(email: string, method: "email" | "goog
     const when = new Date().toLocaleString("en-GB", { timeZone: "Africa/Kigali", dateStyle: "medium", timeStyle: "short" }) + " CAT";
     const panel = `${origin}/admin`;
     await sendEmail(
-      CONTROL_PANEL_USERS,
+      NOTIFY_USERS,
       `CHII Dashboard: access request from ${email}`,
       `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827;line-height:1.5">
         <h2 style="color:#102C5E;margin:0 0 12px">New access request</h2>
@@ -46,7 +46,7 @@ export async function notifySecurityAlert(summary: string, lines: [string, strin
   try {
     const rows = lines.filter(([, v]) => v).map(([k, v]) => `${esc(k)}: ${esc(String(v))}`).join("<br>");
     return await sendEmail(
-      CONTROL_PANEL_USERS,
+      NOTIFY_USERS,
       `CHII Dashboard security alert: ${summary}`,
       `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827;line-height:1.5">
         <h2 style="color:#B91C1C;margin:0 0 12px">Security alert</h2>
