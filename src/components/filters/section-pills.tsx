@@ -13,7 +13,7 @@ export default function SectionPills<T extends string>({
   accent?: string;
 }) {
   return (
-    <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div className="chii-section-pills" data-tour="sections" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (

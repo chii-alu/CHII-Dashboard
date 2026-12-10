@@ -74,6 +74,30 @@ function findChart(): { panel: Element | null; filter: Element | null } {
   return { panel: chart, filter: firstVisible('[data-tour="chart-filter"]') };
 }
 
+/** The row of section pills (Work Pathways / Jobs Created / …): tagged, or found by shape —
+ *  two or more fully rounded buttons side by side, one of them filled (the chosen section). */
+function findSections(): Element | null {
+  const tagged = firstVisible('[data-tour="sections"]');
+  if (tagged) return tagged;
+  const skip = 'nav, header, [role="dialog"], [data-tour="tabs"], [data-tour="tabs-mobile"], [data-tour="chart-filter"]';
+  const isPill = (b: Element) => {
+    const cs = getComputedStyle(b);
+    return b.tagName === "BUTTON" && parseFloat(cs.borderTopLeftRadius) >= 14 && (b.textContent ?? "").trim().length > 1;
+  };
+  const filled = (b: Element) => {
+    const m = getComputedStyle(b).backgroundColor.match(/\d+(\.\d+)?/g);
+    if (!m) return false;
+    const [r, g, bl, a = 1] = m.map(Number);
+    return a > 0.5 && r * 0.299 + g * 0.587 + bl * 0.114 < 140;
+  };
+  for (const row of Array.from(document.querySelectorAll("div"))) {
+    const kids = Array.from(row.children);
+    if (kids.length < 2 || !kids.every(isPill) || !kids.some(filled) || row.closest(skip) || !visible(row)) continue;
+    return row;
+  }
+  return null;
+}
+
 /** The country map, on pages that have one (the box around the map canvas). */
 function findMap(): Element | null {
   const map = Array.from(document.querySelectorAll(".mapboxgl-map")).find(m => visible(m) && m.getBoundingClientRect().height > 200);
@@ -111,6 +135,16 @@ function buildSteps(code: string, name: string, full: boolean): Step[] {
       body: `${!question ? "What this page covers. " : question.endsWith("?") ? `This page answers: ${question} ` : `${question.replace(/\.$/, "")}. `}The header also shows the period you are looking at and when the data was last updated.`,
     },
     (() => { const el = findCards(); return el && { el, title: "Headline numbers", body: "The key numbers for the period. Where a target exists, the bar shows progress towards it. Hover ⓘ to see what a card counts." }; })(),
+    (() => {
+      const el = findSections();
+      const gallery = /\/gallery$/.test(location.pathname);
+      return el && {
+        el, title: gallery ? "Event types" : "Sections",
+        body: gallery
+          ? "Pick a type to show only those events. All shows every event."
+          : "This page is split into sections. Pick one to show its charts; the cards and filters stay the same.",
+      };
+    })(),
     (() => { const el = findMap(); return el && { el, title: "Map", body: "Where the programme reaches. Click a country to see its numbers; Reset brings the map back to Africa." }; })(),
     (() => {
       const el = firstVisible('[data-tour="story-filters"]');
