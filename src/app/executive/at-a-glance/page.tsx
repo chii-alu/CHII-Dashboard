@@ -776,7 +776,7 @@ export default function AtAGlancePage() {
     : Object.fromEntries(Object.entries(yearProgressRows).map(([m, row]) => [m, progressInsight(row)]));
   const periodLabel = periodText(year);
 
-  // The 14 headline cards, shown as KPICards (compact, two across, on phones).
+  // The 14 headline cards (7 a side), shown as KPICards (compact, two across, on phones).
   const outreachCards: KpiSpec[] = [
     { label: "Total Outreach", metric: outreachRow, value: totalBeneficiaries, femalePct: femaleShare, malePct: maleShare, info: "Total individuals reached across all CHII outreach programs.", Icon: Users, href: "/executive/outreach#participants-by-program" },
     { label: "Youth w/ Disability", metric: "Youth with Disability", value: youthDisability, femalePct: disabilityFemalePct, malePct: disabilityMalePct, info: "Youth with disability reached through outreach.", Icon: Users, href: "/executive/outreach#inclusion-by-program" },
@@ -785,7 +785,6 @@ export default function AtAGlancePage() {
     { label: "Graduates", metric: "Graduates", value: graduates, femalePct: graduatesFemalePct, malePct: graduatesMalePct, info: "Participants who completed outreach programs.", Icon: Award, href: "/executive/outreach#graduation-status" },
     { label: "Pending Graduation", metric: "Pending Graduation", value: pendingGraduation, femalePct: pendingFemalePct, malePct: pendingMalePct, info: "Participants still to complete their programme.", Icon: BookOpen, href: "/executive/outreach#graduation-status" },
     { label: "CSAT Score", metric: "CSAT Score", value: csatScore === null ? null : csatScore.toFixed(2), secondaryText: csatSources ?? (csatScore !== null ? "Out of 5" : undefined), info: "Average participant satisfaction rating (out of 5) across the programmes that report one, each programme counted equally.", Icon: MessageCircle },
-    { label: "Employer Rating", metric: "Employer Rating", value: null, info: "Employer satisfaction with graduate preparedness.", Icon: Award },
   ];
   const outcomeCards: KpiSpec[] = [
     { label: "Youth in Work", metric: "Youth in Work (Total)", value: youthInWorkTotal, info: "Participants employed or running enterprises.", Icon: Briefcase, href: "/executive/youth-in-work#work-pathway-distribution", secondaryText: "Active workforce" },
@@ -914,6 +913,9 @@ export default function AtAGlancePage() {
 
         {/* Center Column: Map */}
         <div style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1 }}>
+          {/* Same space as the column headings, so the map lines up with the first and last cards */}
+          <h2 aria-hidden style={{ fontSize: 11, fontWeight: 800, marginBottom: 14, flexShrink: 0, visibility: "hidden" }}>Map</h2>
+          <div style={{ flex: 1, minHeight: 0 }}>
           <MapContainer
             mapContainer={mapContainer}
             map={map}
@@ -924,6 +926,7 @@ export default function AtAGlancePage() {
             entrepreneurshipData={entrepreneurshipMapData || []}
             furtherEducationData={furtherEducationMapData || []}
           />
+          </div>
         </div>
 
         {/* Right Column: Program Outcomes */}

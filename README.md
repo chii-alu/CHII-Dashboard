@@ -1,13 +1,14 @@
 # CHII Dashboard
 
-**Live dashboards showing CHII's reach and impact across youth employment, entrepreneurship, and education programs.**
+**Live dashboards showing CHII's reach and impact across youth employment, entrepreneurship, health ecosystems and education programmes.**
 
 **Status at a glance:**
-- ✅ **Executive Dashboard** — live with real Supabase data
-- ✅ **HEMP Dashboard** — live and updating every 30 seconds
-- ✅ **HENT Dashboard** — live and updating every 30 seconds
-- ✅ **HECO Dashboard** — live and updating every 30 seconds
-- ✅ **Individual program views** — coming soon
+- ✅ **Executive Dashboard**: live, Supabase data
+- ✅ **HEMP Dashboard** (Health Employment): live, Supabase data
+- ✅ **HENT Dashboard** (Health Entrepreneurship): live, Supabase data
+- ✅ **HECO Dashboard** (Health Ecosystems): live, Supabase data
+- ✅ **HM (Health Mission) pages** and **ALU-CHII pages**: live
+- ✅ **Control Panel**: accounts, access requests, sign-ins and activity logs
 
 ---
 
@@ -15,9 +16,10 @@
 
 | I... | Jump to |
 |---|---|
-| **Enter data in spreadsheets or databases** | [Part B: For the Data Team](#part-b-for-the-data-team) |
-| **Look at the dashboard to make decisions** | [How it works in one picture](#how-it-works-in-one-picture) and [What the dashboard shows](#what-the-dashboard-shows) |
-| **Maintain the code, database, or sync** | [Part C: For the Technical Team](#part-c-for-the-technical-team) |
+| **Enter numbers in the workbooks** | [Part B: For the Data Team](#part-b-for-the-data-team) |
+| **Look at the dashboards to make decisions** | [What the dashboards show](#what-the-dashboards-show) and [Filters](#filters) |
+| **Manage who can sign in** | [Access and the Control Panel](#access-and-the-control-panel) |
+| **Maintain the code, database or sync** | [Part C: For the Technical Team](#part-c-for-the-technical-team) |
 | **Something isn't working or looks wrong** | [When something goes wrong](#when-something-goes-wrong) |
 | **I need a definition** | [Glossary](#glossary) |
 
@@ -25,59 +27,68 @@
 
 # Part A: For Everyone
 
-## What the dashboard shows
+## What the dashboards show
 
-The CHII Dashboard displays real-time outcomes and metrics:
+| Dashboard | Pages |
+|---|---|
+| **Executive** | At a Glance (map + 14 headline cards), Outreach, Youth in Work, Wage Employment, Entrepreneurship, Further Education, Impact Reports, Impact Stories |
+| **HEMP** | Overview, Internships, Career Workshops, Course, Exposure Events, SIE, HealthX, Map, Gallery |
+| **HENT** | At a Glance, Overview, Ventures, Venture Funding, Incubator Program, Masterclasses, Hackathons, Mentorship, Exposure & Networking, Map, Gallery |
+| **HECO** | At a Glance, Public Sector Fellowship, Health Expert in Residence, Research Activities, Executive Courses, Innovation Hackathon, Map, Impact Stories, Gallery |
+| **HM** | Health Mission programme pages (onboarding, training, mission support, progress monitoring, and more) |
 
-- **Executive Dashboard** — Consolidated view of all program metrics, outreach impact, youth employment outcomes
-- **HEMP Dashboard** — Health Entrepreneurship program metrics, participant outcomes, investment data
-- **HENT Dashboard** — Health Enterprise program tracking (coming soon)
-- **HECO Dashboard** — Health Economics program tracking (coming soon)
+On every page you see:
+- **Stat cards**: headline numbers. Where a target exists, a bar and caption show progress, e.g. "39% of target · 1,473 more to reach 2,400".
+- **Charts**: outcomes by programme, gender, country, period and more. Hover the ⓘ icon for what a chart counts.
+- **Header and footer**: the data source, the period shown and when the data was last updated.
+- **"In coming data"**: the number isn't in Supabase yet. This is not an error. A real **0** shows as 0.
 
-Each dashboard updates automatically every 30 seconds as Excel data syncs. You see:
-- **KPI cards** — Headline numbers (total participants, employment rate, jobs created, etc.)
-- **Charts** — Outcomes broken down by program, gender, country, or time
-- **Live data** — Timestamp shows when data was last synced
-- **"In coming data"** — Placeholder for charts where Supabase data isn't available yet
+**Good to know**
+- **HENT map**: the numbers are by **founder nationality** (where the founders are from), not where the ventures operate.
+- **Targets**: 2025 and 2026 have no targets, so cards show "No target set" for those years.
+- **Percentages**: when the workbook stores a %, the dashboard shows it as is. It only calculates a % when only the counts are stored.
+
+## Filters
+
+Each page has a **main filter** (the **Filters** button) and most charts have their **own period filter** (top right of the chart).
+
+| Filter | What it changes |
+|---|---|
+| **Main filter** | Every chart and stat card on the page, plus the period in the header and footer. Changing it puts every chart back on the main period. |
+| **Chart filter** | Only that chart. The rest of the page stays as it is. |
+
+Periods: **Cumulative Total** (everything to date), a year (2025–2030), or a half year (H1 = Jan–Jun, H2 = Jul–Dec).
 
 ## How it works in one picture
 
 ```
-┌──────────────────────┐
-│   Excel Workbooks    │
-│   (data entry)       │
-└──────────┬───────────┘
-           │
-           │ (auto-sync every 30 seconds)
-           ↓
-┌──────────────────────┐
-│   Supabase (live)    │  ← Single source of truth
-│   PostgreSQL data    │
-└──────────┬───────────┘
-           │
-           │ (automatic, every page load)
-           ↓
-┌──────────────────────┐
-│  CHII Dashboard      │  ← What you see here
-│  (this website)      │     (updates ~instantly)
-└──────────────────────┘
+┌────────────────────────────┐
+│  Google Sheets workbooks   │  One per dashboard: Executive, HEMP, HENT, HECO
+│  (data entry)              │
+└─────────────┬──────────────┘
+              │  sync script (run on request, or --watch to check every 30 s)
+              ↓
+┌────────────────────────────┐
+│  Supabase (PostgreSQL)     │  ← Single source of truth
+└─────────────┬──────────────┘
+              │  read on every page load
+              ↓
+┌────────────────────────────┐
+│  CHII Dashboard            │  ← What you see
+└────────────────────────────┘
 ```
 
-**The golden rule:** Excel workbooks are edited directly. Every 30 seconds, data automatically syncs to Supabase. Everything you see on the dashboard comes from Supabase.
-
-**How fast does it update?**
-- When you edit Excel → syncs to Supabase within 30 seconds → dashboard updates within seconds
-- No manual refresh needed; just reload the page to see the latest
+**The golden rule:** numbers are typed into the workbooks. The sync copies them to Supabase, and the dashboards show only what is in Supabase. Reload the page to see the latest.
 
 ## Who looks after what
 
 | What | Owner | Contact |
 |---|---|---|
-| **Executive Dashboard code** | Engineering | [TBD] |
-| **Supabase database & data** | Data team | [TBD] |
-| **Data entry workflows** | Program managers | [TBD] |
-| **Deployment & hosting** | DevOps | [TBD] |
-| **Troubleshooting & support** | Engineering | [TBD] |
+| **Dashboard code** | Engineering | [TBD] |
+| **Supabase database & sync** | Data team | [TBD] |
+| **Workbooks (data entry)** | Programme managers | [TBD] |
+| **Accounts & access (Control Panel)** | Control Panel admins | [TBD] |
+| **Deployment & hosting** | Engineering | [TBD] |
 
 ---
 
@@ -85,14 +96,10 @@ Each dashboard updates automatically every 30 seconds as Excel data syncs. You s
 
 ## Everyday routine
 
-1. **Update data in Supabase** (via the app, API, or direct SQL)
-2. **Open the dashboard** (or refresh if already open)
-3. **Check the page updated** — Last updated timestamp should show your recent change
-4. **If something doesn't match**, let engineering know immediately with:
-   - What you changed
-   - What you expected to see
-   - What you actually saw
-   - Screenshot if helpful
+1. **Type the new numbers** into the dashboard's Google Sheets workbook.
+2. **Run the sync** (or ask engineering to). Run a check first to see what would change: `python sync_to_supabase.py --check`.
+3. **Open the dashboard** and reload. The "Last updated" time in the header should be recent.
+4. **If something doesn't match**, tell engineering what you changed, what you expected, what you saw, and add a screenshot.
 
 ## Rules that keep the dashboard working
 
@@ -100,101 +107,99 @@ Each dashboard updates automatically every 30 seconds as Excel data syncs. You s
 
 | Rule | Why |
 |---|---|
-| Keep one version of each data table in Supabase | Prevents duplicate or conflicting data |
-| Enter numbers as numbers, not text | Charts and calculations break with text |
-| Use empty cells or NULL for missing data | "In coming data" shows only when data is actually missing |
-| Keep data consistent (e.g., same country spellings) | Charts group data correctly |
+| Type numbers as numbers, not text | Text is not synced |
+| Leave a cell empty when the number isn't known yet | The dashboard shows "In coming data" |
+| Keep row names exactly as they are (spelling and capitals) | The dashboard and sync find numbers by row name |
+| Keep country names consistent | Maps and charts group by country name |
+| Run `--check` before a real sync | Shows what would be added, changed or removed |
 
 ### Don't ❌
 
 | Rule | Why |
 |---|---|
-| Rename database tables or column headers | The dashboard code breaks if names change |
-| Manually type totals; use formulas instead | Totals sync correctly with updated records |
-| Add test data to live tables | Real dashboards show fake numbers |
-| Edit dashboard code if you're not a developer | You might break something; ask engineering instead |
+| Rename a headline row without telling engineering | The sync stops with "no metric '…'" until the name is added in Supabase |
+| Type totals or percentages over formulas | Formulas are skipped; the database calculates them |
+| Delete numbers you want to keep | A deleted cell removes that number from Supabase on the next sync |
+| Add test numbers to the live workbooks | They appear on the live dashboards |
+
+**About zeros:** the sync setting `SKIP_ZEROS` is currently `true`, so a typed **0 is not synced** and shows as "In coming data". Set `SKIP_ZEROS=false` in the sync's `.env` if zeros should show as 0.
 
 ## Common tasks
 
-### Adding a new year of data
-1. **Contact:** Engineering
-2. **What they'll do:** Update Supabase to accept the new year, update API endpoints to include it
-3. **Time:** Usually 1–2 days
+### Adding a new row to a chart section
+Add the row inside the section in the workbook (e.g. a new category under "JOB CATEGORIES"), fill in the numbers, then sync. Chart sections accept new rows without any change in Supabase, and the chart shows the new row by itself.
 
-### Adding a new program
-1. **Contact:** Data team lead
-2. **What to do:**
-   - Add program row to the `programs` table in Supabase
-   - Add a new sheet in the source workbook (if using sheets)
-   - Notify engineering to update dashboard filters
-3. **Time:** Usually 1 day
+### Adding a new headline number (stat card)
+Add the row in the workbook, then ask engineering to add the metric in Supabase and the card on the page. Until the metric exists, the sync stops and names the row.
 
-### Adding a new country or region
-1. **Contact:** Data team lead
-2. **What to do:**
-   - Add country to `countries` table in Supabase
-   - Update any regional groupings/hierarchies
-   - Notify engineering if new filters needed
-3. **Time:** Usually a few hours
+### Adding a new year
+Years 2025–2030 are already supported. Add the year's columns in the workbook and sync.
 
-### Fixing data entry mistakes
-1. **In Supabase:** Correct the record directly
-2. **Don't:** Try to "undo" — just fix the value
-3. **Tell:** Engineering if you think the dashboard should have caught this, so we can add validation
+### Fixing a wrong number
+Correct it in the workbook and sync again. Don't edit Supabase directly; the next sync would overwrite it.
 
+---
+
+# Access and the Control Panel
+
+- **Sign-in** is by email. Each account has one role: `admin`, `EXEC`, `HEMP`, `HENT`, `HECO` or `HM`. A role decides which dashboards the account can open.
+- **ALU emails** without an account get the `EXEC` role on first sign-in. Other emails send an **access request**, which an admin approves or declines.
+- **Control Panel** (`/admin`): only accounts in `CONTROL_PANEL_USERS` (`src/lib/access.ts`) that also have the `admin` role can open it. It shows:
+  - accounts, roles and dashboard access
+  - access requests
+  - **Signed In Now**: who is signed in, and whether they are active, have a tab open, or are idle
+  - **Logs** (`/admin/logs`): visits (each visit's path can be expanded), downloads, sign-ins and security events
+- **Emails** for access requests and security alerts go to `NOTIFY_USERS` (`src/lib/access.ts`). This list is separate from who can open the Control Panel.
+- **Nothing is blocked automatically.** Security warnings are only logged and emailed; access changes are always made by hand in the Control Panel.
+
+---
 
 # Part C: For the Technical Team
 
 ## Technical overview
 
 **Stack:**
-- **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Recharts
-- **Backend:** Supabase (PostgreSQL), Row Level Security, custom API routes
-- **Hosting:** Vercel (auto-deploy from main branch)
-- **Data sync:** Python scripts (to be always-on; currently manual)
-- **Icons:** lucide-react
+- **Frontend:** Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Recharts, Mapbox GL
+- **Backend:** Supabase (PostgreSQL, Auth, Row Level Security), Next.js API routes
+- **Email:** Brevo (transactional API)
+- **Hosting:** Vercel
+- **Data sync:** Python script in `CHII_Data/supabase_sync/sync_to_supabase.py` (outside this repo)
 
-**Never commit these files:**
-- `.env.local` — contains Supabase keys
-- `.env` — environment config
-- `node_modules/` — dependency files
+**Never commit:** `.env.local`, `.env`, the sync's `google_key.json`, `node_modules/`.
 
 **Repository structure:**
 ```
 src/
 ├── app/
-│   ├── api/                      # API routes (server-side data fetching)
-│   │   ├── youth-in-work-participants/
-│   │   ├── outreach-breakdown/
-│   │   ├── outreach-data/
-│   │   └── ...
-│   ├── executive/                # Executive dashboard pages
-│   │   ├── at-a-glance/
-│   │   ├── outreach/
-│   │   ├── youth-in-work/
-│   │   ├── wage-employment/
-│   │   ├── further-education/
-│   │   └── layout.tsx
+│   ├── api/            # Server routes: section data, maps, progress, admin APIs
+│   ├── executive/      # Executive pages
+│   ├── hemp/  hent/  heco/  hm/  alu-chii/
+│   ├── admin/          # Control Panel (+ logs/)
+│   ├── sign-in/  auth/  reset-password/
 │   └── layout.tsx
 ├── components/
-│   ├── ChartWithPlaceholder.tsx   # Auto-placeholder for missing data
-│   ├── MetadataHeader.tsx         # Consistent header w/ last-updated
-│   ├── charts/
-│   └── ui/
-├── styles/
-│   └── globals.css               # Theme variables (31+ CSS custom properties)
-└── data/
-    └── executive/                # Legacy seed data (fallbacks)
+│   ├── filters/        # Period picker and per-chart period filters (chart-period.tsx)
+│   ├── charts/  maps/  ui/  layout/
+│   ├── executive/  hemp/  hent/  heco/  hm/  admin/
+│   ├── ChartWithPlaceholder.tsx   # "In coming data" when there's no data
+│   └── MetadataHeader.tsx
+├── lib/
+│   ├── access.ts       # Roles, dashboards per role, CONTROL_PANEL_USERS, NOTIFY_USERS
+│   ├── filter-years.ts # FILTER_YEARS, NO_TARGET_YEARS, period helpers
+│   ├── progressInsight.ts / progressLabels.ts  # Target captions on cards
+│   ├── exec-rows.ts / hent-rows.ts            # Reading Supabase rows for charts
+│   ├── notify.ts       # Brevo emails
+│   └── ...
+supabase/
+└── migrations/         # SQL migrations (views, RLS, admin functions)
 ```
 
 ## Setup and running
 
 ### Prerequisites
-```
-Node.js 18+
-npm or yarn
-Supabase account (with database provisioned)
-```
+- Node.js 18+ and npm
+- A Supabase project
+- A Mapbox token (for maps)
 
 ### Install and run locally
 
@@ -202,94 +207,79 @@ Supabase account (with database provisioned)
 git clone <repo>
 cd CHII-Dashboard
 npm install
-
-# Create .env.local with these variables:
-cat > .env.local << EOF
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-EOF
-
-npm run dev
-# Opens http://localhost:3000
+# create .env.local with the variables below
+npm run dev        # http://localhost:3000
 ```
 
 ### Environment variables
 
 | Variable | Purpose | Public or Secret |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Public (in client code) |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Anon key for client-side reads | Public |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side writes (admin access) | **Secret** — server only |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Public |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Key for client-side reads | Public |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side admin access | **Secret**, server only |
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | Maps | Public |
+| `BREVO_API_KEY` | Sending access-request and security emails | **Secret**, server only |
+| `BREVO_SENDER_EMAIL` | Verified Brevo sender address | Server only |
+
+Without `BREVO_API_KEY` no emails are sent, and nothing fails.
+
+### Sync settings (`CHII_Data/supabase_sync/.env`)
+
+`DATABASE_URL` (secret), `WORKBOOK_EXECUTIVE`, `WORKBOOK_HEMP`, `WORKBOOK_HENT`, `WORKBOOK_HECO` (Google Drive links), `GOOGLE_KEY` (service-account key file), `SKIP_ZEROS`.
+
+```bash
+python sync_to_supabase.py              # sync all workbooks once
+python sync_to_supabase.py --check      # show what would change, write nothing
+python sync_to_supabase.py --only EXEC  # one dashboard (EXEC, HEMP, HENT, HECO)
+python sync_to_supabase.py --watch      # keep syncing on changes
+```
 
 ### Deployment (Vercel)
 
-1. Connect repo to Vercel
-2. Add environment variables in Vercel project settings (same as above)
-3. Push to `main` branch → auto-deploy
-4. Manual redeploy: Vercel dashboard → Deployments → Redeploy if needed
+1. Add the environment variables in Vercel project settings.
+2. Deploy from `main`.
+3. To redeploy by hand: Vercel → Deployments → Redeploy.
 
 ## Data model and app code
 
-### Supabase: Primary table `v_metric_values`
+### Supabase
 
-```sql
-CREATE TABLE v_metric_values (
-  dashboard TEXT,        -- 'EXEC', 'OUTREACH', 'YOUTH_IN_WORK', etc.
-  section TEXT,          -- 'At a Glance', 'Youth in Work', etc.
-  metric TEXT,           -- 'Participants', 'Jobs Created (Total)', etc.
-  segment TEXT,          -- 'all', program name, gender, etc.
-  value NUMERIC,         -- The actual number
-  year INT,              -- NULL for current/summary
-  updated_at TIMESTAMP   -- When last changed
-);
-```
+- **`metrics`**: one row per metric (name, dashboard, section, unit). The sync only accepts headline rows whose metric exists here.
+- **`metric_values`**: the numbers, written by the sync.
+- **`v_metric_values`** (view): what the dashboards read. Main columns: `dashboard` (`EXEC`, `HEMP`, `HENT`, `HECO`), `section`, `metric_group`, `metric`, `item`, `segment`, `year`, `period` (`H1`/`H2`, or empty for a full year), `value`, `unit`, plus breakdowns such as `country`, `program`, `pillar`, `intervention`.
+- **`v_progress`**: actuals against targets, used for card progress bars.
+- **`v_map_values`**: numbers by country for the maps.
+- **`profiles`**: each account's role and dashboard access.
 
 **Data conventions:**
-- `year = NULL` → Current total (not a specific year)
-- Percentages stored as 0–100 (not 0–1)
-- Empty cells → NULL, not 0
-- Always use actual Supabase data; never synthesize missing breakdowns
+- `year` empty = cumulative total; `period` empty = full year.
+- Percentages are stored as 0–100.
+- Missing numbers are NULL (never 0); the dashboard shows "In coming data".
+- Use only real Supabase data; never make up or hard-code numbers. Dashboards follow the rows in Supabase, so new rows and renamed metrics appear without code changes where possible.
+
+### Per-chart period filters
+
+`src/components/filters/chart-period.tsx`:
+- A page wraps its charts in `<ChartPeriodProvider>` (the main period) and `<ChartCopy render={() => <Page />}>`.
+- Panels call `useChartScope(title)`, then render `scope.row()` (the filter) and `scope.body(children)` (the chart).
+- When a chart's own period differs from the main one, the panel renders a hidden copy of the page set to that period, and the copy's matching panel draws its chart into this panel.
+- Page filters and tabs use `useLinkedState(name, initial)` so the hidden copy sees the same filters. The main period uses the name `"period"`.
 
 ### Key components
 
-#### ChartWithPlaceholder
-Automatically shows "In coming data" when data is null or empty:
-
-```tsx
-<ChartWithPlaceholder data={chartData} height={250}>
-  <ResponsiveContainer width="100%" height={250}>
-    <BarChart data={chartData}>
-      {/* Chart elements */}
-    </BarChart>
-  </ResponsiveContainer>
-</ChartWithPlaceholder>
-```
-
-#### MetadataHeader
-Displays title, subtitle, data source, period, participant count, last-updated:
-
-```tsx
-<MetadataHeader
-  title="Outreach"
-  subtitle="Participant demographics and outcomes"
-  dataSource="Supabase v_metric_values"
-  lastUpdated="October 6, 2026, 14:30 CAT"
-  participantsCount={1529}
-  period="2022–2026"
-/>
-```
+- **`ChartWithPlaceholder`**: shows "In coming data" when the chart data is null or empty.
+- **`MetadataHeader`**: page title, data source, period and last-updated time.
 
 ### Debugging
 
-**"In coming data" on all charts?**
-→ Check Supabase has data: `SELECT * FROM v_metric_values LIMIT 1;`
-
-**Dashboard shows stale data?**
-→ Hard refresh (Cmd+Shift+R) or check Vercel deployment status
-
-**API endpoint returning null?**
-→ Check environment variables, Supabase query, RLS policies
+| Problem | Check |
+|---|---|
+| "In coming data" on every chart | Supabase has rows: `SELECT * FROM v_metric_values LIMIT 1;` |
+| A card shows "In coming data" after a rename | The code and the metric name in Supabase must match |
+| Sync stops with "no metric '…'" | Add or rename the metric in `metrics`, then sync again |
+| Stale numbers | Hard refresh, and check the latest Vercel deployment |
+| API returns nothing | Environment variables, the query, RLS policies |
 
 ---
 
@@ -297,62 +287,49 @@ Displays title, subtitle, data source, period, participant count, last-updated:
 
 ## When something goes wrong
 
-### What you might notice (everyone)
+### What you might notice
 
 | You see | Likely cause | What to do |
 |---|---|---|
-| "In coming data" on a chart | Data not in Supabase yet (not a bug) | Wait or ask data team |
-| Old numbers that don't match your change | Browser cache | Hard refresh (Cmd+Shift+R) |
-| **Error message on the page** | Dashboard or database issue | [See below](#error-messages) |
-| Timestamp says "Loading..." | Network delay | Wait 5 seconds and refresh |
-| One chart missing, others fine | That data isn't in Supabase | Expected; "In coming data" shows |
+| "In coming data" on a chart or card | The number isn't in Supabase yet (or was a 0 that wasn't synced) | Check the workbook and run the sync |
+| Numbers don't match your change | Not synced yet, or browser cache | Run the sync, then hard refresh |
+| A chart shows a different year to the others | Its own period filter is set | Change it back, or change the main filter to reset all charts |
+| An error message | Dashboard or database issue | [See below](#error-messages) |
 
-### Error messages (technical)
+### Error messages
 
 | Error | Cause | Fix |
 |---|---|---|
-| `Cannot read properties of null` | Code trying to use missing data | Check Supabase query, RLS policies |
-| `NEXT_PUBLIC_SUPABASE_URL is undefined` | Missing environment variable | Add `.env.local` with correct values |
-| `403 Forbidden from Supabase` | RLS policy blocking read | Check database permissions |
-| `502 Bad Gateway` | Vercel or Supabase down | Wait a few minutes, check status pages |
+| `Cannot read properties of null` | Code using missing data | Check the Supabase query and RLS policies |
+| `NEXT_PUBLIC_SUPABASE_URL is undefined` | Missing environment variable | Add it to `.env.local` / Vercel |
+| `403 Forbidden` from Supabase | RLS policy blocking the read | Check database permissions |
+| `502 Bad Gateway` | Vercel or Supabase down | Wait, then check their status pages |
 
-**Can't fix it?** Contact the engineering team with:
-- URL where you see the error
-- Screenshot of the error
-- What you were doing when it happened
-- Your browser and OS (e.g., "Chrome 120 on macOS")
-
-## Roadmap
-
-### Coming next
-- 🔜 **HENT Dashboard** — Complete with live data sync
-- 🔜 **HECO Dashboard** — Launch with program-specific metrics
-- 🔜 **Advanced filtering** — Filter across all dashboards simultaneously
-- 🔜 **Impact analytics** — New charts for outcome tracking
+**Can't fix it?** Send engineering the page URL, a screenshot, what you were doing, and your browser.
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| **Supabase** | Database and backend service we use (like Google Firebase, but with PostgreSQL) |
-| **API route** | Code on the server that fetches data and sends it to the webpage |
-| **Row Level Security (RLS)** | Database rules that control who can see which rows |
-| **Service role key** | Admin password for the database (secret, server-only) |
-| **Anon key** | Public password for basic reads (safe to put in browser code) |
-| **Segment** | A breakdown category (e.g., by gender, program, country) |
-| **Metric** | A measured outcome (e.g., "Participants", "Jobs Created") |
-| **In coming data** | Data is missing (charts show this; it's not an error) |
-| **Hard refresh** | Cmd+Shift+R (Mac) or Ctrl+Shift+R (Windows) — clears cached version |
-| **Vercel** | Hosting service that runs this website |
-| **Deploy** | Upload new code version to Vercel |
-| **Sync** | Automatic data transfer (e.g., from Google Sheets → Supabase) |
-| **PostgreSQL** | The database software Supabase uses |
-| **RLS policies** | Rules in Supabase that enforce who can see what data |
+| **Supabase** | The database and sign-in service the dashboards use |
+| **Sync** | Copying numbers from the workbooks into Supabase |
+| **Metric** | A measured outcome, e.g. "Participants", "Jobs Created" |
+| **Segment** | A breakdown, e.g. female, refugee/IDP |
+| **Cumulative Total** | Everything to date, across all years |
+| **H1 / H2** | First half (Jan–Jun) / second half (Jul–Dec) of a year |
+| **Main filter** | The page's Filters button; changes every chart |
+| **Chart filter** | A chart's own period button; changes only that chart |
+| **In coming data** | The number is missing (not an error) |
+| **Control Panel** | Admin page for accounts, access and logs |
+| **RLS (Row Level Security)** | Database rules that control who can read which rows |
+| **Service role key** | Admin key for the database (secret, server only) |
+| **Vercel** | The hosting service that runs the website |
+| **Hard refresh** | Cmd+Shift+R (Mac) or Ctrl+Shift+R (Windows) |
 
 ---
 
 ## Questions?
 
-Check the relevant section above, or contact your team lead. If you found a bug or have a feature idea, open an issue on GitHub.
+Check the relevant section above, or contact your team lead. Found a bug or have an idea? Open an issue on GitHub.
 
-**Last updated:** October 6, 2026
+**Last updated:** December 10, 2026
