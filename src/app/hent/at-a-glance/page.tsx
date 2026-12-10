@@ -174,7 +174,7 @@ function HentMap({ countries }: { countries: HentCountry[] }) {
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Ventures</span><b>${NOT_AVAILABLE}</b></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Venture Funding</span><b>${NOT_AVAILABLE}</b></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Jobs created</span><b>${NOT_AVAILABLE}</b></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Founder Diversity</span><b>${NOT_AVAILABLE}</b></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Female-led</span><b>${NOT_AVAILABLE}</b></div>
         </div></div>`;
       el.addEventListener("click", e => {
         e.stopPropagation();
