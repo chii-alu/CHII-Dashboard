@@ -459,7 +459,14 @@ export default function YouthInWorkPage() {
       })(),
       createdByProgram: items(rows, "Jobs Created By Pillar", { nameOf: r => r.pillar ?? r.item })?.map(d => ({ program: d.name, jobs: d.value })) ?? null,
       // Totals only: the gender rows ("New - Female") are a split of these.
-      jobCategories: items(rows, "Job Categories - New, Additional, Improved")?.filter(d => !d.name.includes(" - ")) ?? null,
+      // Plus "Job category not known", which the workbook keeps in the AHC Outcomes Survey table.
+      jobCategories: (() => {
+        const cats = (items(rows, "Job Categories - New, Additional, Improved") ?? []).filter(d => !d.name.includes(" - "));
+        const unknown = (items(rows, "AHC Outcomes Survey - Work Status") ?? []).filter(d => d.name.toLowerCase() === "job category not known")
+          .map(d => ({ ...d, name: "Job category not known" }));
+        const all = [...cats, ...unknown];
+        return all.length ? all : null;
+      })(),
       youthTrend: totals.femaleYouthInWork != null || totals.refugeeYouthInWork != null || totals.pwdYouthInWork != null
         ? [
             { name: "Female", Total: totals.femaleYouthInWork ?? null },
@@ -609,6 +616,10 @@ export default function YouthInWorkPage() {
         {show(1) && (
         <section className="space-y-4">
           <SectionHeader title="Work Pathways" blurb="How are participants progressing into work?" />
+          <Panel title="AHC Outcomes Survey" subtitle="Work status of survey respondents"
+            info="Results of the AHC Outcomes Survey, as reported in the workbook.">
+            <TableFigures rows={quality.survey} perRow={5} />
+          </Panel>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
             <Panel id="work-pathway-distribution" title="Work Pathway Distribution" subtitle="Where are our youth today?"
               info="The mix of pathways youth follow: wage employment, internships, enterprises, further education, and more.">
@@ -684,7 +695,7 @@ export default function YouthInWorkPage() {
             </ChartWithPlaceholder>
           </Panel>
           <Panel id="job-categories" title="Job Categories" subtitle="New · Additional · Improved · Job category not known"
-            info="New: first job or re-entry after a break. Additional: a second income source alongside existing work. Improved: better pay, conditions, or advancement. Job category not known: jobs where the category was not recorded.">
+            info="New: first job or re-entry after a break. Additional: a second income source alongside existing work. Improved: better pay, conditions, or advancement. Job category not known: jobs where the category was not recorded (from the AHC Outcomes Survey numbers).">
             <ChartWithPlaceholder data={jobs.jobCategories || []} height={250}>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={jobs.jobCategories || []} margin={{ top: 18, right: 12, bottom: 0, left: -10 }} barCategoryGap="34%">
@@ -913,10 +924,6 @@ export default function YouthInWorkPage() {
               </ChartWithPlaceholder>
             </Panel>
           </div>
-          <Panel title="AHC Outcomes Survey" subtitle="Work status of survey respondents"
-            info="Results of the AHC Outcomes Survey, as reported in the workbook.">
-            <TableFigures rows={quality.survey} perRow={5} />
-          </Panel>
         </section>
         )}
 
