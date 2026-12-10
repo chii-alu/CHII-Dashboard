@@ -1,6 +1,7 @@
 "use client";
 // Public Sector Innovation Hackathon: six stat cards, hackathon funnel, projects by problem area, participation by round split by gender.
 // Shown as a section of the Public Sector Fellowship page (HackathonSection); the old /heco/innovation-hackathon URL redirects there.
+import { ChartCopy } from "@/components/filters/chart-period";
 import { Users, FileText, Lightbulb, HandCoins, Accessibility, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import HeaderDesign from "@/components/layout/header-design";
@@ -131,6 +132,7 @@ export default function HackathonPage() {
   const syncedAt = useSyncedAt("HECO");
   const hecoPeriod = useHecoPeriod();
   return (
+    <ChartCopy render={() => <HackathonPage />}>
     <div style={{ backgroundColor: "#f8fafc" }}>
       <ProgrammeBanner
         title={PROGRAMME}
@@ -147,5 +149,6 @@ export default function HackathonPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
+    </ChartCopy>
   );
 }

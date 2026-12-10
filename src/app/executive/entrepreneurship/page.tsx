@@ -52,7 +52,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -107,6 +107,7 @@ function Panel({ id, title, subtitle, info, children }: {
   title: string; subtitle: string; info?: string; children: React.ReactNode;
 }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", display: "flex", flexDirection: "column" }}>
       <div style={{ backgroundColor: BAND, borderRadius: "9px 9px 0 0", padding: "10px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -131,8 +132,8 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
-      <ChartPeriodRow />
-      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{children}</div>
+      {scope.row()}
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{scope.body(children)}</div>
     </div>
   );
 }
@@ -182,7 +183,7 @@ const SECTIONS: { n: number; label: string }[] = [
 
 export default function EntrepreneurshipPage() {
   // Live progress against target for the stat cards, from v_progress (Executive rows).
-  const [year, setYear] = useState<string>("all");
+  const [year, setYear] = useLinkedState<string>("period", "all");
   const progressRows = useProgress("EXEC", undefined, "Entrepreneurship", "Entrepreneurship Metrics", year);
   const refreshTick = useRefreshTick();
   const dataSource = useDataSource("EXEC");
@@ -200,11 +201,11 @@ export default function EntrepreneurshipPage() {
     entHeadlines?.find((h: any) => h.metric === metric)?.value ?? null;
   const entLoaded = entHeadlines !== null;
 
-  const [gender, setGender] = useState<"all" | Gender>("all");
-  const [stage, setStage] = useState<"all" | Stage>("all");
-  const [status, setStatus] = useState<"all" | Status>("all");
-  const [funding, setFunding] = useState<"all" | FundingSource>("all");
-  const [active, setActive] = useState<number>(1);
+  const [gender, setGender] = useLinkedState<"all" | Gender>("gender", "all");
+  const [stage, setStage] = useLinkedState<"all" | Stage>("stage", "all");
+  const [status, setStatus] = useLinkedState<"all" | Status>("status", "all");
+  const [funding, setFunding] = useLinkedState<"all" | FundingSource>("funding", "all");
+  const [active, setActive] = useLinkedState<number>("active", 1);
 
   // A link from another page can name a chart (e.g. #graduation-status): open its section and scroll to it.
   useEffect(() => {
@@ -350,7 +351,7 @@ export default function EntrepreneurshipPage() {
   }, []);
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
+    <ChartCopy render={() => <EntrepreneurshipPage />}><ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
 
       {/* ── Header ─────────────────────────────────────── */}
@@ -695,6 +696,6 @@ export default function EntrepreneurshipPage() {
         .ent-row:hover { background-color: rgba(24,95,165,0.07) !important; }
       `}</style>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

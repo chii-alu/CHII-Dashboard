@@ -1,9 +1,13 @@
 "use client";
 // The period filter built into each chart panel (as on HEMP). A page wraps its charts in
-// <ChartPeriodProvider> with its main period filter; every panel that renders <ChartPeriodFilter />
-// then shows that period and changing it changes the main filter, so the charts, the header and the
-// footer always show the same period.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+// <ChartPeriodProvider> with its main period filter.
+//  - The main filter sets the period of every chart (and the header and footer).
+//  - A chart's own filter changes only that chart. The chart keeps its own period, and while it differs
+//    from the main one the panel renders a hidden copy of the page (see ChartCopy) set to that period;
+//    the copy's matching panel draws its chart into this panel. Picking a new main period resets them all.
+// Pages keep their filters in useLinkedState so the hidden copy sees the same filters and tab.
+import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { PeriodPicker } from "@/components/filters/period-picker";
 import { ALL_PERIODS } from "@/lib/filter-years";
@@ -22,6 +26,91 @@ const ChartPeriodContext = createContext<ChartPeriod | null>(null);
 
 export function ChartPeriodProvider({ children, ...period }: ChartPeriod & { children: ReactNode }) {
   return <ChartPeriodContext.Provider value={period}>{children}</ChartPeriodContext.Provider>;
+}
+
+/* ── Per-chart periods ─────────────────────────────────────────── */
+
+/** Set inside a hidden copy of the page: the period it shows, the one panel it draws, and where. */
+type CopyInfo = { period: string; panel: string; slot: HTMLElement };
+const CopyContext = createContext<CopyInfo | null>(null);
+/** How to render a copy of the current page (registered by the page with <ChartCopy>). */
+const RenderCopyContext = createContext<(() => ReactNode) | null>(null);
+
+/** Registers how to render a copy of this page, so a chart's own period filter can show other periods. */
+export function ChartCopy({ render, children }: { render: () => ReactNode; children: ReactNode }) {
+  return <RenderCopyContext.Provider value={render}>{children}</RenderCopyContext.Provider>;
+}
+
+/** True inside a hidden copy of the page. */
+export function useInChartCopy(): boolean {
+  return useContext(CopyContext) !== null;
+}
+
+// The real page's current filter values, read by its hidden copies during the same render.
+const LIVE = new Map<string, unknown>();
+const noop = () => {};
+
+/** useState for a page filter (or tab) that a hidden copy of the page must share. In a copy the value
+ *  is the real page's, except "period", which is the chart's own period. Setters do nothing in a copy. */
+export function useLinkedState<T>(name: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
+  const copy = useContext(CopyContext);
+  const [value, setValue] = useState<T>(initial);
+  if (copy) {
+    if (name === "period") return [copy.period as T, noop];
+    return [(LIVE.has(name) ? LIVE.get(name) : value) as T, noop];
+  }
+  LIVE.set(name, value);
+  return [value, setValue];
+}
+
+/** A chart panel's own period. Call once in a panel component, then render scope.row() where the
+ *  filter goes and scope.body(children) where the chart goes. */
+export function useChartScope(title: string) {
+  const ctx = useContext(ChartPeriodContext);
+  const copy = useContext(CopyContext);
+  const renderCopy = useContext(RenderCopyContext);
+  const main = ctx?.value ?? "";
+  // The chart's own pick only counts while the main period is still the one it was picked under,
+  // so choosing a new main period puts every chart back on it at once.
+  const [pick, setPick] = useState<{ value: string; base: string } | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const local = pick && pick.base === main ? pick.value : main;
+  const setLocal = (value: string) => setPick({ value, base: main });
+  const own = !copy && !!ctx && !!renderCopy && local !== main;
+
+  const row = (padding = "8px 18px 0") => {
+    if (!ctx || copy) return null;
+    // Without a way to copy the page, the filter falls back to changing the main period.
+    const onChange = renderCopy ? setLocal : ctx.onChange;
+    const value = renderCopy ? local : main;
+    return (
+      <div style={{ padding, display: "flex", justifyContent: "flex-end" }}>
+        <ChartPeriodFilter value={value} onChange={onChange} />
+      </div>
+    );
+  };
+
+  const body = (children: ReactNode): ReactNode => {
+    if (copy) return copy.panel === title ? createPortal(children, copy.slot) : null;
+    if (!own || !ctx || !renderCopy) return children;
+    return (
+      <>
+        <div ref={setSlot} />
+        {slot && (
+          <div style={{ display: "none" }} aria-hidden>
+            <CopyContext.Provider value={{ period: local, panel: title, slot }}>
+              <ChartPeriodProvider {...ctx} value={local} onChange={noop}>{renderCopy()}</ChartPeriodProvider>
+            </CopyContext.Provider>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  /** For panels that draw their own filter button: the value it shows and what picking does. */
+  const value = renderCopy && !copy ? local : main;
+  const set = renderCopy && !copy ? setLocal : (ctx?.onChange ?? noop);
+  return { row, body, value, set, inCopy: !!copy, period: own ? local : main };
 }
 
 /** The page's period filter (null outside a ChartPeriodProvider). */

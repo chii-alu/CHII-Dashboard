@@ -21,7 +21,7 @@ import {
 } from "recharts";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 // ─── Theme (HENT green) ──────────────────────────────────────────────────────
 const HERO     = "#2D6A4F";
 const BRAND    = "#2D6A4F";
@@ -100,10 +100,10 @@ export default function IncubatorProgramPage() {
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
 
-  const [period, setPeriod] = useState(ALL_PERIODS);
+  const [period, setPeriod] = useLinkedState("period", ALL_PERIODS);
   const progressRows = useProgress("HENT", undefined, undefined, undefined, period);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState(1);
+  const [activeSection, setActiveSection] = useLinkedState("activeSection", 1);
   const show = (n: number) => activeSection === n;
 
   // Chart data the database does not provide yet: empty until incubator rows exist.
@@ -124,7 +124,7 @@ export default function IncubatorProgramPage() {
   const scaleByCountry: { name: string; value: number }[] = [];
 
   return (
-    <ChartPeriodProvider value={period} onChange={setPeriod} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <IncubatorProgramPage />}><ChartPeriodProvider value={period} onChange={setPeriod} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <PortalThemeProvider portal="hent">
     <div className="min-h-screen" style={{ backgroundColor: "#f8fafc" }}>
       <PortalNav portal="hent" />
@@ -285,6 +285,6 @@ export default function IncubatorProgramPage() {
       </div>
     </div>
     </PortalThemeProvider>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

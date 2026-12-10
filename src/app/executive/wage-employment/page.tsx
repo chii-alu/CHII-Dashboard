@@ -66,7 +66,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 const NAVY = "var(--brand-secondary)";
 const BAND = "var(--brand-secondary)";
@@ -119,6 +119,7 @@ function SectionHeader({ title, blurb }: { title: string; blurb: string }) {
 function Panel({ id, title, subtitle, info, children }: {
   id?: string; title: string; subtitle: string; info?: string; children: React.ReactNode }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", display: "flex", flexDirection: "column" }}>
       <div style={{ backgroundColor: BAND, borderRadius: "9px 9px 0 0", padding: "10px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -142,8 +143,8 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
-      <ChartPeriodRow />
-      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{children}</div>
+      {scope.row()}
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{scope.body(children)}</div>
     </div>
   );
 }
@@ -169,13 +170,13 @@ const WE_SECTIONS: { n: number; label: string }[] = [
 
 export default function WageEmploymentPage() {
   // Live progress against target for the stat cards, from v_progress (Executive rows).
-  const [year, setYear] = useState<string>("all");
+  const [year, setYear] = useLinkedState<string>("period", "all");
   const progressRows = useProgress("EXEC", undefined, "Wage Employment", undefined, year);
   const dataSource = useDataSource("EXEC");
   const syncedAt = useSyncedAt("EXEC");
   // The header and footer show the chosen year, or the full period when all years are selected
   const periodLabel = periodText(year);
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
 
   // A link from another page can name a chart (e.g. #graduation-status): open its section and scroll to it.
   useEffect(() => {
@@ -256,7 +257,7 @@ export default function WageEmploymentPage() {
   const reset = () => setYear("all");
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
+    <ChartCopy render={() => <WageEmploymentPage />}><ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
       <MetadataHeader
         title="Wage Employment"
@@ -494,6 +495,6 @@ export default function WageEmploymentPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={periodLabel} />
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

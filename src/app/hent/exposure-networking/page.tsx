@@ -29,7 +29,7 @@ import { FILTER_YEARS, ALL_PERIODS, PERIOD_FILTER_OPTIONS, inPeriod, rowInPeriod
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
 
 import { useHentHeadline } from "@/lib/hent-headlines";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -157,14 +157,14 @@ export default function ExposureNetworkingPage() {
   const headline = useHentHeadline({ section: "Intervention", intervention: "Exposure & Networking" });
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
-  const [fYear, setFYear]       = useState(ALL_PERIODS);
+  const [fYear, setFYear]       = useLinkedState("period", ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT", undefined, undefined, undefined, fYear);
   const PLATFORM_TYPES = ["All Platform Types", "Pitch Event", "Conference", "Roundtable", "Ecosystem Engagement", "Demo Day"];
-  const [fType, setFType]       = useState("All Platform Types");
-  const [fCountry, setFCountry] = useState("All Countries");
-  const [fStakeholder, setFStakeholder] = useState("All Stakeholder Types");
-  const [fPilot, setFPilot] = useState("All Statuses");
+  const [fType, setFType]       = useLinkedState("fType", "All Platform Types");
+  const [fCountry, setFCountry] = useLinkedState("fCountry", "All Countries");
+  const [fStakeholder, setFStakeholder] = useLinkedState("fStakeholder", "All Stakeholder Types");
+  const [fPilot, setFPilot] = useLinkedState("fPilot", "All Statuses");
   const PILOT_STATUSES = ["All Statuses", "Ongoing", "Completed", "Converted to Contract"];
   const STAKEHOLDER_TYPES = ["All Stakeholder Types", "Investors", "Partners", "Health Stakeholders", "Policymakers", "Peers"];
 
@@ -179,7 +179,7 @@ export default function ExposureNetworkingPage() {
   const D = useMemo(() => derive(filtered), [filtered]);
   const activeCount = (fYear !== ALL_PERIODS ? 1 : 0) + (fType !== "All Platform Types" ? 1 : 0) + (fCountry !== "All Countries" ? 1 : 0) + (fStakeholder !== "All Stakeholder Types" ? 1 : 0) + (fPilot !== "All Statuses" ? 1 : 0);
 
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
   const show = (n: number) => activeSection === n;
   // Chart data the database does not provide yet: empty until those rows exist, so each chart shows "In coming data".
   const reachByYear: { Year: string; Events: number; Founders: number }[] = [];
@@ -195,7 +195,7 @@ export default function ExposureNetworkingPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   return (
-    <ChartPeriodProvider value={fYear} onChange={setFYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <ExposureNetworkingPage />}><ChartPeriodProvider value={fYear} onChange={setFYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <PortalThemeProvider portal="hent">
     <div className="min-h-screen" style={{ backgroundColor: "#f8fafc" }}>
       <PortalNav portal="hent" />
@@ -505,6 +505,6 @@ export default function ExposureNetworkingPage() {
       </div>
     </div>
     </PortalThemeProvider>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

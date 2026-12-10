@@ -24,7 +24,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 import { useHentHeadline } from "@/lib/hent-headlines";
 import { useHentRows, tableRows } from "@/lib/hent-rows";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 const hackathons: any[] = [];
@@ -192,9 +192,9 @@ export default function HackathonsPage() {
     .sort((a, b) => Number(/female/i.test(a.name)) - Number(/female/i.test(b.name)));
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filterYear, setFilterYear] = useState(ALL_PERIODS);
+  const [filterYear, setFilterYear] = useLinkedState("period", ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT", "Hackathon", undefined, undefined, filterYear);
   const show = (n: number) => activeSection === n;
@@ -270,7 +270,7 @@ export default function HackathonsPage() {
 
   // â”€â”€â”€ render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
-    <ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <HackathonsPage />}><ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -736,6 +736,6 @@ export default function HackathonsPage() {
 
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

@@ -20,7 +20,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 
 import { useHentHeadline } from "@/lib/hent-headlines";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Program Delivery & Performance": "Delivery",
@@ -71,6 +71,7 @@ const RATING_COLORS: Record<string, string> = {
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -95,7 +96,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       </div>
-      {!filterOptions && <ChartPeriodRow padding="8px 18px 0" />}
+      {!filterOptions && scope.row("8px 18px 0")}
       {filterOptions && filterValue && onFilterChange && (
         <div style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
           <div style={{ position: "relative" }}>
@@ -163,7 +164,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
         </div>
       )}
       <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px" }}><ChartSaveButton title={title} />
-        {children}
+        {scope.body(children)}
       </div>
     </div>
   );
@@ -320,13 +321,13 @@ export default function MentorshipPage() {
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const categories = ["Program Delivery & Performance", "Participant Profile", "Quality & Impact"];
-  const [activeCategory, setActiveCategory] = useState(categories[0]);
+  const [activeCategory, setActiveCategory] = useLinkedState("activeCategory", categories[0]);
 
-  const [yearFilter,  setYearFilter]  = useState<YearVal>(ALL_PERIODS);
+  const [yearFilter,  setYearFilter]  = useLinkedState<YearVal>("period", ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT", "Mentorship", undefined, undefined, yearFilter);
-  const [typeFilter,  setTypeFilter]  = useState<TypeVal>("All");
-  const [genderView,  setGenderView]  = useState<GenderVal>("All");
+  const [typeFilter,  setTypeFilter]  = useLinkedState<TypeVal>("typeFilter", "All");
+  const [genderView,  setGenderView]  = useLinkedState<GenderVal>("genderView", "All");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const show = (category: string) => activeCategory === category;
@@ -458,7 +459,7 @@ export default function MentorshipPage() {
   ];
 
   return (
-    <ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <MentorshipPage />}><ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -804,6 +805,6 @@ export default function MentorshipPage() {
       </div>
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

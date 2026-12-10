@@ -2,7 +2,7 @@
 // Shared HECO pieces: the same header, footer, data hooks and card design as the HEMP dashboard.
 import { chartClick } from "@/lib/download-chart";
 import { useState, type ReactNode } from "react";
-import { ChartPeriodProvider, useChartPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartPeriod, useChartScope } from "@/components/filters/chart-period";
 import { PeriodFilterPanel } from "@/components/hemp/period-filter-panel";
 import { FilterButton } from "@/components/hemp/filter-button";
 import { Info, ChevronDown } from "lucide-react";
@@ -101,10 +101,11 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
   const [open, setOpen] = useState(false);
   const [ownValue, setOwnValue] = useState(ALL_PERIODS);
   const page = useChartPeriod();
+  const scope = useChartScope(title);
   const options = filterOptions ?? PERIOD_FILTER_OPTIONS;
-  // With no filter of its own the chart shows the page's period, and changing it changes the page filter.
-  const value = filterValue ?? page?.value ?? ownValue;
-  const choose = onFilterChange ?? page?.onChange ?? setOwnValue;
+  // With no filter of its own the chart starts on the page's period; picking here changes only this chart.
+  const value = filterValue ?? (page ? scope.value : ownValue);
+  const choose = onFilterChange ?? (page ? scope.set : setOwnValue);
   const tipText = info ?? subtitle;
 
   return (
@@ -156,7 +157,7 @@ export function Panel({ title, subtitle, info, legend, children, filterOptions, 
       </div>
 
       <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "0 18px 18px" }}>
-        {children}
+        {scope.body(children)}
         {legend && legend.length > 0 && (
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingTop: 4 }}>
             {legend.map(item => (

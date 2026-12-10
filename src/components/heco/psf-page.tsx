@@ -1,6 +1,7 @@
 "use client";
 // Public Sector Fellowship page: six stat cards, applicant funnel, fellows by country, capstone projects,
 // and the Public Sector Innovation Hackathon as its own section (the hackathon uses problem statements from PSF fellows).
+import { ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 import { useEffect, useState } from "react";
 import { Users, GraduationCap, TrendingUp, Globe, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -39,7 +40,7 @@ export default function PsfPage() {
   const syncedAt = useSyncedAt("HECO");
   const hecoPeriod = useHecoPeriod();
   const progressRows = useProgress("HECO", PROGRAMME, undefined, undefined, hecoPeriod.value);
-  const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].name);
+  const [activeCategory, setActiveCategory] = useLinkedState("activeCategory", CATEGORIES[0].name);
   // ?section=hackathon opens the hackathon section (used by the old hackathon URL).
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("section") === "hackathon") setActiveCategory(HACKATHON);
@@ -76,6 +77,7 @@ export default function PsfPage() {
     .sort((a, b) => b.count - a.count) ?? null;
 
   return (
+    <ChartCopy render={() => <PsfPage />}>
     <div style={{ backgroundColor: "#f8fafc" }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2">
         <header style={{ position: "relative", overflow: "hidden", backgroundColor: HECO_HERO, borderRadius: 12, minHeight: 120, display: "flex", alignItems: "center" }}>
@@ -197,5 +199,6 @@ export default function PsfPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
+    </ChartCopy>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 import { useState } from "react";
 // Executive Courses page: six stat cards, enrolment per course, participants by sector, course satisfaction ratings.
 import { BookOpen, Users, CheckCircle2, Building2, TrendingUp, type LucideIcon } from "lucide-react";
@@ -40,7 +41,7 @@ export default function ExecutiveCoursesPage() {
   const syncedAt = useSyncedAt("HECO");
   const hecoPeriod = useHecoPeriod();
   const progressRows = useProgress("HECO", PROGRAMME, undefined, undefined, hecoPeriod.value);
-  const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].name);
+  const [activeCategory, setActiveCategory] = useLinkedState("activeCategory", CATEGORIES[0].name);
   const { data: programme } = useDashboardData<Programme>(
     () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}${hecoPeriod.param ? `&year=${hecoPeriod.param}` : ""}`).then(r => r.json()),
     [hecoPeriod.param]
@@ -70,6 +71,7 @@ export default function ExecutiveCoursesPage() {
     : null;
 
   return (
+    <ChartCopy render={() => <ExecutiveCoursesPage />}>
     <div style={{ backgroundColor: "#f8fafc" }}>
       <ProgrammeBanner
         title={PROGRAMME}
@@ -146,5 +148,6 @@ export default function ExecutiveCoursesPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
+    </ChartCopy>
   );
 }

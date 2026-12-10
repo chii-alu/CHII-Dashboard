@@ -57,7 +57,7 @@ import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import RankedBars from "@/components/charts/ranked-bars";
 import { chartClick } from "@/lib/download-chart";
 import ChartSaveButton from "@/components/charts/chart-save-button";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -112,6 +112,7 @@ function SectionHeader({ title, blurb }: { title: string; blurb: string }) {
 function Panel({ id, title, subtitle, info, children }: {
   id?: string; title: string; subtitle: string; info?: string; children: React.ReactNode }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", overflow: "hidden" }}>
       <div style={{ backgroundColor: BAND, padding: "10px 18px", display: "flex", alignItems: "center", gap: 10 }}>
@@ -134,11 +135,11 @@ function Panel({ id, title, subtitle, info, children }: {
           <p style={{ fontSize: 9.5, color: "rgba(181,212,244,0.7)", marginTop: 1 }}>{subtitle}</p>
         </div>
       </div>
-      <ChartPeriodRow />
+      {scope.row()}
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }}
         data-chart-body onClick={chartClick(title)}
         title="Click to download as PNG"><ChartSaveButton title={title} />
-        {children}
+        {scope.body(children)}
       </div>
     </div>
   );
@@ -185,18 +186,18 @@ const OA_SECTIONS: { n: number; label: string }[] = [
 ═══════════════════════════════════════════════════════ */
 export default function OutreachPage() {
   // Live progress against target for the stat cards, from v_progress (Executive rows).
-  const [year, setYear] = useState<string>("all");
+  const [year, setYear] = useLinkedState<string>("period", "all");
   const progressRows = useProgress("EXEC", undefined, "Outreach", undefined, year);
   const refreshTick = useRefreshTick();
   const dataSource = useDataSource("EXEC");
   const syncedAt = useSyncedAt("EXEC");
-  const [program, setProgram] = useState<ProgramFilter>("All");
-  const [institution, setInstitution] = useState<string>("all");
-  const [population, setPopulation] = useState<PopulationFilter>("all");
+  const [program, setProgram] = useLinkedState<ProgramFilter>("program", "All");
+  const [institution, setInstitution] = useLinkedState<string>("institution", "all");
+  const [population, setPopulation] = useLinkedState<PopulationFilter>("population", "all");
   // The header and footer show the chosen year, or the full period when all years are selected
   const periodLabel = periodText(year);
-  const [intervention, setIntervention] = useState<string>("all");
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [intervention, setIntervention] = useLinkedState<string>("intervention", "all");
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
 
   // A link from another page can name a chart (e.g. #graduation-status): open its section and scroll to it.
   useEffect(() => {
@@ -474,7 +475,7 @@ export default function OutreachPage() {
   );
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
+    <ChartCopy render={() => <OutreachPage />}><ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
 
       {/* ── Header ─────────────────────────────────────── */}
@@ -768,6 +769,6 @@ export default function OutreachPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={periodLabel} />
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

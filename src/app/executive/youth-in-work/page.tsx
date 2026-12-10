@@ -86,7 +86,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 /* ── palette ──────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -169,6 +169,7 @@ function Panel({ id, title, subtitle, info, children }: {
   title: string; subtitle: string; info?: string; children: React.ReactNode;
 }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     // No overflow clipping: the period dropdown must be able to open past a short panel's bottom edge.
     <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", display: "flex", flexDirection: "column" }}>
@@ -194,8 +195,8 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
-      <ChartPeriodRow />
-      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{children}</div>
+      {scope.row()}
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><ChartSaveButton title={title} />{scope.body(children)}</div>
     </div>
   );
 }
@@ -305,7 +306,7 @@ const YIW_SECTIONS: { n: number; label: string }[] = [
 ═══════════════════════════════════════════════════════ */
 export default function YouthInWorkPage() {
   // Live progress against target for the stat cards, from v_progress (Executive rows).
-  const [year, setYear] = useState<string>("all");
+  const [year, setYear] = useLinkedState<string>("period", "all");
   const progressRows = useProgress("EXEC", undefined, "Youth in Work", "Youth In Work Metrics", year);
   // Pathway targets (e.g. Internships) sit in the Employment Pathway Trend table, keyed by pathway.
   const pathwayProgress = useProgress("EXEC", undefined, "Youth in Work", "Employment Pathway Trend", year);
@@ -314,13 +315,13 @@ export default function YouthInWorkPage() {
   const syncedAt = useSyncedAt("EXEC");
   // The header and footer show the chosen year, or the full period when all years are selected
   const periodLabel = periodText(year);
-  const [program, setProgram] = useState<"all" | Program>("all");
-  const [ptype, setPtype] = useState<"all" | ParticipantType>("all");
-  const [gender, setGender] = useState<"all" | Gender>("all");
-  const [country, setCountry] = useState<string>("all");
-  const [cohort, setCohort] = useState<"all" | number>("all");
-  const [pathway, setPathway] = useState<"all" | Pathway>("all");
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [program, setProgram] = useLinkedState<"all" | Program>("program", "all");
+  const [ptype, setPtype] = useLinkedState<"all" | ParticipantType>("ptype", "all");
+  const [gender, setGender] = useLinkedState<"all" | Gender>("gender", "all");
+  const [country, setCountry] = useLinkedState<string>("country", "all");
+  const [cohort, setCohort] = useLinkedState<"all" | number>("cohort", "all");
+  const [pathway, setPathway] = useLinkedState<"all" | Pathway>("pathway", "all");
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
 
   // A link from another page can name a chart (e.g. #graduation-status): open its section and scroll to it.
   useEffect(() => {
@@ -529,7 +530,7 @@ export default function YouthInWorkPage() {
   const reset = () => { setYear("all"); setProgram("all"); setPtype("all"); setGender("all"); setCountry("all"); setCohort("all"); setPathway("all"); };
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
+    <ChartCopy render={() => <YouthInWorkPage />}><ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
 
       {/* ── Header ─────────────────────────────────────── */}
@@ -937,6 +938,6 @@ export default function YouthInWorkPage() {
         }
       `}</style>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

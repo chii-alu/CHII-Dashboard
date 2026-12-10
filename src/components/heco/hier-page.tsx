@@ -1,5 +1,6 @@
 "use client";
 // Health Expert in Residence Programme page: six stat cards, participants per session, experts by area, feedback ratings.
+import { ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 import { useState } from "react";
 import { Users, BookOpen, Briefcase, TrendingUp, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -41,7 +42,7 @@ export default function HierPage() {
   const syncedAt = useSyncedAt("HECO");
   const hecoPeriod = useHecoPeriod();
   const progressRows = useProgress("HECO", PROGRAMME, undefined, undefined, hecoPeriod.value);
-  const [activeCategory, setActiveCategory] = useState(CATEGORIES[0].name);
+  const [activeCategory, setActiveCategory] = useLinkedState("activeCategory", CATEGORIES[0].name);
   const active = CATEGORIES.find(c => c.name === activeCategory) ?? CATEGORIES[0];
   const { data: programme } = useDashboardData<Programme>(
     () => fetch(`/api/dashboard-intervention?dashboard=HECO&intervention=${encodeURIComponent(PROGRAMME)}${hecoPeriod.param ? `&year=${hecoPeriod.param}` : ""}`).then(r => r.json()),
@@ -72,6 +73,7 @@ export default function HierPage() {
     : null;
 
   return (
+    <ChartCopy render={() => <HierPage />}>
     <div style={{ backgroundColor: "#f8fafc" }}>
       <ProgrammeBanner
         title={PROGRAMME}
@@ -180,5 +182,6 @@ export default function HierPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={hecoPeriod.text} />
       </div>
     </div>
+    </ChartCopy>
   );
 }

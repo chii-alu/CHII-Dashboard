@@ -38,7 +38,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 import { useHentHeadline } from "@/lib/hent-headlines";
 import { useHentRows, tableRows, yearsOf, yearValue, timePoints } from "@/lib/hent-rows";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 // HENT sample datasets are removed. Until HENT rows load, these lists are empty and the values show "In coming data".
 type Row = Record<string, any>;
 
@@ -239,12 +239,12 @@ export default function MasterclassesPage() {
   const mcRows = useHentRows("Masterclasses");
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
-  const [yearFilter,  setYearFilter]  = useState<string>(ALL_PERIODS);
+  const [yearFilter,  setYearFilter]  = useLinkedState<string>("period", ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT", "Masterclasses", undefined, undefined, yearFilter);
-  const [topicFilter, setTopicFilter] = useState<"All"|MCTopic>("All");
-  const [genderView,  setGenderView]  = useState<"All"|"Female"|"Male">("All");
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [topicFilter, setTopicFilter] = useLinkedState<"All"|MCTopic>("topicFilter", "All");
+  const [genderView,  setGenderView]  = useLinkedState<"All"|"Female"|"Male">("genderView", "All");
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
   const show = (n: number) => activeSection === n;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersActive = (yearFilter !== ALL_PERIODS ? 1 : 0) + (topicFilter !== "All" ? 1 : 0) + (genderView !== "All" ? 1 : 0);
@@ -330,7 +330,7 @@ export default function MasterclassesPage() {
   const RANK_BG = [AMBER_MC, "#9CA3AF", "#D97706"];
 
   return (
-    <ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <MasterclassesPage />}><ChartPeriodProvider value={yearFilter} onChange={setYearFilter} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div className="min-h-screen" style={{ backgroundColor: "#f1f5f9" }}>
       <PortalNav portal="hent" />
 
@@ -775,6 +775,6 @@ export default function MasterclassesPage() {
 
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

@@ -29,7 +29,7 @@ import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picke
 
 import { useHentHeadline } from "@/lib/hent-headlines";
 import { useHentRows, tableRows, yearsOf, yearValue } from "@/lib/hent-rows";
-import { ChartPeriodProvider, ChartPeriodRow, useFollowPeriod } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, useFollowPeriod, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
   "Portfolio Composition": "Composition",
@@ -99,6 +99,7 @@ const VENTURE_YEARS = Array.from(new Set(ALL_VENTURES.map(v => v.cohort))).sort(
 function Panel({ title, subtitle, info, children, filterOptions, filterValue, onFilterChange }: { title: string; subtitle: string; info?: string; children: React.ReactNode; filterOptions?: string[]; filterValue?: string; onFilterChange?: (v: string) => void }) {
   const [tip, setTip] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden" }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -123,7 +124,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
           </div>
         </div>
       </div>
-      {!filterOptions && <ChartPeriodRow padding="8px 18px 0" />}
+      {!filterOptions && scope.row("8px 18px 0")}
       {filterOptions && filterValue && onFilterChange && (
         <div style={{ padding: "8px 18px", display: "flex", justifyContent: "flex-end" }}>
           <div style={{ position: "relative" }}>
@@ -191,7 +192,7 @@ function Panel({ title, subtitle, info, children, filterOptions, filterValue, on
         </div>
       )}
       <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "12px 18px 18px" }}><ChartSaveButton title={title} />
-        {children}
+        {scope.body(children)}
       </div>
     </div>
   );
@@ -216,16 +217,16 @@ export default function HENTVentures() {
   const dataSource = useDataSource("HENT");
   const syncedAt = useSyncedAt("HENT");
   const categories = ["Portfolio Composition", "Portfolio Health"];
-  const [activeCategory, setActiveCategory] = useState(categories[0]);
+  const [activeCategory, setActiveCategory] = useLinkedState("activeCategory", categories[0]);
 
   // Global filters
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filterYear, setFilterYear] = useState(ALL_PERIODS);
+  const [filterYear, setFilterYear] = useLinkedState("period", ALL_PERIODS);
   // Live progress against target for the stat cards, from v_progress (HENT rows).
   const progressRows = useProgress("HENT", "Ventures", undefined, undefined, filterYear);
-  const [filterStage, setFilterStage] = useState("All");
-  const [filterGender, setFilterGender] = useState("All");
-  const [filterStatus, setFilterStatus] = useState("All");
+  const [filterStage, setFilterStage] = useLinkedState("filterStage", "All");
+  const [filterGender, setFilterGender] = useLinkedState("filterGender", "All");
+  const [filterStatus, setFilterStatus] = useLinkedState("filterStatus", "All");
 
   const show = (category: string) => activeCategory === category;
 
@@ -291,7 +292,7 @@ export default function HENTVentures() {
   const totalRevenue = filteredVentures.reduce((s, v) => s + v.revenue, 0);
 
   return (
-    <ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
+    <ChartCopy render={() => <HENTVentures />}><ChartPeriodProvider value={filterYear} onChange={setFilterYear} accent="#2D6A4F" dark="#0E4633" border="rgba(14, 70, 51, 0.12)">
     <div style={{ backgroundColor: LIGHT_BG, minHeight: "100vh" }}>
       <PortalNav portal="hent" />
 
@@ -583,6 +584,6 @@ export default function HENTVentures() {
 
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

@@ -18,7 +18,7 @@ import { progressInsight, NO_TARGET_ROW } from "@/lib/progressInsight";
 import { periodHasTargets } from "@/lib/filter-years";
 import { HM_PAGES, sampleTarget, sampleValue, type HMChart, type HMUnit } from "@/config/hm";
 import { PeriodPicker, isPeriodOptions } from "@/components/filters/period-picker";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 /** Shorter section names on phones (the full name stays on desktop). */
 const SHORT_SECTION: Record<string, string> = {
@@ -52,6 +52,7 @@ const fmt = (unit: HMUnit | undefined) => (n: number) => unit === "percent" ? `$
 /** Chart panel, as on the HEMP pages: navy band, blue tick, info tooltip, click to download. */
 function Panel({ title, subtitle, info, children }: { title: string; subtitle: string; info?: string; children: React.ReactNode }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div style={{ backgroundColor: "white", borderRadius: 10, border: `1px solid ${LIGHT_BORDER}`, overflow: "hidden", height: "100%" }}>
       <div style={{ backgroundColor: BRAND, padding: "12px 20px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -74,9 +75,9 @@ function Panel({ title, subtitle, info, children }: { title: string; subtitle: s
           <p style={{ fontSize: 10, color: "rgba(255,255,255,0.75)", marginTop: 1 }}>{subtitle}</p>
         </div>
       </div>
-      <ChartPeriodRow />
+      {scope.row()}
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }} data-chart-body onClick={chartClick(title)} title="Click to download as PNG"><ChartSaveButton title={title} />
-        {children}
+        {scope.body(children)}
       </div>
     </div>
   );
@@ -201,8 +202,8 @@ function HMChartView({ slug, chart, year }: { slug: string; chart: HMChart; year
 /** A Health Missions page: At a Glance or one intervention. */
 export default function HMPage({ page }: { page: keyof typeof HM_PAGES }) {
   const config = HM_PAGES[page];
-  const [section, setSection] = useState(config.sections[0].name);
-  const [year, setYear] = useState(ALL_PERIODS);
+  const [section, setSection] = useLinkedState("section", config.sections[0].name);
+  const [year, setYear] = useLinkedState("period", ALL_PERIODS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const yearKey = year === ALL_PERIODS ? "all" : year;
   const period = periodText(year);
@@ -223,7 +224,7 @@ export default function HMPage({ page }: { page: keyof typeof HM_PAGES }) {
   const active = config.sections.find(s => s.name === section) ?? config.sections[0];
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} accent={BRAND} dark={BRAND_DK} border="rgba(20,48,107,0.12)">
+    <ChartCopy render={() => <HMPage page={page} />}><ChartPeriodProvider value={year} onChange={setYear} accent={BRAND} dark={BRAND_DK} border="rgba(20,48,107,0.12)">
     <div style={{ backgroundColor: LIGHT_BG, minHeight: "100vh" }}>
       <PortalNav portal="hm" />
       <MetadataHeader
@@ -283,6 +284,6 @@ export default function HMPage({ page }: { page: keyof typeof HM_PAGES }) {
         <FeaturedImpactStory footer dataSynced="Not yet updated" dataSource={DATA_SOURCE.hm} period={period} />
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

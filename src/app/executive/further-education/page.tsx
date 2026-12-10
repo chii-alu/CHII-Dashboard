@@ -53,7 +53,7 @@ import FeaturedImpactStory from "@/components/layout/featured-impact-story";
 import HeaderDesign from "@/components/layout/header-design";
 import StatsKpiCard from "@/components/ui/stat-kpi-card";
 import { DonutRing as Donut } from "@/components/charts/donut-chart";
-import { ChartPeriodProvider, ChartPeriodRow } from "@/components/filters/chart-period";
+import { ChartPeriodProvider, useChartScope, ChartCopy, useLinkedState } from "@/components/filters/chart-period";
 
 /* ── palette ─────────────────────────────────────────── */
 const NAVY = "var(--brand-secondary)";
@@ -122,6 +122,7 @@ function Panel({ id, title, subtitle, info, children }: {
   title: string; subtitle: string; info?: string; children: React.ReactNode;
 }) {
   const [tip, setTip] = useState(false);
+  const scope = useChartScope(title);
   return (
     <div id={id} style={{ backgroundColor: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", overflow: "hidden" }}>
       <div style={{ backgroundColor: BAND, padding: "10px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
@@ -146,8 +147,8 @@ function Panel({ id, title, subtitle, info, children }: {
           </div>
         </div>
       </div>
-      <ChartPeriodRow />
-      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px" }}><ChartSaveButton title={title} />{children}</div>
+      {scope.row()}
+      <div data-chart-body onClick={chartClick(title)} title="Click to download as PNG" style={{ cursor: "pointer", padding: "16px 18px 18px" }}><ChartSaveButton title={title} />{scope.body(children)}</div>
     </div>
   );
 }
@@ -180,11 +181,11 @@ const FE_SECTIONS: { n: number; label: string }[] = [
 
 export default function FurtherEducationPage() {
   // Live progress against target for the stat cards, from v_progress (Executive rows).
-  const [year, setYear] = useState<string>("all");
+  const [year, setYear] = useLinkedState<string>("period", "all");
   const progressRows = useProgress("EXEC", undefined, "Further Education", undefined, year);
   const dataSource = useDataSource("EXEC");
   const syncedAt = useSyncedAt("EXEC");
-  const [activeSection, setActiveSection] = useState<number>(1);
+  const [activeSection, setActiveSection] = useLinkedState<number>("activeSection", 1);
 
   // A link from another page can name a chart (e.g. #graduation-status): open its section and scroll to it.
   useEffect(() => {
@@ -202,12 +203,12 @@ export default function FurtherEducationPage() {
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const show = (n: number) => activeSection === n;
 
-  const [gender, setGender] = useState<"all" | Gender>("all");
-  const [scholar, setScholar] = useState<"all" | "scholar" | "non">("all");
-  const [qualification, setQualification] = useState<string>("all");
-  const [field, setField] = useState<string>("all");
-  const [funding, setFunding] = useState<string>("all");
-  const [destination, setDestination] = useState<string>("all");
+  const [gender, setGender] = useLinkedState<"all" | Gender>("gender", "all");
+  const [scholar, setScholar] = useLinkedState<"all" | "scholar" | "non">("scholar", "all");
+  const [qualification, setQualification] = useLinkedState<string>("qualification", "all");
+  const [field, setField] = useLinkedState<string>("field", "all");
+  const [funding, setFunding] = useLinkedState<string>("funding", "all");
+  const [destination, setDestination] = useLinkedState<string>("destination", "all");
   // The header and footer show the chosen year, or the full period when all years are selected
   const periodLabel = periodText(year);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -349,7 +350,7 @@ export default function FurtherEducationPage() {
   );
 
   return (
-    <ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
+    <ChartCopy render={() => <FurtherEducationPage />}><ChartPeriodProvider value={year} onChange={setYear} allValue="all" accent="#0B2A55" dark="#0B2A55" border="rgba(0,33,71,0.12)">
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
       <MetadataHeader
         title="Further Study"
@@ -429,6 +430,6 @@ export default function FurtherEducationPage() {
         <FeaturedImpactStory footer dataSynced={syncedAt} dataSource={dataSource} period={periodLabel} />
       </div>
     </div>
-    </ChartPeriodProvider>
+    </ChartPeriodProvider></ChartCopy>
   );
 }

@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentT
 import { CHART, COLORS, TYPE } from "@/theme/tokens";
 import { trackDownload } from "@/lib/activity";
 import { getPortalTheme, type Portal, type PortalTheme } from "@/theme/portals";
-import { ChartPeriodRow } from "@/components/filters/chart-period";
+import { useChartScope } from "@/components/filters/chart-period";
 import { tidyPercentText, countUpStep } from "@/lib/format-card";
 
 // ─── Portal theme context ────────────────────────────────────────────────────
@@ -106,6 +106,7 @@ export function ChartCard({ title, sub, info, accent, headerRight, noPeriodFilte
   children: React.ReactNode;
 }) {
   const theme = usePortalTheme();
+  const scope = useChartScope(title);
   const headerColor = accent ?? theme.brand;
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -140,8 +141,8 @@ export function ChartCard({ title, sub, info, accent, headerRight, noPeriodFilte
         {headerRight}
       </div>
       {/* The page's period filter (inside a ChartPeriodProvider only). */}
-      {!noPeriodFilter && <ChartPeriodRow padding="10px 20px 0" />}
-      <div className="p-5">{children}</div>
+      {!noPeriodFilter && scope.row("10px 20px 0")}
+      <div className="p-5">{scope.body(children)}</div>
     </div>
   );
 }
