@@ -188,6 +188,7 @@ export default function HecoImpactStories() {
             </Panel>
 
             {/* Filters */}
+            <div data-tour="story-filters">
             <Panel title="Filter stories" collapsible collapsed={!filtersOpen} onToggle={() => setFiltersOpen(o => !o)}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <Dropdown label="Story type" value={type} options={["Text story", "Video story"]} onChange={setType} />
@@ -222,6 +223,7 @@ export default function HecoImpactStories() {
                 </span>
               </div>
             </Panel>
+            </div>
           </div>
 
           {/* RIGHT COLUMN — map */}

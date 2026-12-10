@@ -112,6 +112,10 @@ function buildSteps(code: string, name: string, full: boolean): Step[] {
     },
     (() => { const el = findCards(); return el && { el, title: "Headline numbers", body: "The key numbers for the period. Where a target exists, the bar shows progress towards it. Hover ⓘ to see what a card counts." }; })(),
     (() => { const el = findMap(); return el && { el, title: "Map", body: "Where the programme reaches. Click a country to see its numbers; Reset brings the map back to Africa." }; })(),
+    (() => {
+      const el = firstVisible('[data-tour="story-filters"]');
+      return el && { el, title: "Filter stories", body: "Narrow the stories by type, pillar, country or academic programme, or search by name. The map and the list follow the filters. Reset filters shows every story again." };
+    })(),
     filters && { el: filters, title: "Main filter", body: "Choose the period, and any other filters, here. It changes every chart and card on the page, and the period in the header." },
     (() => { const el = chartPanel; return el && { el, title: "Charts", body: "Hover a chart for the exact numbers. You can download any chart as an image. \"In coming data\" means the numbers have not been added yet." }; })(),
     chartFilter && { el: chartFilter, title: "This chart's filter", body: "Pick a period for this chart only. Changing the main filter puts every chart back on the main period." },

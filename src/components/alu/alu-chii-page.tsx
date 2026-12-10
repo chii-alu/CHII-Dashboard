@@ -7,7 +7,7 @@ import { Children, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   SlidersHorizontal, X, Info, ZoomIn, ZoomOut, Download, RotateCcw,
-  Sparkles, ArrowUpRight,
+  Sparkles, ArrowUpRight, Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { AluChartView, BacklogChart, PaceChart, PriorityDumbbell, PriorityPace, RateChart, monthsDone, rateTarget } from "@/components/alu/alu-charts";
@@ -498,23 +498,6 @@ export function AluOverviewPage() {
   );
 }
 
-const DUMMY_COLOURS = [["#102C5E", "#479BD6"], ["#0D9488", "#A6C13C"], ["#7C3AED", "#D17A86"], ["#D45F2C", "#E0A458"]] as const;
-
-/** A generated stand-in image for an event until its photos are shared. It is labelled as a dummy. */
-export function dummyImage(title: string, index: number): string {
-  const [a, b] = DUMMY_COLOURS[index % DUMMY_COLOURS.length];
-  const label = title.replace(/[&<>"']/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
-<rect width="640" height="240" fill="url(#g)"/>
-<polygon points="0,220 150,40 220,40 70,240 0,240" fill="rgba(255,255,255,0.10)"/>
-<polygon points="440,0 640,0 640,120 540,0" fill="rgba(255,255,255,0.10)"/>
-<text x="320" y="150" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="white">${label}</text>
-<text x="320" y="182" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="rgba(255,255,255,0.85)">Dummy image</text>
-</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
 /** Full-screen view of one image: zoom in and out, reset, download and close. Escape closes it. */
 export function ImageViewer({ src, title, date, onClose }: { src: string; title: string; date: string; onClose: () => void }) {
   const [zoom, setZoom] = useState(1);
@@ -558,8 +541,9 @@ export function ImageViewer({ src, title, date, onClose }: { src: string; title:
   );
 }
 
-/** One event in the gallery: its name and details, and a dummy image until the photos are shared. Click the image to open it. */
-export function EventCard({ title, date, location, type, index, onOpen }: { title: string; date: string; location: string; type: string; index: number; onOpen: () => void }) {
+/** One event in the gallery: its name and details, and its photo. Until the photo is shared it shows
+ *  "In coming image" (like "In coming data"). Click a photo to open it larger. */
+export function EventCard({ title, date, location, type, image, onOpen }: { title: string; date: string; location: string; type: string; image?: string; onOpen: () => void }) {
   return (
     <div style={{ backgroundColor: "var(--bg-surface)", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", overflow: "hidden" }}>
       <div style={{ backgroundColor: BAND, padding: "10px 18px", display: "flex", alignItems: "center", gap: 10 }}>
@@ -569,10 +553,19 @@ export function EventCard({ title, date, location, type, index, onOpen }: { titl
           <p style={{ fontSize: 9.5, color: "rgba(181,212,244,0.7)", marginTop: 1 }}>{date} · {location}</p>
         </div>
       </div>
-      <button type="button" onClick={onOpen} title="View larger" aria-label={`View ${title} larger`}
-        style={{ display: "block", width: "100%", padding: 0, border: "none", cursor: "zoom-in", background: "none" }}>
-        <img src={dummyImage(title, index)} alt={`${title} (dummy image)`} style={{ display: "block", width: "100%", height: 180, objectFit: "cover" }} />
-      </button>
+      {image ? (
+        <button type="button" onClick={onOpen} title="View larger" aria-label={`View ${title} larger`}
+          style={{ display: "block", width: "100%", padding: 0, border: "none", cursor: "zoom-in", background: "none" }}>
+          <img src={image} alt={title} style={{ display: "block", width: "100%", height: 180, objectFit: "cover" }} />
+        </button>
+      ) : (
+        <div role="img" aria-label={`${title}: in coming image`}
+          style={{ height: 180, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8,
+            backgroundColor: "var(--bg-surface-raised, #F3F4F6)", borderBottom: "1px solid rgba(0,33,71,0.06)" }}>
+          <ImageIcon size={28} color="#9CA3AF" strokeWidth={1.6} />
+          <span style={{ fontSize: 13, fontWeight: 600, color: "#9CA3AF" }}>In coming image</span>
+        </div>
+      )}
       <div style={{ padding: "10px 18px 12px" }}>
         <span style={{ fontSize: 11, fontWeight: 700, color: NAVY }}>{type}</span>
       </div>
@@ -609,12 +602,12 @@ export function AluGalleryPage() {
           <p style={{ fontSize: 13, color: "var(--text-muted)" }}>No events match these filters.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 16 }}>
-            {events.map((e, i) => <EventCard key={e.title} title={e.title} date={e.date} location={e.location} type={e.type} index={i} onOpen={() => setViewing(i)} />)}
+            {events.map((e, i) => <EventCard key={e.title} title={e.title} date={e.date} location={e.location} type={e.type} image={e.image} onOpen={() => setViewing(i)} />)}
           </div>
         )}
       </section>
-      {viewed && viewing !== null && createPortal(
-        <ImageViewer src={dummyImage(viewed.title, viewing)} title={viewed.title} date={`${viewed.date} · ${viewed.location}`} onClose={closeViewer} />,
+      {viewed?.image && createPortal(
+        <ImageViewer src={viewed.image} title={viewed.title} date={`${viewed.date} · ${viewed.location}`} onClose={closeViewer} />,
         document.body
       )}
     </Frame>

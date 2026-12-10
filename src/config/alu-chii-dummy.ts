@@ -172,7 +172,7 @@ export const DUMMY_HIGHLIGHTS = [
 ];
 
 /** Dummy events for the gallery. Photos are added per event once they are shared. */
-export const GALLERY_EVENTS: { title: string; date: string; year: number; location: string; type: string }[] = [
+export const GALLERY_EVENTS: { title: string; date: string; year: number; location: string; type: string; image?: string }[] = [
   { title: "Rwanda Breast Cancer Symposium", date: "12 Mar 2026", year: 2026, location: "Kigali", type: "Conference" },
   { title: "Research Methods Masterclass", date: "27 Jan 2026", year: 2026, location: "Kigali", type: "Workshop" },
   { title: "Youth Roundtable on Health Careers", date: "8 Oct 2025", year: 2025, location: "Kigali", type: "Youth roundtable" },
@@ -187,7 +187,7 @@ export const GALLERY_EVENTS: { title: string; date: string; year: number; locati
  * Dummy events for each pillar's gallery, until their photos are shared.
  * Every intervention in the pillar's navigation has at least one event, and the event's `type` is that intervention.
  */
-export const PILLAR_GALLERY_EVENTS: Record<"hemp" | "hent" | "heco" | "hm", { title: string; date: string; year: number; location: string; type: string }[]> = {
+export const PILLAR_GALLERY_EVENTS: Record<"hemp" | "hent" | "heco" | "hm", { title: string; date: string; year: number; location: string; type: string; image?: string }[]> = {
   hemp: [
     { title: "Career Workshop: CV and Interview Skills", date: "14 Feb 2026", year: 2026, location: "Kigali", type: "Career Workshops" },
     { title: "Campus Exposure Day", date: "3 Oct 2025", year: 2025, location: "Kigali", type: "Exposure Events" },
