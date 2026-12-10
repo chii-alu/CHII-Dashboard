@@ -533,7 +533,7 @@ export default function YouthInWorkPage() {
               tooltip="Total youth tracked across the CHII ecosystem." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="In Employment (Wage)" progress={progressInsight(progressFor(progressRows, "In Employment"))} num={kpis.employed} sub="primary employment" Icon={Briefcase}
               tooltip="Youth in wage employment, including those at supported enterprises." />
-            <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="In Internships" progress={progressInsight(progressFor(progressRows, "In Internships") ?? pathwayProgress["Internships"])} num={kpis.interns} sub="active internships" Icon={GraduationCap}
+            <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Interns" progress={progressInsight(progressFor(progressRows, "In Internships") ?? pathwayProgress["Internships"])} num={kpis.interns} sub="active internships" Icon={GraduationCap}
               tooltip="Youth currently in internship placements." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Enterprise" progress={progressInsight(progressFor(progressRows, "Enterprise"))} num={kpis.founders} sub="running enterprises" Icon={Rocket}
               tooltip="Participants founding or co-running an enterprise." />

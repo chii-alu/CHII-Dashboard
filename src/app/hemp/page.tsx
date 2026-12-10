@@ -788,7 +788,7 @@ export default function HEMPPage() {
                 href="/hemp/career-workshops#participants-by-health-interest"
               />
               <KPICard
-                label="Internships"
+                label="Interns"
                 insight={progressInsight(progressFor(progressRows, "Internships"))}
                 value={headlineValue("Internships") ?? "In coming data"}
                 info="Internship placements toward 2030 target."
