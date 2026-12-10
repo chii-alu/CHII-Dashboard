@@ -38,7 +38,7 @@ export const PREVIOUS_NAMES: Record<string, string> = {
   "Health Mission Students Graduation Status": "Graduation Status",
   "Gender Split By Academic Program": "Gender Split",
   "Employment Placement Rate": "Time To Employment After Graduation",
-  "Intern": "In Internships",   // Youth in Work row renamed 10 Dec 2026
+  "Interns": "In Internships",   // Youth in Work row renamed 10 Dec 2026
   "Enterprises Supported": "Enterprises",   // At a Glance row 23 only (Entrepreneurship keeps 'Enterprises')
 };
 

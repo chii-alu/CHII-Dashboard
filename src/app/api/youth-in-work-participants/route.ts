@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       : cardValue("Female Share (%)");
     const metrics: any = {
       totalParticipants: totalYouth,
-      inInternships: cardValue("Intern"),
+      inInternships: cardValue("Interns"),
       totalInternships: cardValue("Total Internships"),
       employed: cardValue("In Employment (Wage)"),
       founders: cardValue("Enterprise (Self-employment)"),

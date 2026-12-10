@@ -534,10 +534,10 @@ export default function YouthInWorkPage() {
               tooltip="Total youth tracked across the CHII ecosystem." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="In Employment (Wage)" progress={progressInsight(progressFor(progressRows, "In Employment"))} num={kpis.employed} sub="primary employment" Icon={Briefcase}
               tooltip="Youth in wage employment, including those at supported enterprises." />
-            <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Interns" progress={progressInsight(progressFor(progressRows, "Intern") ?? pathwayProgress["Internships"])} num={kpis.interns} sub="active internships" Icon={GraduationCap}
+            <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Interns" progress={progressInsight(progressFor(progressRows, "Interns") ?? pathwayProgress["Internships"])} num={kpis.interns} sub="active internships" Icon={GraduationCap}
               tooltip="Youth currently in internship placements." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Total Internships" progress={progressInsight(progressFor(progressRows, "Total Internships"))} num={kpis.totalInternships} sub="internships to date" Icon={GraduationCap}
-              tooltip="Total internships (Youth in Work row Total Internships)." />
+              tooltip="Every internship placement to date, counted once per placement. One person can hold more than one internship, so this can be higher than Interns, which counts people." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Enterprise" progress={progressInsight(progressFor(progressRows, "Enterprise"))} num={kpis.founders} sub="running enterprises" Icon={Rocket}
               tooltip="Participants founding or co-running an enterprise." />
             <StatsKpiCard missingText={metricsLoaded ? "In coming data" : ""} label="Jobs Created" progress={progressInsight(progressFor(progressRows, "Jobs Created"))} num={kpis.jobsCreated} sub="by supported enterprises" Icon={Hammer}
