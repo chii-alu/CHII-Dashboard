@@ -1,8 +1,10 @@
 "use client";
 // "Guide to the dashboards" on the sign-in page: a link that opens a pop-up describing each dashboard
 // (Executive, HEMP, HENT, HECO, HM, ALU-CHII), its pages, and how to read the pages.
-// Admin pages are left out on purpose.
-import { useEffect, useRef, useState } from "react";
+// Admin pages are left out on purpose. Styled like the Executive dashboard: navy header banner with the
+// brand art, navy panel bands with the pink tick, and white cards with a navy left edge.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import HeaderDesign from "@/components/layout/header-design";
 import { BookOpen, X, LayoutDashboard, Briefcase, Rocket, Landmark, Compass, Building2, Check, ArrowRight,
   LayoutGrid, SlidersHorizontal, BarChart3, CalendarRange, Hourglass, Info, type LucideIcon } from "lucide-react";
 
@@ -113,7 +115,44 @@ const READING: { icon: LucideIcon; title: string; body: string }[] = [
 ];
 
 const HOW_TO = -1; // the "How to read a page" tab
-const LABEL: React.CSSProperties = { fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#6B7280", margin: "0 0 10px" };
+const HEADER_NAVY = "#102C5E"; // Executive page header
+const TICK = "#D17A86";        // Executive panel/section marker
+const SUB_BLUE = "#9CC3EA";    // Executive header subtitle
+
+/** Executive section header: pink bar, navy title, grey blurb. */
+function SectionTitle({ title, blurb }: { title: string; blurb?: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
+      <span style={{ width: 4, height: 18, borderRadius: 999, backgroundColor: TICK, flexShrink: 0, alignSelf: "center" }} />
+      <div>
+        <h3 style={{ fontSize: 17, fontWeight: 800, color: PRIMARY, margin: 0, letterSpacing: "0.01em" }}>{title}</h3>
+        {blurb && <p style={{ fontSize: 13, color: "#6B7280", margin: "2px 0 0", lineHeight: 1.45 }}>{blurb}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Executive chart panel: navy band with the pink tick and an uppercase title, white body. */
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  return (
+    <div style={{ background: "white", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", overflow: "hidden" }}>
+      <div style={{ background: PRIMARY, padding: "10px 16px", display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ width: 3, height: 15, borderRadius: 999, backgroundColor: TICK, flexShrink: 0 }} />
+        <div>
+          <p style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: "white", margin: 0, lineHeight: 1.2 }}>{title}</p>
+          {subtitle && <p style={{ fontSize: 10.5, color: "rgba(255,255,255,0.75)", margin: "2px 0 0" }}>{subtitle}</p>}
+        </div>
+      </div>
+      <div style={{ padding: "14px 16px" }}>{children}</div>
+    </div>
+  );
+}
+
+/** Executive stat-card look: white, light border, navy left edge. */
+const CARD: React.CSSProperties = {
+  background: "white", border: "1px solid rgba(0,33,71,0.10)", borderLeft: `4px solid ${PRIMARY}`, borderRadius: 10,
+  boxShadow: "0 1px 2px rgba(0,33,71,0.04)",
+};
 
 export function DashboardGuide() {
   const [open, setOpen] = useState(false);
@@ -134,9 +173,9 @@ export function DashboardGuide() {
   // Each tab starts at the top.
   useEffect(() => { bodyRef.current?.scrollTo({ top: 0 }); }, [active]);
 
-  const tabs: { key: number; code: string; name: string; color: string; icon: LucideIcon }[] = [
-    ...GUIDES.map((g, i) => ({ key: i, code: g.code, name: g.name, color: g.color, icon: g.icon })),
-    { key: HOW_TO, code: "How to read a page", name: "Cards, filters and periods", color: PRIMARY, icon: BookOpen },
+  const tabs: { key: number; code: string; name: string; icon: LucideIcon }[] = [
+    ...GUIDES.map((g, i) => ({ key: i, code: g.code, name: g.name, icon: g.icon })),
+    { key: HOW_TO, code: "How to read a page", name: "Cards, filters and periods", icon: BookOpen },
   ];
   const g = active === HOW_TO ? null : GUIDES[active];
   const next = active === HOW_TO ? null : active + 1 < GUIDES.length ? GUIDES[active + 1] : null;
@@ -161,36 +200,35 @@ export function DashboardGuide() {
           style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(15,23,42,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
         >
           <div className="dg-modal" onClick={e => e.stopPropagation()}>
-            {/* Title */}
-            <div style={{ padding: "16px 20px", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, background: "#EEF2FA", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                <BookOpen size={18} color={PRIMARY} />
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h2 id="dashboard-guide-title" style={{ fontSize: 17, fontWeight: 700, color: TEXT, margin: 0 }}>Guide to the dashboards</h2>
-                <p style={{ fontSize: 12.5, color: SECONDARY, margin: "2px 0 0" }}>Pick a dashboard to see what it covers. You can open the dashboards your account has access to.</p>
+            {/* Executive-style header banner */}
+            <div style={{ position: "relative", overflow: "hidden", background: HEADER_NAVY, padding: "20px 64px", textAlign: "center", flexShrink: 0 }}>
+              <HeaderDesign />
+              <div style={{ position: "relative", zIndex: 4 }}>
+                <h2 id="dashboard-guide-title" style={{ fontSize: 20, fontWeight: 800, color: "white", margin: 0 }}>Guide to the dashboards</h2>
+                <p style={{ fontSize: 13, color: SUB_BLUE, margin: "4px 0 0" }}>What each dashboard covers, and how to read its pages</p>
               </div>
               <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close the guide"
-                style={{ background: "white", border: `1px solid ${BORDER}`, borderRadius: 8, width: 34, height: 34, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
-                <X size={16} color={TEXT} />
+                style={{ position: "absolute", zIndex: 5, top: "50%", right: 16, transform: "translateY(-50%)", background: HEADER_NAVY, border: "1.5px solid rgba(255,255,255,0.85)", borderRadius: 8, width: 34, height: 34, boxShadow: "0 2px 8px rgba(0,0,0,0.3)", display: "grid", placeItems: "center", cursor: "pointer" }}>
+                <X size={16} color="white" />
               </button>
             </div>
 
             <div className="dg-main">
               {/* Dashboards: a sidebar on wide screens, a scrolling row on phones */}
               <nav role="tablist" aria-label="Dashboards" className="dg-nav">
+                <p className="dg-nav-label" style={{ fontSize: 11, fontWeight: 800, color: PRIMARY, textTransform: "uppercase", letterSpacing: "0.04em", margin: "4px 6px 8px" }}>Dashboards</p>
                 {tabs.map(t => {
                   const on = t.key === active;
                   const Icon = t.icon;
                   return (
                     <button key={t.key} role="tab" type="button" aria-selected={on} onClick={() => setActive(t.key)}
                       className={`dg-tab${t.key === HOW_TO ? " dg-tab-howto" : ""}`}
-                      style={{ background: on ? "white" : "transparent", borderColor: on ? t.color : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                      <span style={{ width: 30, height: 30, borderRadius: 8, background: on ? t.color : "white", border: `1px solid ${on ? t.color : BORDER}`, display: "grid", placeItems: "center", flexShrink: 0 }}>
-                        <Icon size={15} color={on ? "white" : t.color} />
+                      style={{ ...CARD, borderLeftColor: on ? PRIMARY : "transparent", background: on ? "white" : "transparent", boxShadow: on ? CARD.boxShadow : "none", borderColor: on ? "rgba(0,33,71,0.10)" : "transparent" }}>
+                      <span style={{ width: 30, height: 30, borderRadius: 8, background: on ? PRIMARY : "white", border: `1px solid ${on ? PRIMARY : "rgba(0,33,71,0.12)"}`, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                        <Icon size={15} color={on ? "white" : PRIMARY} />
                       </span>
                       <span style={{ minWidth: 0, textAlign: "left" }}>
-                        <span style={{ display: "block", fontSize: 13, fontWeight: 700, color: TEXT, whiteSpace: "nowrap" }}>{t.code}</span>
+                        <span style={{ display: "block", fontSize: 12, fontWeight: 800, color: PRIMARY, textTransform: "uppercase", letterSpacing: "0.03em", whiteSpace: "nowrap" }}>{t.code}</span>
                         <span className="dg-tab-sub" style={{ display: "block", fontSize: 11.5, color: SECONDARY, lineHeight: 1.3 }}>{t.name}</span>
                       </span>
                     </button>
@@ -201,90 +239,81 @@ export function DashboardGuide() {
               {/* The chosen dashboard */}
               <div ref={bodyRef} role="tabpanel" className="dg-body">
                 {g ? (
-                  <>
-                    <div style={{ borderRadius: 12, padding: "18px 20px", background: `linear-gradient(135deg, ${g.color} 0%, ${g.color}E6 100%)`, color: "white", display: "flex", gap: 14, alignItems: "flex-start" }}>
-                      <span style={{ width: 44, height: 44, borderRadius: 12, background: "rgba(255,255,255,0.16)", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                        <g.icon size={22} color="white" />
-                      </span>
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", opacity: 0.8, margin: 0 }}>{g.code}</p>
-                        <h3 style={{ fontSize: 20, fontWeight: 700, margin: "2px 0 6px", lineHeight: 1.2 }}>{g.name}</h3>
-                        <p style={{ fontSize: 14, lineHeight: 1.5, margin: 0, opacity: 0.92 }}>{g.about}</p>
-                      </div>
-                    </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <SectionTitle title={`${g.code} · ${g.name}`} blurb={g.about} />
 
-                    <section style={{ marginTop: 22 }}>
-                      <p style={LABEL}>What you&apos;ll find</p>
+                    <Panel title="What you'll find" subtitle={`What the ${g.code} pages cover`}>
                       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                         {g.points.map(pt => (
                           <li key={pt} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                            <span style={{ width: 20, height: 20, borderRadius: 999, background: `${g.color}1A`, display: "grid", placeItems: "center", flexShrink: 0, marginTop: 1 }}>
-                              <Check size={12} color={g.color} strokeWidth={3} />
+                            <span style={{ width: 20, height: 20, borderRadius: 999, background: "#EAF1FB", display: "grid", placeItems: "center", flexShrink: 0, marginTop: 1 }}>
+                              <Check size={12} color={PRIMARY} strokeWidth={3} />
                             </span>
-                            <span style={{ fontSize: 14, color: TEXT, lineHeight: 1.5 }}>{pt}</span>
+                            <span style={{ fontSize: 13.5, color: TEXT, lineHeight: 1.5 }}>{pt}</span>
                           </li>
                         ))}
                       </ul>
-                    </section>
+                    </Panel>
 
-                    <section style={{ marginTop: 22 }}>
-                      <p style={LABEL}>Pages <span style={{ color: "#9CA3AF" }}>· {g.pages.length}</span></p>
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+                    <Panel title={`Pages · ${g.pages.length}`} subtitle="In the order they appear in the menu">
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
                         {g.pages.map((pg, i) => (
-                          <span key={pg} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: TEXT, background: "#F7F8FA", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "8px 10px" }}>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: g.color, minWidth: 14 }}>{i + 1}</span>{pg}
-                          </span>
+                          <div key={pg} style={{ ...CARD, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
+                            <span style={{ fontSize: 15, fontWeight: 800, color: PRIMARY, minWidth: 16 }}>{i + 1}</span>
+                            <span style={{ fontSize: 12.5, fontWeight: 700, color: TEXT, lineHeight: 1.3 }}>{pg}</span>
+                          </div>
                         ))}
                       </div>
-                    </section>
+                    </Panel>
 
-                    <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
-                      <button type="button" onClick={() => setActive(HOW_TO)} style={{ fontSize: 13, fontWeight: 600, color: SECONDARY, background: "white", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "8px 12px", cursor: "pointer" }}>
-                        How to read a page
-                      </button>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
+                      <button type="button" onClick={() => setActive(HOW_TO)} className="dg-pill">How to read a page</button>
                       {next && (
-                        <button type="button" onClick={() => setActive(active + 1)} style={{ fontSize: 13, fontWeight: 700, color: "white", background: PRIMARY, border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <button type="button" onClick={() => setActive(active + 1)} className="dg-pill dg-pill-on" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                           Next: {next.code} <ArrowRight size={14} />
                         </button>
                       )}
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <>
-                    <h3 style={{ fontSize: 20, fontWeight: 700, color: TEXT, margin: 0 }}>How to read a page</h3>
-                    <p style={{ fontSize: 14, color: SECONDARY, margin: "6px 0 18px", lineHeight: 1.5 }}>Every dashboard is laid out the same way, so this works on all of them.</p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <SectionTitle title="How to read a page" blurb="Every dashboard is laid out the same way, so this works on all of them." />
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
                       {READING.map(({ icon: Icon, title, body }) => (
-                        <div key={title} style={{ border: `1px solid ${BORDER}`, borderRadius: 10, padding: "14px 14px", display: "flex", gap: 12, alignItems: "flex-start", background: "white" }}>
-                          <span style={{ width: 32, height: 32, borderRadius: 8, background: "#EEF2FA", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                        <div key={title} style={{ ...CARD, padding: "14px 14px", display: "flex", gap: 12, alignItems: "flex-start" }}>
+                          <span style={{ width: 32, height: 32, borderRadius: 8, background: "#EAF1FB", display: "grid", placeItems: "center", flexShrink: 0 }}>
                             <Icon size={16} color={PRIMARY} />
                           </span>
                           <div style={{ minWidth: 0 }}>
-                            <p style={{ fontSize: 13.5, fontWeight: 700, color: TEXT, margin: 0 }}>{title}</p>
-                            <p style={{ fontSize: 13, color: SECONDARY, margin: "3px 0 0", lineHeight: 1.5 }}>{body}</p>
+                            <p style={{ fontSize: 11.5, fontWeight: 800, color: PRIMARY, margin: 0, textTransform: "uppercase", letterSpacing: "0.03em" }}>{title}</p>
+                            <p style={{ fontSize: 13, color: SECONDARY, margin: "4px 0 0", lineHeight: 1.5 }}>{body}</p>
                           </div>
                         </div>
                       ))}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
           </div>
 
           <style>{`
-            .dg-modal { background: #fff; border-radius: 16px; width: min(980px, 100%); height: min(660px, calc(100vh - 32px));
+            .dg-modal { background: #F5F7FA; border-radius: 16px; width: min(1000px, 100%); height: min(680px, calc(100vh - 32px));
               display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.28); }
             .dg-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
-            .dg-nav { background: #F5F6F8; border-right: 1px solid ${BORDER}; padding: 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
-            .dg-tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
-            .dg-tab:hover { background: rgba(255,255,255,0.7) !important; }
+            .dg-nav { background: #EEF1F6; border-right: 1px solid rgba(0,33,71,0.08); padding: 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+            .dg-tab { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; cursor: pointer; }
+            .dg-tab:hover { background: rgba(255,255,255,0.75) !important; }
             .dg-tab-howto { margin-top: auto; }
             .dg-body { overflow-y: auto; padding: 20px 24px 24px; }
+            .dg-pill { font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+              border: 1px solid rgba(0,33,71,0.15); background: white; color: ${PRIMARY}; }
+            .dg-pill-on { background: ${PRIMARY}; border-color: ${PRIMARY}; color: white; }
             @media (max-width: 720px) {
               .dg-modal { height: calc(100vh - 32px); }
               .dg-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-              .dg-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: none; border-bottom: 1px solid ${BORDER}; padding: 8px; }
+              .dg-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: none; border-bottom: 1px solid rgba(0,33,71,0.08); padding: 8px; }
+              .dg-nav-label { display: none; }
               .dg-tab { width: auto; flex-shrink: 0; padding: 6px 10px 6px 6px; }
               .dg-tab-sub { display: none !important; }
               .dg-tab-howto { margin-top: 0; }
