@@ -199,12 +199,12 @@ export function SectionBar<S extends string>({ sections, section, onSection, bad
 }
 
 /** Email search box for the Filters dropdown. */
-export function EmailSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function EmailSearch({ value, onChange, label = "Email", placeholder = "Search by email…" }: { value: string; onChange: (v: string) => void; label?: string; placeholder?: string }) {
   return (
     <label style={{ position: "relative", display: "block" }}>
-      <span style={{ display: "block", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280", marginBottom: 4 }}>Email</span>
+      <span style={{ display: "block", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280", marginBottom: 4 }}>{label}</span>
       <Search size={13} style={{ position: "absolute", left: 9, bottom: 9, color: "#9CA3AF" }} />
-      <input value={value} onChange={e => onChange(e.target.value)} placeholder="Search by email…" aria-label="Search by email"
+      <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder.replace("…", "")}
         style={{ ...controlStyle, width: "100%", paddingLeft: 28 }} />
     </label>
   );

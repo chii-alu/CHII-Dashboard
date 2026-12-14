@@ -1,6 +1,5 @@
-// Control Panel data: every account with its role and sign-in details, plus the sign-in log
-// (public.sign_in_events, filled by a database trigger on every sign-in) and access requests from
-// emails without ALU access (public.access_requests). Control Panel accounts only.
+// Control Panel data: who is viewing the dashboards (public.activity_events: page views, logged by IP
+// address since the dashboards need no sign-in), plus every account with its role. Control Panel accounts only.
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
 import { currentAdmin } from "@/lib/admin-guard";
@@ -35,47 +34,24 @@ export async function GET(request: Request) {
     const customOf = new Map((profiles ?? []).map((p: any) => [p.id, Array.isArray(p.dashboards) ? p.dashboards : null]));
     const aluChiiOf = new Map((profiles ?? []).map((p: any) => [p.id, typeof p.alu_chii === "boolean" ? p.alu_chii : null]));
 
-    // Sign-in log: the last 90 days (enough for the chart and the recent list).
+    // Sign-ins per account (last 90 days), for the Accounts table.
     const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
     const { data: events, error: eErr } = await admin
-      .from("sign_in_events")
-      .select("id, user_id, email, method, ip, user_agent, created_at, city, region, country")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(5000);
+      .from("sign_in_events").select("user_id").gte("created_at", since).limit(5000);
     if (eErr) throw eErr;
 
-    const { data: requests, error: rErr } = await admin
-      .from("access_requests")
-      .select("id, email, method, status, role, requested_at, last_seen_at, attempts, decided_at, decided_by, city, region, country")
-      .order("last_seen_at", { ascending: false })
-      .limit(500);
-    if (rErr) throw rErr;
-
-    // Signed in now: every open session (signed in and not signed out), one per device. The session's own
-    // time moves about hourly while a tab is open; page activity (public.activity_events) is more exact,
-    // so the later of the two is the person's last activity. Missing before the migration runs: then empty.
-    const { data: openSessions, error: sErr } = await admin.rpc("admin_open_sessions");
-    if (sErr) console.error("[admin/overview] open sessions:", sErr.message);
-    const { data: recent } = await admin
-      .from("activity_events")
-      .select("user_id, last_seen_at")
-      .gte("last_seen_at", new Date(Date.now() - 7 * 86_400_000).toISOString())
-      .order("last_seen_at", { ascending: false })
-      .limit(5000);
-    const seenByUser = new Map<string, string>();
-    (recent ?? []).forEach((a: any) => { if (a.user_id && !seenByUser.has(a.user_id)) seenByUser.set(a.user_id, a.last_seen_at); });
-    const sessions = ((openSessions ?? []) as any[]).map(s => ({
-      id: s.session_id,
-      userId: s.user_id,
-      email: s.email ?? null,
-      role: roleOf.get(s.user_id) ?? null,
-      signedInAt: s.signed_in_at,
-      sessionSeenAt: s.last_refreshed_at,
-      pageSeenAt: seenByUser.get(s.user_id) ?? null,
-      userAgent: s.user_agent ?? null,
-      ip: s.ip ?? null,
-    }));
+    // Page views, last 90 days, newest first, in pages of 1000 (Supabase's row cap per request), up to 20 000.
+    // Visitors without an account are known by their IP address.
+    const views: any[] = [];
+    for (let from = 0; from < 20_000; from += 1000) {
+      const { data, error } = await admin.from("activity_events")
+        .select("id, user_id, email, ip, path, started_at, last_seen_at, seconds")
+        .eq("kind", "view").gte("started_at", since)
+        .order("started_at", { ascending: false }).range(from, from + 999);
+      if (error) throw error;
+      views.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
 
     const countByUser = new Map<string, number>();
     (events ?? []).forEach((e: any) => e.user_id && countByUser.set(e.user_id, (countByUser.get(e.user_id) ?? 0) + 1));
@@ -93,9 +69,11 @@ export async function GET(request: Request) {
         lastSignInAt: u.last_sign_in_at ?? null,
         signIns90d: countByUser.get(u.id) ?? 0,
       })),
-      events: events ?? [],
-      requests: requests ?? [],
-      sessions,
+      views: views.map(v => ({
+        id: v.id, path: v.path, startedAt: v.started_at, lastSeenAt: v.last_seen_at, seconds: v.seconds ?? 0,
+        ip: v.ip ?? null, email: v.email ?? null,
+        visitor: v.email ?? (v.ip ? `IP ${v.ip}` : "Unknown IP"),
+      })),
     });
   } catch (err) {
     console.error("[admin/overview]", err);
