@@ -519,7 +519,6 @@ export default function YouthInWorkPage() {
     empType: null,
     dignified: asPct(items(rows, "Dignified Work Status")),
     beforeAfter: null,
-    sectors: null,
     employers: items(rows, "Employer Type"),
     location: items(rows, "Work Location (Primary Pathway)"),
     stability: items(rows, "Work Stability (Primary + Secondary)"),
@@ -883,22 +882,6 @@ export default function YouthInWorkPage() {
               info="Working participants accessing dignified work versus those still progressing toward it. Dignified work is measured on four indicators: Reliable Income, Sense of Purpose Score, Workplace Respect Score and Reputation Score.">
               <ChartWithPlaceholder data={quality.dignified || []} height={340}>
                 <Donut data={quality.dignified || []} colors={[C_BLUE, "#C5D2E0"]} total={(quality.dignified || []).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Working" height={340} legendPercent />
-              </ChartWithPlaceholder>
-            </Panel>
-            <Panel title="Employment Sector" subtitle="Where working participants are placed"
-              info="Distribution of primary jobs across sectors, sorted from most to least.">
-              <ChartWithPlaceholder data={quality.sectors || []} height={Math.max(260, ((quality.sectors || []).length) * 30)}>
-                <ResponsiveContainer width="100%" height={Math.max(260, ((quality.sectors || []).length) * 30)}>
-                  <BarChart layout="vertical" data={quality.sectors || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "var(--chart-axis)" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: "#374151" }} width={200} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Legend wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="value" name="Youth in primary jobs" fill={BAND} radius={[0, 4, 4, 0]} barSize={16}>
-                      <LabelList dataKey="value" position="right" fontSize={10} fill="#374151" fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
               </ChartWithPlaceholder>
             </Panel>
             <Panel title="Employer Type" subtitle="Startup · Corporate · Public · NGO · Self-employed"
