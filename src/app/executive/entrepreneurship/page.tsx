@@ -440,6 +440,40 @@ export default function EntrepreneurshipPage() {
             <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all" && !/not crediting ahc/i.test(r.metric))} />
           </Panel>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+            <Panel title="Venture Ownership & Founder Affiliation" subtitle="Youth-led · student · alumni ventures"
+              info="Ventures by who owns them and the founders' link to ALU.">
+              <ChartWithPlaceholder data={ventureOwnership} height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart layout="vertical" data={ventureOwnership || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
+                    <Bar dataKey="value" name="Ventures" fill={C_ACCENT} radius={[0, 4, 4, 0]} barSize={20}>
+                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartWithPlaceholder>
+            </Panel>
+            <Panel title="Venture Size & Location" subtitle="Micro · small · urban · rural · peri-urban"
+              info="Ventures by size and by where they operate.">
+              <ChartWithPlaceholder data={ventureSize} height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart layout="vertical" data={ventureSize || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
+                    <Bar dataKey="value" name="Ventures" fill={C_INDIGO} radius={[0, 4, 4, 0]} barSize={18}>
+                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartWithPlaceholder>
+            </Panel>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             <Panel title="Enterprise Stage Distribution" subtitle="Enterprises per stage"
               info="Number of enterprises in each stage, sorted by magnitude.">
 <ChartWithPlaceholder data={null} height={300}>
@@ -499,40 +533,6 @@ export default function EntrepreneurshipPage() {
               </ResponsiveContainer>
             </ChartWithPlaceholder>
 </Panel>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
-            <Panel title="Venture Ownership & Founder Affiliation" subtitle="Youth-led · student · alumni ventures"
-              info="Ventures by who owns them and the founders' link to ALU.">
-              <ChartWithPlaceholder data={ventureOwnership} height={260}>
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart layout="vertical" data={ventureOwnership || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="value" name="Ventures" fill={C_ACCENT} radius={[0, 4, 4, 0]} barSize={20}>
-                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartWithPlaceholder>
-            </Panel>
-            <Panel title="Venture Size & Location" subtitle="Micro · small · urban · rural · peri-urban"
-              info="Ventures by size and by where they operate.">
-              <ChartWithPlaceholder data={ventureSize} height={260}>
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart layout="vertical" data={ventureSize || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={140} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Legend verticalAlign="bottom" align="center" wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="value" name="Ventures" fill={C_INDIGO} radius={[0, 4, 4, 0]} barSize={18}>
-                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartWithPlaceholder>
-            </Panel>
           </div>
         </section>
         )}
