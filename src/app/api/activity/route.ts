@@ -3,10 +3,13 @@
 //   { action: "view", id, path }            a page was opened
 //   { action: "time", id, seconds }         time on that page so far (every 30 s, and when it is left)
 //   { action: "download", id, path, detail, type } a chart, the whole page or an image was downloaded
-// The row always belongs to the signed-in caller; a caller can only update their own rows.
+// The dashboards need no sign-in, so every row carries the visitor's IP address. Signed-in (Control Panel)
+// accounts also get their user id and email. A caller can only update rows with their own user id, or,
+// when not signed in, their own IP address.
 import { NextResponse } from "next/server";
 import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
 import { getSupabaseServer } from "@/lib/supabaseServer";
+import { clientIp } from "@/lib/request-info";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +23,9 @@ export async function POST(request: Request) {
   if (!id || !process.env.SUPABASE_SERVICE_ROLE_KEY) return new NextResponse(null, { status: 204 });
 
   const { data: { user } } = await createSupabaseSessionClient().auth.getUser();
-  if (!user) return new NextResponse(null, { status: 204 });
+  const ip = clientIp(request.headers) ?? (process.env.NODE_ENV === "development" ? "127.0.0.1" : null);
+  if (!user && !ip) return new NextResponse(null, { status: 204 });
+  const who = { user_id: user?.id ?? null, email: user?.email ?? null, ip };
   const admin = getSupabaseServer();
   const now = new Date().toISOString();
 
@@ -29,20 +34,21 @@ export async function POST(request: Request) {
       const path = cleanPath(body.path);
       if (!path) return new NextResponse(null, { status: 204 });
       await admin.from("activity_events").upsert({
-        id, user_id: user.id, email: user.email ?? null, kind: body.action, path,
+        id, ...who, kind: body.action, path,
         detail: typeof body.detail === "string" ? body.detail.slice(0, 200) : null,
         download_type: body.action === "download" && ["chart", "page", "image"].includes(body.type) ? body.type : body.action === "download" ? "chart" : null,
         started_at: now, last_seen_at: now,
       }, { onConflict: "id", ignoreDuplicates: true });
     } else if (body.action === "time") {
       const seconds = Math.max(0, Math.min(86_400, Math.round(Number(body.seconds) || 0)));
-      const { data: updated } = await admin.from("activity_events").update({ seconds, last_seen_at: now })
-        .eq("id", id).eq("user_id", user.id).select("id");
+      let q = admin.from("activity_events").update({ seconds, last_seen_at: now }).eq("id", id);
+      q = user ? q.eq("user_id", user.id) : q.is("user_id", null).eq("ip", ip!);
+      const { data: updated } = await q.select("id");
       // The time arrived before the page view (a very quick page change): record both at once.
       const path = cleanPath(body.path);
       if (!updated?.length && path) {
         await admin.from("activity_events").upsert(
-          { id, user_id: user.id, email: user.email ?? null, kind: "view", path, seconds, last_seen_at: now },
+          { id, ...who, kind: "view", path, seconds, last_seen_at: now },
           { onConflict: "id", ignoreDuplicates: true });
       }
     }

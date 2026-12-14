@@ -1,15 +1,12 @@
-import { redirect } from "next/navigation";
-import { createSupabaseSessionClient } from "@/lib/supabase-session-server";
+import { getSupabaseServer } from "@/lib/supabaseServer";
 import StoriesView, { type StoryRow, type StorySummary } from "./stories-view";
 
-// Stories contain personal data: the page needs a signed-in session, and the rows are read with that session.
+// The dashboards are public (no sign-in), so the stories are read on the server.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function ImpactStoriesPage() {
-  const supabase = createSupabaseSessionClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/sign-in");
+  const supabase = getSupabaseServer();
 
   const [storiesResult, summaryResult] = await Promise.all([
     supabase

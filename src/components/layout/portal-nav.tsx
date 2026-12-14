@@ -13,7 +13,7 @@ import { getPortalTheme, type Portal } from "@/theme/portals";
 import { PORTAL_NAVS } from "@/config/navigation";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
-import { canOpenControlPanel, dashboardsFor, isRole, type DashboardCode, type Role } from "@/lib/access";
+import { canOpenControlPanel, dashboardsFor, isRole, PUBLIC_DASHBOARDS, type DashboardCode, type Role } from "@/lib/access";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 
@@ -66,8 +66,11 @@ export default function PortalNav({ portal }: { portal: Portal }) {
   }, []);
 
   const activeLabel = config.items.find(i => i.href === activeHref)?.label ?? config.items[0].label;
-  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && dashboardsFor(role, custom).includes(c.code)
+  // Everyone gets the public dashboards; HM and ALU-CHII only for signed-in accounts allowed to open them.
+  const openable = new Set<DashboardCode>([...PUBLIC_DASHBOARDS, ...dashboardsFor(role, custom)]);
+  const switchChoices = SWITCH_TO.filter(c => c.portal !== portal && openable.has(c.code)
     && (c.portal !== "alu" || aluChii));
+  const signedIn = !!email;
   // Accounts, roles and sign-ins: only the accounts in CONTROL_PANEL_USERS.
   const controlPanel = canOpenControlPanel(role, email) ? [{ label: "Control Panel", desc: "Accounts & sign-ins", href: "/admin" }] : [];
 
@@ -151,8 +154,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
             Guide
           </button>
 
-          {/* Portals menu: other dashboards, the Control Panel (if allowed) and Logout. Shown to everyone,
-              so it is also where single-dashboard users sign out ("Account" when there is nothing to switch to). */}
+          {/* Portals menu: other dashboards, plus the Control Panel and Logout for signed-in admins. */}
           {(
             <div className="relative flex-shrink-0" ref={switchRef}>
               <button
@@ -161,7 +163,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
                 style={{ borderColor: "var(--border-default)", color: "var(--text-muted)", backgroundColor: "var(--bg-surface)" }}
               >
                 <LayoutGrid size={10} />
-                {switchChoices.length > 0 ? "Portals" : "Account"}
+                Portals
                 <ChevronDown size={9} style={{ transform: switchOpen ? "rotate(180deg)" : "none" }} />
               </button>
               {switchOpen && (
@@ -187,12 +189,12 @@ export default function PortalNav({ portal }: { portal: Portal }) {
                       </div>
                     </Link>
                   ))}
-                  {/* Logout — returns to the sign-in page */}
-                  <Link href="/sign-in" onClick={e => { e.preventDefault(); setSwitchOpen(false); signOutToSignIn(); }}
+                  {/* Logout: only for signed-in (Control Panel) accounts */}
+                  {signedIn && <Link href="/sign-in" onClick={e => { e.preventDefault(); setSwitchOpen(false); signOutToSignIn(); }}
                     className={`flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 transition-colors${switchChoices.length + controlPanel.length > 0 ? " border-t border-gray-100" : ""}`}>
                     <LogOut size={12} className="text-gray-500 flex-shrink-0" />
                     <p className="text-[12px] font-bold text-gray-900 leading-none">Logout</p>
-                  </Link>
+                  </Link>}
                 </div>
               )}
             </div>
@@ -209,7 +211,7 @@ export default function PortalNav({ portal }: { portal: Portal }) {
           ...controlPanel.map(c => ({ ...c, color: "#102C5E" })),
         ]}
         onDownload={() => downloadDashboard(document.title || "dashboard")}
-        onSignOut={() => signOutToSignIn()}
+        onSignOut={signedIn ? () => signOutToSignIn() : undefined}
         onGuide={() => setGuideOpen(true)}
       />
       <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />

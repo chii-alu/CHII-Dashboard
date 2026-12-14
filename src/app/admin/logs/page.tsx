@@ -337,7 +337,7 @@ export default function LogsPage() {
         <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
             <StatsKpiCard label="Online Now" num={stat(online)} sub="active in the last 2 min" Icon={Radio} tooltip="People with a dashboard open and in use in the last 2 minutes." missingText={missing} />
-            <StatsKpiCard label="People" num={stat(people.length)} sub="used the dashboards" Icon={Users} tooltip="Accounts that opened at least one page in the period." missingText={missing} />
+            <StatsKpiCard label="Visitors" num={stat(people.length)} sub="by IP address" Icon={Users} tooltip="Visitors who opened at least one page in the period. The dashboards need no sign-in, so each visitor is counted by IP address (signed-in Control Panel accounts by email)." missingText={missing} />
             <StatsKpiCard label="Visits" num={stat(visits.length)} sub="30 min gap = new visit" Icon={Eye} tooltip="A visit is a run of page views with no break longer than 30 minutes." missingText={missing} />
             <StatsKpiCard label="Pages Viewed" num={stat(views.length)} sub="page openings" Icon={Eye} tooltip="Every time a dashboard page was opened." missingText={missing} />
             <StatsKpiCard label={totalSeconds < 3600 ? "Minutes on Dashboards" : "Hours on Dashboards"}

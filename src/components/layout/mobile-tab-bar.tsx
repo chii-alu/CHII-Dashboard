@@ -93,7 +93,8 @@ export function MobileTabBar({
   activeLabel: string;
   portals: readonly Portal[];
   onDownload: () => void;
-  onSignOut: () => void;
+  /** Left out when no one is signed in (the dashboards are public). */
+  onSignOut?: () => void;
   /** Opens the dashboard guide (left out where the guide isn't offered). */
   onGuide?: () => void;
 }) {
@@ -208,7 +209,7 @@ export function MobileTabBar({
                 {onGuide && <ActionRow onClick={() => { setMoreOpen(false); onGuide(); }} Icon={BookOpen} label="Guide to the dashboards" />}
                 <ActionRow onClick={() => { setMoreOpen(false); onDownload(); }} Icon={Download} label="Download this page" />
                 <ActionRow onClick={toggleTheme} Icon={dark ? Sun : Moon} label={dark ? "Light mode" : "Dark mode"} />
-                <ActionRow onClick={() => { setMoreOpen(false); onSignOut(); }} Icon={LogOut} label="Logout" />
+                {onSignOut && <ActionRow onClick={() => { setMoreOpen(false); onSignOut(); }} Icon={LogOut} label="Logout" />}
               </List>
             </div>
           </div>

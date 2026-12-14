@@ -148,8 +148,9 @@ Correct it in the workbook and sync again. Don't edit Supabase directly; the nex
 
 # Access and the Control Panel
 
-- **Sign-in** is by email. Each account has one role: `admin`, `EXEC`, `HEMP`, `HENT`, `HECO` or `HM`. A role decides which dashboards the account can open.
-- **ALU emails** without an account get the `EXEC` role on first sign-in. Other emails send an **access request**, which an admin approves or declines.
+- **No sign-in for the dashboards** (since 14 Dec 2026). Executive, HEMP, HENT and HECO open for anyone with the link (`PUBLIC_DASHBOARDS` in `src/lib/access.ts`); the site opens on `/executive`. Every visit is logged by **IP address** (`activity_events.ip`) and shows in the Logs as "IP 1.2.3.4".
+- **HM and ALU-CHII are hidden for now.** Visitors are sent to `/executive`; only signed-in accounts allowed to open them get in.
+- **Sign-in** (`/sign-in`) is kept only for the Control Panel. Each account has one role: `admin`, `EXEC`, `HEMP`, `HENT`, `HECO` or `HM`.
 - **Control Panel** (`/admin`): only accounts in `CONTROL_PANEL_USERS` (`src/lib/access.ts`) that also have the `admin` role can open it. It shows:
   - accounts, roles and dashboard access
   - access requests

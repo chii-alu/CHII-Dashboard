@@ -26,10 +26,11 @@ export async function GET(request: Request) {
     const activity: any[] = [];
     for (let from = 0; from < 20_000; from += 1000) {
       const { data, error } = await admin.from("activity_events")
-        .select("id, user_id, email, kind, path, detail, download_type, started_at, last_seen_at, seconds")
+        .select("id, user_id, email, ip, kind, path, detail, download_type, started_at, last_seen_at, seconds")
         .gte("started_at", since).order("started_at", { ascending: false }).range(from, from + 999);
       if (error) throw error;
-      activity.push(...(data ?? []));
+      // Visitors without an account are known by their IP address: they show as "IP 1.2.3.4".
+      activity.push(...(data ?? []).map((a: any) => a.user_id ? a : { ...a, user_id: `ip:${a.ip ?? "unknown"}`, email: a.ip ? `IP ${a.ip}` : "Unknown IP" }));
       if (!data || data.length < 1000) break;
     }
 

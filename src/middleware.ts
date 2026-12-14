@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi } from "@/lib/access";
+import { isRole, canOpen, canOpenControlPanel, dashboardForPage, dashboardForApi, PUBLIC_HOME } from "@/lib/access";
 import { landingFor } from "@/lib/landing";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
 import { logSecurity } from "@/lib/security-log";
 
-// Checks every dashboard page and data request: the visitor must be signed in,
-// have a role in `profiles`, and that role must allow the dashboard.
+// Checks every dashboard page and data request. The Executive, HEMP, HENT and HECO dashboards are
+// public (no sign-in). HM and ALU-CHII are hidden for now, and the Control Panel needs a signed-in
+// account in CONTROL_PANEL_USERS.
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
   let response = NextResponse.next({ request });
 
@@ -35,18 +36,26 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   if (pathname === "/api/email-sign-in" || pathname === "/api/sign-in-method" || pathname === "/api/sign-in-failed") return response;
 
   const { data: { user } } = await supabase.auth.getUser();
+  const isControlPanel = pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
 
-  // ALU-CHII: for now only the signed-in accounts in ALU_CHII_USERS. The ALU email cookie
-  // no longer opens it (that email is never verified). Everyone else goes back to their own dashboard.
-  if (isAluChii) {
-    const { data: p } = user
-      ? await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle()
-      : { data: null };
-    if (user && canOpenAluChii(user.email, p?.alu_chii)) return response;
+  // Public dashboards (Executive, HEMP, HENT, HECO): no sign-in needed. Visits are logged by IP
+  // address (see /api/activity). HM and ALU-CHII stay hidden: only signed-in accounts allowed to
+  // open them get in. The Control Panel keeps its sign-in.
+  if (!isControlPanel) {
+    const dashboard = isApi
+      ? dashboardForApi(pathname, request.nextUrl.searchParams.get("dashboard"))
+      : isAluChii ? "ALU" : dashboardForPage(pathname);
+    const isHidden = dashboard === "HM" || dashboard === "ALU" || (isApi && pathname.startsWith("/api/hm"));
+    if (!isHidden) return response;
+    if (user) {
+      const { data: p } = await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle();
+      const ok = dashboard === "ALU" ? canOpenAluChii(user.email, p?.alu_chii) : isRole(p?.role) && canOpen(p.role, "HM", p?.dashboards);
+      if (ok) return response;
+    }
+    if (isApi) return NextResponse.json({ error: "Not available" }, { status: 403 });
     const url = request.nextUrl.clone();
+    url.pathname = PUBLIC_HOME;
     url.search = "";
-    url.pathname = "/sign-in";
-    if (user && isRole(p?.role)) url.pathname = landingFor(p.role, p.dashboards);
     return NextResponse.redirect(url);
   }
 
@@ -66,69 +75,30 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const custom = profile?.dashboards;
 
   if (!isRole(role)) {
-    if (isApi) return NextResponse.json({ error: "No dashboard access" }, { status: 403 });
+    if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("error", "no-access");
     return NextResponse.redirect(url);
   }
 
-  // Security log: someone signed in tried to open something their role doesn't allow. Next.js's
+  // Security log: someone signed in tried to open the Control Panel without being allowed. Next.js's
   // background prefetches of links are left out (nobody clicked them). Logged after the response is sent.
   const isPrefetch = !!(request.headers.get("next-router-prefetch") || request.headers.get("x-middleware-prefetch") || request.headers.get("purpose") === "prefetch");
-  const logBlocked = (what: "control-panel" | "dashboard", detail: Record<string, unknown>) => {
-    if (isPrefetch) return;
-    event.waitUntil(logSecurity({
-      category: "blocked", kind: what === "control-panel" ? "blocked_control_panel" : isApi ? "blocked_data" : "blocked_page",
-      // Blocked data requests are often an open tab refreshing after access was removed: one note per half hour.
-      severity: what === "control-panel" ? "alert" : isApi ? "info" : "warning",
-      summary: what === "control-panel"
-        ? `${user.email} (${role}) tried to open the Control Panel`
-        : isApi ? `${user.email} (${role}) requested ${detail.dashboard ?? "dashboard"} data without access (e.g. an open tab refreshing)`
-        : `${user.email} (${role}) tried to open ${detail.dashboard ?? "a page"} without access`,
-      actorId: user.id, actorEmail: user.email, path: pathname, detail: { role, ...detail },
-      headers: request.headers, dedupeMinutes: isApi && what === "dashboard" ? 30 : 10, dedupeAnyPath: isApi && what === "dashboard",
-    }));
-  };
 
   // Control Panel (/admin and /api/admin/*): only the accounts in CONTROL_PANEL_USERS (with the admin role).
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
-    if (canOpenControlPanel(role, user.email)) return response;
-    logBlocked("control-panel", {});
-    if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
-    const url = request.nextUrl.clone();
-    url.pathname = landingFor(role, custom);
-    url.search = "";
-    return NextResponse.redirect(url);
+  if (canOpenControlPanel(role, user.email)) return response;
+  if (!isPrefetch) {
+    event.waitUntil(logSecurity({
+      category: "blocked", kind: "blocked_control_panel", severity: "alert",
+      summary: `${user.email} (${role}) tried to open the Control Panel`,
+      actorId: user.id, actorEmail: user.email, path: pathname, detail: { role },
+      headers: request.headers, dedupeMinutes: 10,
+    }));
   }
-
-  if (isApi) {
-    const dashboard = dashboardForApi(pathname, request.nextUrl.searchParams.get("dashboard"));
-    if (dashboard === "ANY") return response;
-    if (dashboard === null || !canOpen(role, dashboard, custom)) {
-      logBlocked("dashboard", { dashboard });
-      return NextResponse.json({ error: "No dashboard access" }, { status: 403 });
-    }
-    return response;
-  }
-
-  const dashboard = dashboardForPage(pathname);
-  if (dashboard && !canOpen(role, dashboard, custom)) {
-    logBlocked("dashboard", { dashboard });
-    // HM accounts only ever see the HM dashboard.
-    if (role === "HM") return toHm(request);
-    // Any other role goes back to its own dashboard (e.g. Executive opening an HM link).
-    const url = request.nextUrl.clone();
-    url.pathname = landingFor(role, custom);
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-  return response;
-}
-
-function toHm(request: NextRequest) {
+  if (isApi) return NextResponse.json({ error: "No access" }, { status: 403 });
   const url = request.nextUrl.clone();
-  url.pathname = "/hm";
+  url.pathname = landingFor(role, custom);
   url.search = "";
   return NextResponse.redirect(url);
 }

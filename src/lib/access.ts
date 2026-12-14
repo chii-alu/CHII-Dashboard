@@ -19,6 +19,11 @@ export type Role = (typeof ROLES)[number];
 export type DashboardCode = "HEMP" | "HM" | "HENT" | "HECO" | "EXEC";
 export const DASHBOARDS: DashboardCode[] = ["EXEC", "HEMP", "HENT", "HECO", "HM"];
 
+/** Dashboards anyone can open without signing in. HM and ALU-CHII are hidden for now. */
+export const PUBLIC_DASHBOARDS: DashboardCode[] = ["EXEC", "HEMP", "HENT", "HECO"];
+/** Where visitors land (the site root, after logging out, and when a hidden dashboard is opened). */
+export const PUBLIC_HOME = "/executive";
+
 export function isDashboard(value: unknown): value is DashboardCode {
   return typeof value === "string" && (DASHBOARDS as string[]).includes(value);
 }

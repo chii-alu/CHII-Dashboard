@@ -10,7 +10,7 @@ import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { signOutToSignIn } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase-client";
 import { canOpenAluChii } from "@/lib/alu-chii-access";
-import { canOpenControlPanel, dashboardsFor, isRole, type DashboardCode } from "@/lib/access";
+import { canOpenControlPanel, dashboardsFor, isRole, PUBLIC_DASHBOARDS, type DashboardCode } from "@/lib/access";
 
 const NAVY = "#042C53";
 
@@ -61,8 +61,10 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
   // Portals are listed only when the account may open them: by role, and ALU-CHII only for
   // the accounts in ALU_CHII_USERS.
   const [aluChii, setAluChii] = useState(false);
-  const [allowed, setAllowed] = useState<DashboardCode[]>([]);
+  // Everyone gets the public dashboards; signed-in accounts add their role's (HM is not in this list).
+  const [allowed, setAllowed] = useState<DashboardCode[]>(PUBLIC_DASHBOARDS);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -71,8 +73,9 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
       if (!user) return;
       const { data } = await supabase.from("profiles").select("role, dashboards, alu_chii").eq("id", user.id).maybeSingle();
       if (!active) return;
+      setSignedIn(true);
       setAluChii(canOpenAluChii(user.email, data?.alu_chii));
-      setAllowed(dashboardsFor(isRole(data?.role) ? data.role : null, data?.dashboards));
+      setAllowed(Array.from(new Set([...PUBLIC_DASHBOARDS, ...dashboardsFor(isRole(data?.role) ? data.role : null, data?.dashboards)])));
       setIsAdmin(canOpenControlPanel(isRole(data?.role) ? data.role : null, user.email));
     })();
     return () => { active = false; };
@@ -193,9 +196,8 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         </button></>)}
 
         {/* Portals dropdown */}
-        {/* Portals menu: other dashboards and Logout. Shown to everyone, so it is also where
-            single-dashboard users sign out ("Account" when there is nothing to switch to). */}
-        {(() => { const switching = showPortals && otherPortals.length > 0; return (
+        {/* Portals menu: other dashboards, plus Logout for signed-in (Control Panel) accounts. */}
+        {(() => { const switching = showPortals && otherPortals.length > 0; if (!switching && !signedIn) return null; return (
         <div className="relative flex-shrink-0" ref={ref}>
           <button
             onClick={() => setOpen((v) => !v)}
@@ -207,7 +209,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
             }}
           >
             <LayoutGrid size={10} />
-            {switching ? "Portals" : "Account"}
+            Portals
             <ChevronDown size={9} className="transition-transform" style={{ transform: open ? "rotate(180deg)" : "none" }} />
           </button>
 
@@ -230,15 +232,15 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
                 </Link>
               ))}
 
-              {/* Logout — returns to the sign-in page */}
-              <Link
+              {/* Logout: only for signed-in (Control Panel) accounts */}
+              {signedIn && <Link
                 href="/sign-in"
                 onClick={e => { e.preventDefault(); setOpen(false); signOutToSignIn(); }}
                 className={`flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 transition-colors${switching ? " border-t border-gray-50" : ""}`}
               >
                 <LogOut size={12} className="text-gray-500 flex-shrink-0" />
                 <p className="text-[12px] font-bold text-gray-900 leading-none">Logout</p>
-              </Link>
+              </Link>}
             </div>
           )}
         </div>
@@ -253,7 +255,7 @@ export default function ImpactNav({ tabs = IMPACT_TABS, logoHref = "/executive",
         activeLabel={activeLabel}
         portals={showPortals ? otherPortals : []}
         onDownload={() => downloadDashboard(document.title || "dashboard")}
-        onSignOut={() => signOutToSignIn()}
+        onSignOut={signedIn ? () => signOutToSignIn() : undefined}
         onGuide={guide ? () => setGuideOpen(true) : undefined}
       />
       {guide && <DashboardGuide open={guideOpen} onOpenChange={setGuideOpen} />}
