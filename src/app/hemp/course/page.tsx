@@ -15,7 +15,7 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { useProgress } from "@/hooks/useProgress";
 import { useState, useMemo } from "react";
 import {
-  BarChart, Bar, LineChart, Line,
+  BarChart, Bar, Cell, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Legend, Tooltip, ResponsiveContainer, LabelList,
 } from "recharts";
 import { Briefcase, Target, TrendingUp, Users, Info, type LucideIcon, ChevronDown } from "lucide-react";
@@ -262,6 +262,23 @@ export default function HEMPCourses() {
   const msEmploymentRate: number | null = msEmployed !== null && msCompleted ? Math.round((msEmployed / msCompleted) * 100) : null;
   const msVenturesCreated = totalVentureProgression;
 
+  // Inclusion Reach chart: the sheet's "Inclusion Reach" rows (% of course participants per group), for the
+  // chart's own period. Stored % are used as they are. A year with only half-year rows stays "In coming data"
+  // (percentages are not added or averaged without the counts behind them).
+  const inclusionSegments: { metric: string; segment: string; year: number | null; period: string | null; value: number | null }[] =
+    (courseData?.segments ?? []).filter((r: any) => r.metric === "Inclusion Reach");
+  const inclusionPct = (...segs: string[]): number | null => {
+    const p = parsePeriod(filterOutcomeYear);
+    const row = inclusionSegments.find(r => segs.includes(String(r.segment).toLowerCase()) && r.value !== null
+      && (p.year === null ? r.year === null && !r.period : r.year === p.year && (p.half ? r.period === p.half : !r.period)));
+    return row ? Number(row.value) : null;
+  };
+  const inclusionBars = [
+    { name: "Female", value: inclusionPct("female") },
+    { name: "PWD", value: inclusionPct("pwd", "disability") },
+    { name: "Refugee", value: inclusionPct("refugee_idp", "refugee", "idp") },
+  ];
+  const inclusionMissing = inclusionBars.filter(b => b.value === null).map(b => b.name);
   const totalPWD: number | null = null;
   const totalRefugees: number | null = null;
   const inclusionReachTotal: number | null = totalPWD === null || totalRefugees === null ? null : totalPWD + totalRefugees;
@@ -430,23 +447,21 @@ export default function HEMPCourses() {
                 </div>
               </Panel>
               <Panel title="Inclusion Reach" subtitle="Students with disabilities, refugee background, and female participation" info="Breakdown of inclusion reach across participant groups" filterOptions={PERIOD_FILTER_OPTIONS} filterValue={filterOutcomeYear} onFilterChange={setFilterOutcomeYear}>
-                <ChartWithPlaceholder data={hasData ? true : null} height={250}><ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={[
-                    { name: "Female", value: femaleStudents },
-                    { name: "PWD", value: totalPWD },
-                    { name: "Refugee", value: totalRefugees },
-                  ]} margin={{ top: 6, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
+                <ChartWithPlaceholder data={inclusionMissing.length < inclusionBars.length ? inclusionBars : null} height={250}><ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={inclusionBars} margin={{ top: 18, right: 10, bottom: 0, left: -16 }} barCategoryGap="28%">
                     <CartesianGrid vertical={false} stroke={LIGHT_BORDER} />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#374151", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} allowDecimals={false} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
-                    <Bar dataKey="value" fill="#479BD6" barSize={46} radius={[4, 4, 0, 0]}>
-                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} />
+                    <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTip unit="%" />} cursor={{ fill: "rgba(16, 44, 94, 0.04)" }} />
+                    <Bar dataKey="value" name="Share of participants" barSize={46} radius={[4, 4, 0, 0]}>
+                      {inclusionBars.map(b => <Cell key={b.name} fill={b.name === "Female" ? "#D17A86" : "#479BD6"} />)}
+                      <LabelList dataKey="value" position="top" fontSize={11} fill={BRAND_DK} fontWeight={700} formatter={(v: any) => (v === null || v === undefined ? "" : `${v}%`)} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer></ChartWithPlaceholder>
-                <div className="flex items-center justify-center gap-5 text-[10px] text-gray-400 mt-4 pt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm inline-block" style={{ backgroundColor: "#479BD6" }} /> Count</span>
+                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[10px] text-gray-400 mt-4 pt-3">
+                  <span>Share of course participants (%)</span>
+                  {inclusionMissing.length > 0 && inclusionMissing.length < inclusionBars.length && <span>{inclusionMissing.join(", ")}: In coming data</span>}
                 </div>
               </Panel>
             </div>
