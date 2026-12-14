@@ -13,7 +13,7 @@ export type AluKpi = { label: string; definition: string; sub: string; icon: Alu
 export type AluGroup = { key: string; label: string; blurb: string };
 export type AluChart = { title: string; sub: string; info?: string; group?: string };
 export type AluTable = { title: string; sub: string; columns: string[]; group?: string };
-/** `groups` are the section pills of a tab (as on Outreach): each shows its own charts and tables. */
+/** `groups` are the section filter of a tab (pills, one section at a time, as on the Executive pages): each has a header, its charts in pairs, then its tables. */
 export type AluTab = { key: string; label: string; kpis: AluKpi[]; charts: AluChart[]; tables: AluTable[]; groups?: AluGroup[] };
 
 export type AluSection = {
@@ -130,16 +130,20 @@ export const SECTIONS: Record<string, AluSection> = {
           { label: "Reports on Time", definition: "% of donor and internal reports submitted by their due date", sub: "overdue", icon: FileCheck },
           { label: "High Risks Mitigated", definition: "% of high-rated risks with an agreed mitigation in place", sub: "open high risks", icon: ShieldCheck },
         ],
+        groups: [
+          { key: "delivery", label: "Compliance & Delivery", blurb: "Are processes followed, and are projects on schedule?" },
+          { key: "risk", label: "Risk & Quality", blurb: "Which risks are we carrying, and what did the quality audits find?" },
+        ],
         charts: [
-          { title: "SOP Compliance by Process", sub: "Compliance % for each SOP, against an 80% target", info: "Each quarter, sample activities under each SOP and check for the required evidence (signed forms, checklists, approvals). Record pass or fail." },
-          { title: "Project Delivery Status", sub: "On track, at risk, delayed, completed" },
-          { title: "Risk Heat Map", sub: "Risks by likelihood and impact" },
-          { title: "CQI Audit Findings", sub: "Findings by severity from each quarterly CQI audit, and how many are closed" },
+          { title: "SOP Compliance by Process", sub: "Compliance % for each SOP, against an 80% target", info: "Each quarter, sample activities under each SOP and check for the required evidence (signed forms, checklists, approvals). Record pass or fail.", group: "delivery" },
+          { title: "Project Delivery Status", sub: "On track, at risk, delayed, completed", group: "delivery" },
+          { title: "Risk Heat Map", sub: "Risks by likelihood and impact", group: "risk" },
+          { title: "CQI Audit Findings", sub: "Findings by severity from each quarterly CQI audit, and how many are closed", group: "risk" },
         ],
         tables: [
-          { title: "Project tracker", sub: "Every active project, its milestone and next report", columns: ["Project", "Lead", "Funder", "Milestone due", "Status", "Next report due"] },
-          { title: "Risk register", sub: "Every risk, its rating and its mitigation", columns: ["Risk", "Likelihood", "Impact", "Owner", "Mitigation", "Status"] },
-          { title: "SOP audit log", sub: "Each sampled activity and what the audit found", columns: ["SOP", "Activity sampled", "Date", "Evidence found", "Auditor", "Action"] },
+          { title: "Project tracker", sub: "Every active project, its milestone and next report", columns: ["Project", "Lead", "Funder", "Milestone due", "Status", "Next report due"], group: "delivery" },
+          { title: "Risk register", sub: "Every risk, its rating and its mitigation", columns: ["Risk", "Likelihood", "Impact", "Owner", "Mitigation", "Status"], group: "risk" },
+          { title: "SOP audit log", sub: "Each sampled activity and what the audit found", columns: ["SOP", "Activity sampled", "Date", "Evidence found", "Auditor", "Action"], group: "delivery" },
         ],
       },
       {
@@ -152,11 +156,15 @@ export const SECTIONS: Record<string, AluSection> = {
           { label: "Proposal Success Rate", definition: "% of submitted proposals that were funded", sub: "submitted this year", icon: Award },
           { label: "Potential Funders", definition: "Funders identified and being cultivated", sub: "new this year", icon: Landmark },
         ],
+        groups: [
+          { key: "funding", label: "Funding Secured", blurb: "How much is secured against the target, and how it compares with last year." },
+          { key: "pipeline", label: "Pipeline & Sources", blurb: "What is in the pipeline, and where the money comes from." },
+        ],
         charts: [
-          { title: "Funding vs Target", sub: "Secured and weighted pipeline against the annual target" },
-          { title: "Funding Pipeline by Stage", sub: "Concept note, proposal submitted, under review, secured" },
-          { title: "Funding by Source", sub: "AHC funding, other grants, contracts, philanthropy" },
-          { title: "Funding Secured over Time", sub: "By quarter, this year vs last" },
+          { title: "Funding vs Target", sub: "Secured and weighted pipeline against the annual target", group: "funding" },
+          { title: "Funding Pipeline by Stage", sub: "Concept note, proposal submitted, under review, secured", group: "pipeline" },
+          { title: "Funding by Source", sub: "AHC funding, other grants, contracts, philanthropy", group: "pipeline" },
+          { title: "Funding Secured over Time", sub: "By quarter, this year vs last", group: "funding" },
         ],
         tables: [],
       },
@@ -179,11 +187,15 @@ export const SECTIONS: Record<string, AluSection> = {
           { label: "Research Outputs", definition: "Papers, reports, policy briefs, datasets and tools produced", sub: "peer-reviewed", icon: Library },
           { label: "Stakeholder Presentations", definition: "Times research findings were presented to ministries, partners or communities", sub: "policy audiences", icon: Presentation },
         ],
+        groups: [
+          { key: "pipeline", label: "Pipeline & Funding", blurb: "How ideas move to funded research, and who funds it." },
+          { key: "outputs", label: "Outputs & Themes", blurb: "What the research produces, and the health themes it covers." },
+        ],
         charts: [
-          { title: "Research Pipeline", sub: "Concept notes → proposals submitted → funded → outputs", info: "Covers HECO research, AHC-funded research and research beyond AHC, including joint work with partners." },
-          { title: "Research Funding by Source", sub: "AHC vs other funders, by year (USD)" },
-          { title: "Outputs by Type", sub: "Publications, policy briefs, reports, presentations, by quarter" },
-          { title: "Research by Health Theme", sub: "Projects by theme (e.g. maternal health, health workforce, digital health)" },
+          { title: "Research Pipeline", sub: "Concept notes → proposals submitted → funded → outputs", info: "Covers HECO research, AHC-funded research and research beyond AHC, including joint work with partners.", group: "pipeline" },
+          { title: "Research Funding by Source", sub: "AHC vs other funders, by year (USD)", group: "pipeline" },
+          { title: "Outputs by Type", sub: "Publications, policy briefs, reports, presentations, by quarter", group: "outputs" },
+          { title: "Research by Health Theme", sub: "Projects by theme (e.g. maternal health, health workforce, digital health)", group: "outputs" },
         ],
         tables: [],
       },
@@ -197,14 +209,18 @@ export const SECTIONS: Record<string, AluSection> = {
           { label: "Health Workers Trained", definition: "Health workers and officials trained through CHII courses and fellowships", sub: "public sector", icon: GraduationCap },
           { label: "People Indirectly Influenced", definition: "Estimated people served by the institutions, ventures and policies CHII supported", sub: "method noted on hover", icon: Activity },
         ],
+        groups: [
+          { key: "changes", label: "Health System Changes", blurb: "What changed in health systems, and CHII's part in it." },
+          { key: "reach", label: "Reach", blurb: "Who CHII reaches, by pillar and by country." },
+        ],
         charts: [
-          { title: "Health System Changes by Type", sub: "Policy, guideline, service, practice or system change, by level" },
-          { title: "Beneficiaries by Pillar and Year", sub: "HEMP, HENT and HECO beneficiaries over time" },
-          { title: "Reach by Country", sub: "Beneficiaries and institutions by country" },
-          { title: "Contribution Stories", sub: "The change, CHII's role and the evidence" },
+          { title: "Health System Changes by Type", sub: "Policy, guideline, service, practice or system change, by level", group: "changes" },
+          { title: "Beneficiaries by Pillar and Year", sub: "HEMP, HENT and HECO beneficiaries over time", group: "reach" },
+          { title: "Reach by Country", sub: "Beneficiaries and institutions by country", group: "reach" },
+          { title: "Contribution Stories", sub: "The change, CHII's role and the evidence", group: "changes" },
         ],
         tables: [
-          { title: "Health system change log", sub: "Each documented change and the evidence for it", columns: ["Change", "Institution", "Level", "Country", "CHII contribution", "Date", "Evidence"] },
+          { title: "Health system change log", sub: "Each documented change and the evidence for it", columns: ["Change", "Institution", "Level", "Country", "CHII contribution", "Date", "Evidence"], group: "changes" },
         ],
       },
     ],
@@ -227,10 +243,14 @@ export const SECTIONS: Record<string, AluSection> = {
           { label: "Institutions Engaged", definition: "Institutions engaged in research", sub: "partner institutions", icon: Building2 },
           { label: "Masterclass Reach", definition: "Participants in research masterclasses", sub: "across sessions", icon: Users },
         ],
+        groups: [
+          { key: "papers", label: "Papers & Grants", blurb: "What we publish, and how grant applications are going." },
+          { key: "masterclasses", label: "Masterclasses", blurb: "Who attends the research masterclasses." },
+        ],
         charts: [
-          { title: "Papers by Research Topic", sub: "Number of papers in each topic" },
-          { title: "Grant Pipeline", sub: "Applied, under review, awarded and rejected" },
-          { title: "Masterclass Attendance per Session", sub: "Training attendance, kept separate from research output" },
+          { title: "Papers by Research Topic", sub: "Number of papers in each topic", group: "papers" },
+          { title: "Grant Pipeline", sub: "Applied, under review, awarded and rejected", group: "papers" },
+          { title: "Masterclass Attendance per Session", sub: "Training attendance, kept separate from research output", group: "masterclasses" },
         ],
         tables: [],
       },

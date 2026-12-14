@@ -10,11 +10,12 @@ import {
   Sparkles, ArrowUpRight, Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { AluChartView, BacklogChart, PaceChart, PriorityDumbbell, PriorityPace, RateChart, monthsDone, rateTarget } from "@/components/alu/alu-charts";
+import { AluChartView, AttentionList, PriorityDumbbell, monthsDone, rateTarget } from "@/components/alu/alu-charts";
 import { chartClick } from "@/lib/download-chart";
 import { trackDownload } from "@/lib/activity";
 import ChartSaveButton from "@/components/charts/chart-save-button";
-import { statusForPct, MET_MARK, type ProgressInsight } from "@/lib/progressInsight";
+import { ChartPeriodFilter, useFollowPeriod } from "@/components/filters/chart-period";
+import { statusForPct, MET_MARK, PROGRESS_COLORS, type ProgressInsight } from "@/lib/progressInsight";
 import { FILTER_YEARS, PERIOD_SELECT_OPTIONS, inPeriod, periodText } from "@/lib/filter-years";
 import { FilterSelect } from "@/components/ui/executive";
 import FeaturedImpactStory from "@/components/layout/featured-impact-story";
@@ -60,9 +61,16 @@ function SectionHeader({ title, blurb }: { title: string; blurb: string }) {
   );
 }
 
-/** Chart and table panel, as on Outreach: navy band, pink tick, info tooltip, click to download. */
-function Panel({ title, subtitle, info, children }: { title: string; subtitle: string; info?: string; children: React.ReactNode }) {
+/** Chart and table panel, as on Outreach: navy band, pink tick, info tooltip, click to download.
+ *  With `year` and `render`, the panel has its own period filter (as on the Executive charts): it follows
+ *  the page's Filters, and picking a period there changes only this chart. */
+function Panel({ title, subtitle, info, children, year, render }: {
+  title: string; subtitle: string; info?: string; children?: React.ReactNode;
+  year?: string; render?: (year: string) => React.ReactNode;
+}) {
   const [tip, setTip] = useState(false);
+  const [own, setOwn] = useState(year ?? "all");
+  useFollowPeriod(year ?? "all", setOwn);
   return (
     <div style={{ height: "100%", backgroundColor: "var(--bg-surface)", borderRadius: 10, border: "1px solid rgba(0,33,71,0.08)", overflow: "hidden" }}>
       <div style={{ backgroundColor: BAND, padding: "10px 18px", display: "flex", alignItems: "center", gap: 10 }}>
@@ -86,9 +94,13 @@ function Panel({ title, subtitle, info, children }: { title: string; subtitle: s
         </div>
       </div>
       <div style={{ padding: "16px 18px 18px", cursor: "pointer" }}
-        data-chart-body onClick={chartClick(title)}
-        title="Click to download as PNG"><ChartSaveButton title={title} />
-        {children}
+        data-chart-body onClick={chartClick(title)}><ChartSaveButton title={title} />
+        {render && (
+          <div data-tour="chart-filter" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+            <ChartPeriodFilter value={own} onChange={setOwn} allValue="all" accent="#0B2A55" dark="#0B2A55" />
+          </div>
+        )}
+        {render ? render(own) : children}
       </div>
     </div>
   );
@@ -234,57 +246,49 @@ function ChartGrid({ charts, year }: { charts: AluChart[]; year: string }) {
   return (
     <PanelGrid>
       {charts.map(c => (
-        <Panel key={c.title} title={c.title} subtitle={c.sub} info={c.info}>
-          <AluChartView title={c.title} sub={c.sub} year={year} />
-        </Panel>
+        <Panel key={c.title} title={c.title} subtitle={c.sub} info={c.info}
+          year={year} render={y => <AluChartView title={c.title} sub={c.sub} year={y} />} />
       ))}
     </PanelGrid>
   );
 }
 
-function DrillDown({ tables, year }: { tables: AluTable[]; year: string }) {
-  if (tables.length === 0) return null;
+/** One drill-down table across the full width: each item behind the numbers, with its evidence. */
+function TablePanel({ t, year }: { t: AluTable; year: string }) {
   return (
-    <section className="space-y-4">
-      <SectionHeader title="Drill-down" blurb="Each item behind the numbers, with a link to its evidence." />
-      <PanelGrid>
-        {tables.map(t => (
-          <Panel key={t.title} title={t.title} subtitle={t.sub}>
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                <thead>
-                  <tr>
-                    {t.columns.map(col => (
-                      <th key={col} style={{ textAlign: "left", padding: "8px 10px", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-muted)", borderBottom: "1px solid var(--border-default)", whiteSpace: "nowrap" }}>
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[0, 1, 2, 3].map(row => (
-                    <tr key={row} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-                      {t.columns.map(col => (
-                        <td key={col} style={{ padding: "8px 10px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
-                          {dummyCell(t, col, row, year)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        ))}
-      </PanelGrid>
-    </section>
+    <Panel title={t.title} subtitle={t.sub} year={year} render={y => (
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <thead>
+            <tr>
+              {t.columns.map(col => (
+                <th key={col} style={{ textAlign: "left", padding: "8px 10px", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-muted)", borderBottom: "1px solid var(--border-default)", whiteSpace: "nowrap" }}>
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[0, 1, 2, 3].map(row => (
+              <tr key={row} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                {t.columns.map(col => (
+                  <td key={col} style={{ padding: "8px 10px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                    {dummyCell(t, col, row, y)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )} />
   );
 }
 
 /** Section pills, the same style as Outreach. Used for the tabs of a section and for the overview panels. */
-function Pills<K extends string>({ items, active, onChange }: { items: { key: K; label: string }[]; active: K; onChange: (k: K) => void }) {
+function Pills<K extends string>({ items, active, onChange, tour }: { items: { key: K; label: string }[]; active: K; onChange: (k: K) => void; tour?: boolean }) {
   return (
-    <div className="chii-section-pills" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+    <div className="chii-section-pills" data-tour={tour ? "sections" : undefined} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
       {items.map(t => {
         const on = t.key === active;
         return (
@@ -316,19 +320,22 @@ function PillRow({ children, filters, onFilters }: { children: React.ReactNode; 
   );
 }
 
-/** One of the five section pages (with tabs where the section has more than one). */
+/** One of the section pages, laid out like the Executive pages: the KPI cards, then the section filter
+ *  (pills, one section at a time) with Filters on the right, then the chosen section's charts in pairs and
+ *  its detail tables. Pages with two parts (e.g. Operations / Resource Mobilisation) show those first. */
 export function AluSectionPage({ slug }: { slug: string }) {
   const section: AluSection = SECTIONS[slug];
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [tabKey, setTabKey] = useState(section.tabs[0].key);
   const tab = section.tabs.find(t => t.key === tabKey) ?? section.tabs[0];
-  // Section pills within a tab (as on Outreach): each one shows its own charts and tables.
-  const groups = tab.groups ?? [];
-  const [groupKey, setGroupKey] = useState(groups[0]?.key ?? "");
-  // A group chosen on another tab falls back to this tab's first group.
+  const groups = tab.groups?.length ? tab.groups : [{ key: "", label: tab.label, blurb: section.question }];
+  const [groupKey, setGroupKey] = useState(groups[0].key);
+  // A section chosen on the other part falls back to this part's first section.
   const group = groups.find(g => g.key === groupKey) ?? groups[0];
-  const charts = group ? tab.charts.filter(c => c.group === group.key) : tab.charts;
-  const tables = group ? tab.tables.filter(t => t.group === group.key) : tab.tables;
+  const inGroup = (item: { group?: string }) => !group.key || item.group === group.key;
+  const charts = tab.charts.filter(inGroup);
+  const tables = tab.tables.filter(inGroup);
+  const pickTab = (k: string) => { setTabKey(k); setGroupKey(""); };
 
   return (
     <Frame title={section.title} subtitle={section.question} period={periodOf(filters)}>
@@ -338,24 +345,23 @@ export function AluSectionPage({ slug }: { slug: string }) {
         <PillRow filters={filters} onFilters={setFilters}>
           <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             {section.tabs.length > 1 && (
-              <Pills items={section.tabs.map(t => ({ key: t.key, label: t.label }))} active={tab.key} onChange={setTabKey} />
+              <Pills items={section.tabs.map(t => ({ key: t.key, label: t.label }))} active={tab.key} onChange={pickTab} />
             )}
-            {section.tabs.length > 1 && groups.length > 0 && (
+            {section.tabs.length > 1 && groups.length > 1 && (
               <span aria-hidden="true" style={{ width: 1, height: 22, backgroundColor: "rgba(0,33,71,0.15)", margin: "0 4px" }} />
             )}
-            {groups.length > 0 && (
-              <Pills items={groups.map(g => ({ key: g.key, label: g.label }))} active={group?.key ?? ""} onChange={setGroupKey} />
+            {groups.length > 1 && (
+              <Pills tour items={groups.map(g => ({ key: g.key, label: g.label }))} active={group.key} onChange={setGroupKey} />
             )}
           </div>
         </PillRow>
       </section>
 
       <section className="space-y-4">
-        <SectionHeader title={group?.label ?? tab.label} blurb={group?.blurb ?? "How the numbers are moving, and where they sit against the target."} />
-        <ChartGrid charts={charts} year={filters.year} />
+        <SectionHeader title={group.label} blurb={group.blurb} />
+        {charts.length > 0 && <ChartGrid charts={charts} year={filters.year} />}
+        {tables.map(t => <TablePanel key={t.title} t={t} year={filters.year} />)}
       </section>
-
-      <DrillDown tables={tables} year={filters.year} />
     </Frame>
   );
 }
@@ -383,116 +389,107 @@ function Highlights() {
   );
 }
 
-// The overview's charts, by navigation page. Each metric uses the chart that suits its kind:
-// pace (running total), rate (level against a target line), backlog (by age), or a named chart from that page.
-type GlanceItem = string | { kind: "pace" | "rate" | "backlog"; label: string };
-const GLANCE_AREAS: { title: string; href: string; blurb: string; items: GlanceItem[] }[] = [
-  { title: "Talent", href: "/alu-chii/talent", blurb: "What capability we have built, and the people behind it.", items: ["Capability Timeline", "Professional Development by Type", "Research Staff Capacity"] },
-  { title: "Partnerships", href: "/alu-chii/partnerships", blurb: "Whether partners are moving from identified to activated.", items: [{ kind: "pace", label: "Partnerships Activated" }, { kind: "backlog", label: "Partnerships awaiting executive engagement" }, "Partnership Funnel"] },
-  { title: "Institutional Excellence", href: "/alu-chii/operations", blurb: "How well we deliver, and the risks we are carrying.", items: [{ kind: "rate", label: "Projects on Track" }, { kind: "rate", label: "SOP Compliance" }, "Risk Heat Map", { kind: "backlog", label: "Overdue donor reports" }, { kind: "backlog", label: "High risks without a mitigation" }, "Project Delivery Status"] },
-  { title: "Resource Mobilisation", href: "/alu-chii/operations", blurb: "How much is secured, how much is promised, and the size of the gap.", items: ["Funding vs Target", "Funding Secured over Time", "Funding Pipeline by Stage"] },
-  { title: "Health Systems Impact", href: "/alu-chii/health-systems", blurb: "What is changing in health systems, and for whom.", items: [{ kind: "pace", label: "People Reached" }, "Beneficiaries by Pillar and Year", "Reach by Country"] },
-  { title: "Research & Knowledge", href: "/alu-chii/research", blurb: "What research we are producing, and how it is funded.", items: [{ kind: "pace", label: "Research Outputs" }, "Grant Pipeline", "Research Pipeline"] },
-  { title: "External Recognition", href: "/alu-chii/recognition", blurb: "How visible CHII is, and who it reaches.", items: [{ kind: "pace", label: "Strategic Visibility" }, "Audience Reached over Time", "Delegate"] },
+// The overview is a short summary of the main things; the detail lives on each page.
+const ATTENTION_ITEMS = [
+  { label: "Projects behind schedule", href: "/alu-chii/operations", page: "Institutional Excellence" },
+  { label: "Overdue donor reports", href: "/alu-chii/operations", page: "Institutional Excellence" },
+  { label: "High risks without a mitigation", href: "/alu-chii/operations", page: "Institutional Excellence" },
+  { label: "Partnerships awaiting executive engagement", href: "/alu-chii/partnerships", page: "Partnerships" },
+  { label: "SOP compliance under 80%", href: "/alu-chii/operations", page: "Institutional Excellence" },
 ];
 
-const ATTENTION_ITEMS = ["Projects behind schedule", "Overdue donor reports", "High risks without a mitigation", "Partnerships awaiting executive engagement", "SOP compliance under 80%"];
-const ALL_CHARTS = Object.values(SECTIONS).flatMap(section => section.tabs.flatMap(tab => tab.charts));
-const ALL_KPIS = [...OVERVIEW_KPIS, ...Object.values(SECTIONS).flatMap(section => section.tabs.flatMap(tab => tab.kpis))];
+// One card per page, with that page's first two numbers (the ones it leads with).
+const AREA_CARDS = ["talent", "partnerships", "operations", "health-systems", "research", "recognition"].map(slug => {
+  const section = SECTIONS[slug];
+  return { slug, href: `/alu-chii/${slug}`, title: section.nav, question: section.question, kpis: section.tabs[0].kpis.slice(0, 2) };
+});
 
-function GlancePanel({ item, year }: { item: GlanceItem; year: string }) {
-  if (typeof item === "string") {
-    const chart = ALL_CHARTS.find(c => c.title === item);
-    if (!chart) return null;
-    return <Panel title={chart.title} subtitle={chart.sub} info={chart.info}><AluChartView title={chart.title} sub={chart.sub} year={year} /></Panel>;
-  }
-  if (item.kind === "backlog") {
-    return <Panel title={item.label} subtitle="Open items, by how long they have waited"><BacklogChart item={item.label} year={year} /></Panel>;
-  }
-  const kpi = ALL_KPIS.find(k => k.label === item.label);
-  if (!kpi) return null;
-  const d = dummyKpi(kpi.label, kpi.definition, year);
-  return item.kind === "rate"
-    ? <Panel title={kpi.label} subtitle="Month by month, against the target line" info={kpi.definition}><RateChart label={kpi.label} value={d.num} year={year} /></Panel>
-    : <Panel title={kpi.label} subtitle="Running total against the path to the annual target" info={kpi.definition}><PaceChart label={kpi.label} value={d.num} target={d.target} year={year} format={d.display} /></Panel>;
-}
-
-// One pill per section, as on Outreach: priorities first, then each navigation page, then highlights.
-const OVERVIEW_SECTIONS = [
-  { key: "priorities", label: "Priorities" },
-  ...GLANCE_AREAS.map(a => ({ key: a.title, label: a.title === "Resource Mobilisation" ? "Resources" : a.title })),
-  { key: "highlights", label: "Highlights" },
-];
-
-/** Panels in the Outreach rhythm: two side by side, then one across the full width. */
-function SectionRows({ items, year }: { items: GlanceItem[]; year: string }) {
+/** One area of work: its question, its two lead numbers with progress, and a link to the page. */
+function AreaCard({ card, year }: { card: (typeof AREA_CARDS)[number]; year: string }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 16 }}>
-      {items.map((item, i) => (
-        <div key={typeof item === "string" ? item : item.label} className={i % 3 === 2 ? "md:col-span-2" : undefined}>
-          <GlancePanel item={item} year={year} />
-        </div>
-      ))}
-    </div>
+    <Link href={card.href} style={{ display: "flex", flexDirection: "column", gap: 12, padding: "14px 16px", borderRadius: 10, border: "1px solid rgba(0,33,71,0.10)", backgroundColor: "var(--bg-surface)", textDecoration: "none", height: "100%" }}>
+      <div>
+        <p style={{ fontSize: 13, fontWeight: 800, color: NAVY }}>{card.title}</p>
+        <p style={{ fontSize: 11, color: "#6B7280", marginTop: 2, lineHeight: 1.4 }}>{card.question}</p>
+      </div>
+      {card.kpis.map(k => {
+        const d = dummyKpi(k.label, k.definition, year);
+        const p = kpiProgress(k.label, d, year);
+        const colour = PROGRESS_COLORS[p.status];
+        return (
+          <div key={k.label}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontSize: 11.5, color: "#374151" }}>{k.label}</span>
+              <span style={{ fontSize: 16, fontWeight: 800, color: NAVY }}>{d.display(d.num)}</span>
+            </div>
+            <div style={{ height: 5, borderRadius: 999, backgroundColor: "rgba(0,33,71,0.08)", marginTop: 5, overflow: "hidden" }}>
+              <div style={{ width: `${Math.max(2, Math.min(100, p.barPct ?? 0))}%`, height: "100%", backgroundColor: colour }} />
+            </div>
+            <p style={{ fontSize: 10, color: "#6B7280", marginTop: 3 }}>{p.caption}</p>
+          </div>
+        );
+      })}
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#0C447C", marginTop: "auto" }}>
+        View page <ArrowUpRight size={12} />
+      </span>
+    </Link>
   );
 }
 
-/** CHII Overview: the headline cards, then one section at a time, chosen with the pills as on Outreach. */
+// The overview's section filter: one section at a time, as on the Executive pages.
+const OVERVIEW_SECTIONS = [
+  { key: "priorities", label: "Strategic Priorities" },
+  { key: "attention", label: "Needs Attention" },
+  { key: "areas", label: "Areas of Work" },
+  { key: "highlights", label: "Highlights" },
+] as const;
+type OverviewSection = (typeof OVERVIEW_SECTIONS)[number]["key"];
+
+/** CHII Overview: the headline cards, then the section filter: priorities, what needs attention, each area, highlights. */
 export function AluOverviewPage() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-  const [active, setActive] = useState("priorities");
-  const area = GLANCE_AREAS.find(a => a.title === active);
+  const year = filters.year;
+  const [active, setActive] = useState<OverviewSection>("priorities");
 
   return (
     <Frame title={ALU_TITLE} subtitle="Are we on track this year, and where do we need to step in?" period={periodOf(filters)}>
       <section className="space-y-4">
-        <KpiRow kpis={OVERVIEW_KPIS} year={filters.year} />
+        <KpiRow kpis={OVERVIEW_KPIS} year={year} />
         <PillRow filters={filters} onFilters={setFilters}>
-          <Pills items={OVERVIEW_SECTIONS} active={active} onChange={setActive} />
+          <Pills tour items={[...OVERVIEW_SECTIONS]} active={active} onChange={setActive} />
         </PillRow>
       </section>
 
       {active === "priorities" && (
-        <>
-          <section className="space-y-4">
-            <SectionHeader title="Strategic Priorities" blurb="Where each priority is today, where it will finish, and the status that earns." />
-            <Panel title="Today to Year-End" subtitle="Each priority's % of annual target, now and projected to 31 December">
-              <PriorityDumbbell year={filters.year} />
-            </Panel>
-            <PriorityPace year={filters.year} />
-          </section>
-          <section className="space-y-4">
-            <SectionHeader title="Needs Attention" blurb="Items that need executive action. Each backlog has its own scale, and a growing dark band means old items are piling up." />
-            <SectionRows items={ATTENTION_ITEMS.map(label => ({ kind: "backlog" as const, label }))} year={filters.year} />
-          </section>
-          <section className="space-y-4">
-            <SectionHeader title="Quarterly Trend" blurb="How the headline numbers are moving, quarter by quarter." />
-            <Panel title="Quarterly Trend" subtitle="Headline KPIs by quarter, this year vs last">
-              <AluChartView title="Quarterly Trend" sub="Headline KPIs by quarter" year={filters.year} />
-            </Panel>
-          </section>
-        </>
+      <section className="space-y-4">
+        <SectionHeader title="Strategic Priorities" blurb="Each priority's % of its annual target, how far it is from on track (90%), and last year's result." />
+        <Panel title="Priorities against Target" subtitle="Sorted from closest to furthest from target"
+          year={year} render={y => <PriorityDumbbell year={y} />} />
+      </section>
       )}
 
-      {area && (
-        <section className="space-y-4">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <SectionHeader title={area.title} blurb={area.blurb} />
-            <Link href={area.href} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 700, color: "#0C447C", textDecoration: "none", flexShrink: 0 }}>
-              View page <ArrowUpRight size={13} />
-            </Link>
-          </div>
-          <SectionRows items={area.items} year={filters.year} />
-        </section>
+      {active === "attention" && (
+      <section className="space-y-4">
+        <SectionHeader title="Needs Attention" blurb="Open items that need executive action, longest-waiting first." />
+        <Panel title="Open Items" subtitle="What is waiting for action, and for how long"
+          info="Each row is one backlog. The bar splits its open items by how long they have waited; red is over 60 days. Each row links to the page with the detail." year={year} render={y => <AttentionList items={ATTENTION_ITEMS} year={y} />} />
+      </section>
+      )}
+
+      {active === "areas" && (
+      <section className="space-y-4">
+        <SectionHeader title="Areas of Work" blurb="The two lead numbers from each page. Open a card for the charts and detail." />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 12 }}>
+          {AREA_CARDS.map(c => <AreaCard key={c.slug} card={c} year={year} />)}
+        </div>
+      </section>
       )}
 
       {active === "highlights" && (
-        <section className="space-y-4">
-          <SectionHeader title="Highlights" blurb="Three to five achievements this quarter, each linked to its evidence." />
-          <Panel title="Highlights" subtitle="Three to five achievements, each linked to its evidence">
-            <Highlights />
-          </Panel>
-        </section>
+      <section className="space-y-4">
+        <SectionHeader title="Highlights" blurb="Achievements this quarter, each linked to its evidence." />
+        <Highlights />
+      </section>
       )}
     </Frame>
   );

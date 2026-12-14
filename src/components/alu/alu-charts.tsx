@@ -285,6 +285,93 @@ export function BacklogChart({ item, year }: { item: string; year: string }) {
   );
 }
 
+/** Where a backlog stands now: open items split by how long they have waited, and last month's total
+ *  (same numbers as BacklogChart). */
+export function backlogNow(item: string, year: string) {
+  const done = monthsDone(year);
+  const name = MONTHS[done - 1];
+  const total = dummyAttentionCount(item, year);
+  const old = Math.round(total * (0.12 + dummyCount(`${item}|old|${name}|${year}`, 25) / 100));
+  const mid = Math.round((total - old) * (0.3 + dummyCount(`${item}|mid|${name}|${year}`, 30) / 100));
+  const prevName = MONTHS[Math.max(0, done - 2)];
+  const lastMonth = done > 1 ? Math.max(1, Math.round(total * (0.55 + dummyCount(`${item}|total|${prevName}|${year}`, 60) / 100))) : null;
+  return { total, bands: [total - old - mid, mid, old] as const, lastMonth };
+}
+
+// Age bands for the open-items list: the oldest is red, because that is what needs action.
+const WAIT_BANDS = [
+  { key: "Under 30 days", colour: "#9FC9E8", text: NAVY },
+  { key: "30–60 days", colour: "#E0A458", text: "white" },
+  { key: "Over 60 days", colour: "#B4374A", text: "white" },
+];
+
+/** Every backlog on one list, most overdue first: a bar split by how long items have waited (with the
+ *  count in each part), the total open, how many are over 60 days, and the change since last month. */
+export function AttentionList({ items, year }: { items: { label: string; href: string; page: string }[]; year: string }) {
+  const rows = items.map(i => ({ ...i, ...backlogNow(i.label, year) })).sort((a, b) => b.bands[2] - a.bands[2] || b.total - a.total);
+  const max = Math.max(1, ...rows.map(r => r.total));
+  const open = rows.reduce((a, r) => a + r.total, 0);
+  const old = rows.reduce((a, r) => a + r.bands[2], 0);
+  const grid = "grid grid-cols-1 md:grid-cols-[250px_1fr_70px_90px_110px] items-center";
+  const head: React.CSSProperties = { fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280" };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <p style={{ fontSize: 12.5, color: "#374151" }}>
+        <b style={{ color: NAVY }}>{open} open items</b> across {rows.length} areas ·{" "}
+        <b style={{ color: WAIT_BANDS[2].colour }}>{old} waiting over 60 days</b>
+        <span style={{ color: "#6B7280" }}> — start at the top of the list.</span>
+      </p>
+
+      <div className={`hidden md:grid ${grid}`} style={{ gap: 14, borderBottom: "1px solid rgba(16,44,94,0.08)", paddingBottom: 6 }}>
+        <span style={head}>Item</span>
+        <span style={head}>Open items by time waiting</span>
+        <span style={{ ...head, textAlign: "right" }}>Open</span>
+        <span style={{ ...head, textAlign: "right" }}>Over 60 days</span>
+        <span style={{ ...head, textAlign: "right" }}>vs last month</span>
+      </div>
+
+      {rows.map(r => {
+        const change = r.lastMonth === null ? null : r.total - r.lastMonth;
+        return (
+          <div key={r.label} className={grid} style={{ gap: 14 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.3 }}>
+              {r.label}
+              <a href={r.href} onClick={e => e.stopPropagation()} style={{ display: "block", fontSize: 10.5, fontWeight: 600, color: LABEL, textDecoration: "none", marginTop: 2 }}>{r.page} →</a>
+            </span>
+            <div style={{ display: "flex", height: 22, width: `${(r.total / max) * 100}%`, minWidth: 24, gap: 2, borderRadius: 4, overflow: "hidden" }}>
+              {WAIT_BANDS.map((b, i) => r.bands[i] > 0 && (
+                <span key={b.key} title={`${b.key}: ${r.bands[i]}`} style={{ flex: r.bands[i], backgroundColor: b.colour, color: b.text, fontSize: 10.5, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", minWidth: 16 }}>
+                  {r.bands[i]}
+                </span>
+              ))}
+            </div>
+            <span style={{ fontSize: 16, fontWeight: 800, color: NAVY, textAlign: "right" }}>{r.total}</span>
+            <span style={{ textAlign: "right" }}>
+              <span style={{ fontSize: 12, fontWeight: 700, padding: "2px 9px", borderRadius: 999, backgroundColor: r.bands[2] ? "rgba(180,55,74,0.12)" : "rgba(16,44,94,0.06)", color: r.bands[2] ? "#9B3F4E" : "#6B7280" }}>{r.bands[2]}</span>
+            </span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, textAlign: "right", color: change === null || change === 0 ? "#6B7280" : change > 0 ? "#9B3F4E" : "#15803D" }}>
+              {change === null ? "—" : change === 0 ? "No change" : `${change > 0 ? "▲" : "▼"} ${Math.abs(change)} ${change > 0 ? "more" : "fewer"}`}
+            </span>
+          </div>
+        );
+      })}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: 10.5, color: "#6B7280", borderTop: "1px solid rgba(16,44,94,0.08)", paddingTop: 10 }}>
+        {WAIT_BANDS.map(b => (
+          <span key={b.key} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: b.colour }} /> {b.key}
+          </span>
+        ))}
+        <span>Sorted by items over 60 days. Bars share one scale. ▲ more open than last month is worse.</span>
+      </div>
+    </div>
+  );
+}
+
+/** The status a priority earns at year-end (on track from 90%, at risk from 80%). */
+export { StatusBadge, priorities };
+
 const usdK = (n: number) => n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)}M` : `$${Math.round(n / 1000).toLocaleString("en-US")}K`;
 
 /** Money against the annual target, split by how certain it is, with the amount expected by now marked. */
@@ -356,34 +443,75 @@ function StatusBadge({ status }: { status: string }) {
   return <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap", backgroundColor: STATUS_STYLE[status].bg, color: STATUS_STYLE[status].fg }}>{status}</span>;
 }
 
-/** Each priority from today to its projected year-end, over the status bands. */
-export function PriorityDumbbell({ year }: { year: string }) {
-  const byNow = (monthsDone(year) / 12) * 100;
+const STATUS_SOLID: Record<string, string> = { "On track": "#15803D", "At risk": "#C77C14", "Off track": "#B4374A" };
+
+/** Status as a solid pill with a white label, so it stands out from the coloured track. */
+function SolidStatus({ status }: { status: string }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-      {priorities(year).map(p => (
-        <div key={p.area} className="grid grid-cols-1 md:grid-cols-[270px_1fr_170px] items-center" style={{ gap: 12 }}>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)" }}>{p.area}</span>
-          <div style={{ position: "relative", height: 24, display: "flex", borderRadius: 4, overflow: "visible" }}>
-            <span style={{ width: `${AT_RISK_AT}%`, backgroundColor: "rgba(209,122,134,0.14)" }} />
-            <span style={{ width: `${ON_TRACK_AT - AT_RISK_AT}%`, backgroundColor: "rgba(224,164,88,0.20)" }} />
-            <span style={{ flex: 1, backgroundColor: OVER_TARGET }} />
-            <span style={{ position: "absolute", top: -4, bottom: -4, left: `${byNow}%`, width: 2, backgroundColor: PACE_GREY }} />
-            <span style={{ position: "absolute", top: 11, height: 2, left: `${p.today}%`, width: `${p.yearEnd - p.today}%`, backgroundColor: NAVY }} />
-            <span style={{ position: "absolute", top: 5, left: `calc(${p.today}% - 7px)`, width: 14, height: 14, borderRadius: 999, backgroundColor: "white", border: `3px solid ${NAVY}` }} />
-            <span style={{ position: "absolute", top: 5, left: `calc(${p.yearEnd}% - 7px)`, width: 14, height: 14, borderRadius: 999, backgroundColor: NAVY }} />
-          </div>
-          <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <span style={{ fontSize: 12.5, color: "#6B7280" }}><b style={{ color: NAVY }}>{p.today}%</b> → <b style={{ color: NAVY }}>{p.yearEnd}%</b></span>
-            <StatusBadge status={p.status} />
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, padding: "3px 10px", borderRadius: 999, whiteSpace: "nowrap", backgroundColor: STATUS_SOLID[status], color: "white" }}>
+      <span style={{ width: 6, height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.85)" }} />{status}
+    </span>
+  );
+}
+
+/** Each priority as one bar: how much of its annual target it has reached, coloured by status, against the
+ *  90% on-track line. Late in the year (from November) it shows where each priority landed; earlier, the
+ *  bar is today's figure and a lighter extension shows the projection to 31 December (only when it differs).
+ *  A faint tick marks last year's result. Sorted from closest to furthest from target. */
+export function PriorityDumbbell({ year }: { year: string }) {
+  const done = monthsDone(year);
+  const rows = priorities(year);
+  const thisYear = parsePeriod(year).year ?? new Date().getFullYear();
+  const last = new Map(priorities(String(thisYear - 1)).map(p => [p.area, p.yearEnd]));
+  const lateInYear = done >= 11;
+  const pct = (v: number) => `${Math.max(0, Math.min(100, v))}%`;
+  const showProjection = (p: { today: number; yearEnd: number }) => !lateInYear && p.yearEnd - p.today > 1;
+  const counts = (["On track", "At risk", "Off track"] as const).map(st => ({ st, n: rows.filter(r => r.status === st).length })).filter(c => c.n);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* One-line summary */}
+      <p style={{ fontSize: 12.5, color: "#374151" }}>
+        {counts.map((c, i) => (
+          <span key={c.st}>
+            {i > 0 && " · "}
+            <b style={{ color: STATUS_SOLID[c.st] }}>{c.n} {c.st.toLowerCase()}</b>
           </span>
-        </div>
-      ))}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 10.5, color: "#6B7280", paddingTop: 2 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 999, border: `2px solid ${NAVY}` }} /> Today</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: NAVY }} /> Projected 31 Dec</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 12, backgroundColor: PACE_GREY }} /> Expected by now</span>
-        <span>Year-end status: on track from {ON_TRACK_AT}%, at risk from {AT_RISK_AT}%</span>
+        ))}
+        <span style={{ color: "#6B7280" }}> of {rows.length} priorities{lateInYear ? " at year-end" : " by 31 Dec at the current pace"}.</span>
+      </p>
+
+      {rows.map(p => {
+        const value = lateInYear ? p.yearEnd : p.today;
+        const prev = last.get(p.area);
+        const toGo = ON_TRACK_AT - p.yearEnd;
+        const colour = STATUS_SOLID[p.status];
+        return (
+          <div key={p.area} className="grid grid-cols-1 md:grid-cols-[250px_1fr_130px_92px] items-center" style={{ gap: 14 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.3 }}>{p.area}</span>
+            <div style={{ position: "relative", height: 18, borderRadius: 4, backgroundColor: "rgba(16,44,94,0.07)" }}>
+              {showProjection(p) && <span title={`Projected 31 Dec: ${p.yearEnd}%`} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(p.yearEnd), borderRadius: 4, backgroundColor: colour, opacity: 0.3 }} />}
+              <span title={`${lateInYear ? "Year-end" : "Today"}: ${value}%`} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(value), borderRadius: 4, backgroundColor: colour }} />
+              {prev !== undefined && <span title={`Last year: ${prev}%`} style={{ position: "absolute", top: -3, bottom: -3, left: pct(prev), width: 2, marginLeft: -1, backgroundColor: "#6B7280", opacity: 0.55 }} />}
+              <span style={{ position: "absolute", top: -6, bottom: -6, left: pct(ON_TRACK_AT), width: 2, marginLeft: -1, backgroundColor: NAVY }} />
+            </div>
+            <span style={{ lineHeight: 1.2 }}>
+              <b style={{ fontSize: 18, fontWeight: 800, color: NAVY }}>{p.yearEnd}%</b>
+              <span style={{ display: "block", fontSize: 10.5, fontWeight: 600, color: toGo > 0 ? colour : STATUS_SOLID["On track"] }}>
+                {toGo > 0 ? `${toGo} pts to on track` : "On track"}
+              </span>
+            </span>
+            <span style={{ justifySelf: "end", fontSize: 10.5, fontWeight: 700, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap", backgroundColor: colour, color: "white" }}>{p.status}</span>
+          </div>
+        );
+      })}
+
+      {/* Key */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, fontSize: 10.5, color: "#6B7280", borderTop: "1px solid rgba(16,44,94,0.08)", paddingTop: 10 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 14, backgroundColor: NAVY }} /> 90% = on track</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 2, height: 14, backgroundColor: "#6B7280", opacity: 0.55 }} /> Last year</span>
+        {rows.some(showProjection) && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 14, height: 10, borderRadius: 2, backgroundColor: NAVY, opacity: 0.3 }} /> Projected to 31 Dec</span>}
+        <span>Bar: % of the annual target{lateInYear ? " reached this year" : " reached so far"}. At risk from {AT_RISK_AT}%, on track from {ON_TRACK_AT}%.</span>
       </div>
     </div>
   );
