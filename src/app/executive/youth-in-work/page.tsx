@@ -878,10 +878,22 @@ export default function YouthInWorkPage() {
           <SectionHeader title="Quality of Work" blurb="Are participants accessing meaningful and sustainable work?" />
           {/* Two charts per row (one per row on phones, via the shared grid rule) */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
-            <Panel title="Dignified Work Status" subtitle="Accessing vs progressing"
-              info="Working participants accessing dignified work versus those still progressing toward it. Dignified work is measured on four indicators: Reliable Income, Sense of Purpose Score, Workplace Respect Score and Reputation Score.">
+            {/* Two separate rates (each out of 100%), not parts of one whole, so bars rather than a donut and no total. */}
+            <Panel title="Dignified Work Status" subtitle="Accessing vs progressing (% of working participants)"
+              info="Share of working participants accessing dignified work, and share progressing toward it. Each is its own rate, so they do not add up to 100%. Dignified work is measured on four indicators: Reliable Income, Sense of Purpose Score, Workplace Respect Score and Reputation Score.">
               <ChartWithPlaceholder data={quality.dignified || []} height={340}>
-                <Donut data={quality.dignified || []} colors={[C_BLUE, "#C5D2E0"]} total={(quality.dignified || []).reduce((sum: number, d: any) => sum + d.value, 0)} totalLabel="Working" height={340} legendPercent />
+                <ResponsiveContainer width="100%" height={340}>
+                  <BarChart layout="vertical" data={quality.dignified || []} margin={{ top: 24, right: 48, bottom: 8, left: 8 }} barCategoryGap="35%">
+                    <CartesianGrid horizontal={false} stroke="rgba(0,33,71,0.08)" />
+                    <XAxis type="number" domain={[0, 100]} tickCount={6} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 10, fill: "var(--chart-axis)" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 10, fill: "#374151" }} axisLine={false} tickLine={false} />
+                    <Tooltip content={<PctTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
+                    <Bar dataKey="value" name="Working participants" radius={[0, 4, 4, 0]} barSize={34}>
+                      {(quality.dignified || []).map((_: any, i: number) => <Cell key={i} fill={[C_BLUE, "#7FA3D1"][i % 2]} />)}
+                      <LabelList dataKey="value" position="right" formatter={(v: any) => `${v}%`} fontSize={12} fill="#374151" fontWeight={700} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </ChartWithPlaceholder>
             </Panel>
             <Panel title="Employer Type" subtitle="Startup · Corporate · Public · NGO · Self-employed"
