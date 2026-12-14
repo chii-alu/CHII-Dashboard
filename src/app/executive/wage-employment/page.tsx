@@ -72,7 +72,6 @@ const NAVY = "var(--brand-secondary)";
 const BAND = "var(--brand-secondary)";
 const TICK = "#D17A86";
 const C_TOTAL = "#102C5E";
-const C_FEMALE = "#479BD6";
 
 const GENDER_COLOR: Record<Gender, string> = { Female: "#102C5E", Male: "#479BD6", "Non-binary": "#D45F2C" };
 const EMP_COLOR: Record<string, string> = {
@@ -165,7 +164,6 @@ const WE_SECTIONS: { n: number; label: string }[] = [
   { n: 1, label: "Workforce Profile" },
   { n: 2, label: "Employment Trends" },
   { n: 3, label: "Program Outcomes" },
-  { n: 4, label: "Quality & Impact" },
 ];
 
 export default function WageEmploymentPage() {
@@ -245,14 +243,6 @@ export default function WageEmploymentPage() {
   const placementWindows = useMemo(() => Array.from(new Set(tableRows(yearRows, "Employment Placement Rate").map(r => r.item).filter(Boolean))) as string[], [yearRows]);
   const programOutcomes = useMemo(() => ({ rateData: null, typeData: null, count: null as number | null }), []);
 
-  // Quality indicators: not in the workbook yet.
-  const quality = useMemo(() => ({
-    indicators: null,
-    accessing: null as number | null,
-    household: null,
-    contribution: null,
-  }), []);
-
   const activeCount = year !== "all" ? 1 : 0;
   const reset = () => setYear("all");
 
@@ -261,7 +251,7 @@ export default function WageEmploymentPage() {
     <div style={{ backgroundColor: "var(--bg-page)", minHeight: "100vh" }}>
       <MetadataHeader
         title="Wage Employment"
-        subtitle="CHII Employment Outcomes, Trends, Performance, and Work Quality"
+        subtitle="CHII Employment Outcomes, Trends and Performance"
         dataSource={dataSource}
         lastUpdated={syncedAt}
         period={periodLabel}
@@ -443,47 +433,6 @@ export default function WageEmploymentPage() {
                     {EMPLOYMENT_TYPES.map((t) => (
                       <Bar key={t} dataKey={t} stackId="type" fill={EMP_COLOR[t]} barSize={40} />
                     ))}
-                  </BarChart>
-                </ResponsiveContainer>
-                </ChartWithPlaceholder>
-              </Panel>
-            </div>
-          </section>
-        )}
-
-        {show(4) && (
-          <section className="space-y-4">
-            <SectionHeader title="Quality & Impact" blurb="Is the work dignified, and is it improving lives?" />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }} className="we-two">
-              <Panel title="Household Impact" subtitle="Reported impact areas, ranked"
-                info="How wage employment improved participants' households, sorted from most to least reported.">
-                <ChartWithPlaceholder data={quality.household} height={220}>
-                <ResponsiveContainer width="100%" height={Math.max(220, ((quality.household || []).length) * 40)}>
-                  <BarChart layout="vertical" data={quality.household || []} margin={{ top: 4, right: 40, bottom: 0, left: 8 }}>
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10.5, fill: "#374151" }} width={200} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="value" name="Respondents" fill={BAND} radius={[0, 4, 4, 0]} barSize={20}>
-                      <LabelList dataKey="value" position="right" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-                </ChartWithPlaceholder>
-              </Panel>
-              <Panel title="CHII Support Assessment" subtitle="Agreement with: CHII's support contributed to my employment"
-                info="How participants rate CHII's contribution to their employment outcomes.">
-                <ChartWithPlaceholder data={quality.contribution} height={240}>
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={quality.contribution || []} margin={{ top: 16, right: 10, bottom: 0, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,33,71,0.06)" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 9.5, fill: "#374151" }} axisLine={false} tickLine={false} interval={0} />
-                    <YAxis tick={{ fontSize: 10, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<ChartTip />} cursor={{ fill: "rgba(0,33,71,0.04)" }} />
-                    <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 10 }} />
-                    <Bar dataKey="value" name="Respondents" fill={C_FEMALE} radius={[4, 4, 0, 0]} barSize={40}>
-                      <LabelList dataKey="value" position="top" fontSize={10} fill="var(--chart-label)" fontWeight={700} />
-                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
                 </ChartWithPlaceholder>
