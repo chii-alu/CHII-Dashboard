@@ -193,10 +193,29 @@ function ValueBars({ data, max, unit = "", color, legend, labelWidth = 130 }: {
 }
 
 type NamedValue = { name: string; value: number };
+
+/** Key under a chart: a coloured swatch per item, then a note such as the rating scale. */
+type LegendSpec = { items?: { label: string; color: string }[]; note?: string };
+function ChartLegend({ items = [], note }: LegendSpec) {
+  if (!items.length && !note) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "6px 14px", marginTop: 10, paddingTop: 6, fontSize: 10, color: "#6B7280" }}>
+      {items.map(it => (
+        <span key={it.label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 9, height: 9, borderRadius: "50%", backgroundColor: it.color, flexShrink: 0 }} />{it.label}
+        </span>
+      ))}
+      {note && <span style={{ color: "#9CA3AF" }}>{note}</span>}
+    </div>
+  );
+}
+/** One legend item per row, in the row's colour (organisation colours). */
+const rowLegend = (data: NamedValue[] | null, color: (name: string, i: number) => string) =>
+  (data ?? []).map((d, i) => ({ label: d.name, color: color(d.name, i) }));
 const fmt2 = (v: number) => String(Math.round(v * 100) / 100);
 
 /** Lollipop: a thin stem and a dot per row on a 0–5 scale. `color` per row; `emphasis` greys every row but the top one. */
-function Lollipop({ data, color, emphasis = false, labelWidth = 130 }: { data: NamedValue[] | null; color: (name: string, i: number) => string; emphasis?: boolean; labelWidth?: number }) {
+function Lollipop({ data, color, emphasis = false, labelWidth = 130, legend }: { data: NamedValue[] | null; color: (name: string, i: number) => string; emphasis?: boolean; labelWidth?: number; legend?: LegendSpec }) {
   const height = Math.max(140, (data?.length ?? 0) * 36 + 30);
   const top = data && data.length ? Math.max(...data.map(d => d.value)) : 0;
   const fill = (d: NamedValue, i: number) => (emphasis ? (d.value === top ? BRAND : "#B8C2D1") : color(d.name, i));
@@ -218,7 +237,9 @@ function Lollipop({ data, color, emphasis = false, labelWidth = 130 }: { data: N
           <LabelList dataKey="value" position="right" fontSize={10} fill={BRAND_DK} fontWeight={700} offset={12} formatter={(v: any) => fmt2(Number(v))} />
         </Bar>
       </BarChart>
-    </ResponsiveContainer></ChartWithPlaceholder>
+    </ResponsiveContainer>
+    {legend && <ChartLegend {...legend} />}
+    </ChartWithPlaceholder>
   );
 }
 
@@ -350,7 +371,7 @@ function RatingColumns({ data, color }: { data: NamedValue[] | null; color: (nam
 }
 
 /** Dot on a 1–5 track per organisation; the figure sits at the end of the row. */
-function DotTrack({ data, color }: { data: NamedValue[] | null; color: (name: string, i: number) => string }) {
+function DotTrack({ data, color, legend }: { data: NamedValue[] | null; color: (name: string, i: number) => string; legend?: LegendSpec }) {
   const pos = (v: number) => `${((Math.max(1, Math.min(5, v)) - 1) / 4) * 100}%`;
   return (
     <ChartWithPlaceholder data={data && data.length ? data : null} height={200}>
@@ -373,6 +394,7 @@ function DotTrack({ data, color }: { data: NamedValue[] | null; color: (name: st
           </div>
           <span style={{ width: 34, flexShrink: 0 }} />
         </div>
+        {legend && <ChartLegend {...legend} />}
       </div>
     </ChartWithPlaceholder>
   );
@@ -1090,7 +1112,8 @@ export default function HEMPInternships() {
                 <RatingColumns data={qualityRelevance.bars} color={() => "#479BD6"} />
               </Panel>
               <Panel center title="Self-Rated Competencies" subtitle="Interns' rating of their own skills · strongest highlighted" info="Average rating interns gave themselves on each competency (1–5 scale). The highest-rated competency is highlighted." {...competencies.panel}>
-                <Lollipop data={competencies.bars} color={() => BRAND} emphasis labelWidth={180} />
+                <Lollipop data={competencies.bars} color={() => BRAND} emphasis labelWidth={180}
+                  legend={{ items: [{ label: "Highest-rated", color: BRAND }, { label: "Other competencies", color: "#B8C2D1" }], note: "Average self-rating (1–5)" }} />
               </Panel>
               <Panel title="Student Rating by Organization" subtitle="Interns' overall rating of their host" info="Average overall rating interns gave each host organization (1–5 scale)" {...studentRatingByOrg.panel}>
                 <ValueBars data={studentRatingByOrg.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
@@ -1099,13 +1122,15 @@ export default function HEMPInternships() {
                 <RatingColumns data={objectiveAchievement.bars} color={ratingColor} />
               </Panel>
               <Panel center title="Supervisor Relationship" subtitle="Interns' rating of their supervisor, on the 1–5 scale" info="Average rating interns gave their relationship with their supervisor, by host organization (1–5 scale)" {...supervisorRelationship.panel}>
-                <DotTrack data={supervisorRelationship.bars} color={ratingColor} />
+                <DotTrack data={supervisorRelationship.bars} color={ratingColor}
+                  legend={{ items: rowLegend(supervisorRelationship.bars, ratingColor), note: "Average rating (1–5)" }} />
               </Panel>
               <Panel center title="Department Support" subtitle="Interns' rating of support from their department" info="Average rating interns gave the support from their host department, by organization (1–5 scale)." {...departmentSupport.panel}>
                 <StemColumns data={departmentSupport.bars} color={ratingColor} />
               </Panel>
               <Panel title="Workplace Skills" subtitle="Interns' workplace skills, by host organization" info="Average rating of interns' workplace skills at each host organization (1 = Never, 5 = Consistently). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...workplaceSkills.panel}>
-                <Lollipop data={workplaceSkills.bars} color={ratingColor} />
+                <Lollipop data={workplaceSkills.bars} color={ratingColor}
+                  legend={{ items: rowLegend(workplaceSkills.bars, ratingColor), note: "Average rating (1 = Never, 5 = Consistently)" }} />
               </Panel>
               <Panel title="Health Sector Readiness" subtitle="Understanding and application of health context" info="Average rating of interns' health-systems understanding and its practical application at each host organization (1 = Not at all, 5 = Extremely). Cumulative Total uses the sheet's Cumulative Total; where that is empty, the average of the organization's periods." {...healthReadiness.panel}>
                 <ValueBars data={healthReadiness.bars} max={5} color={ratingColor} legend="Average rating (1–5)" />
