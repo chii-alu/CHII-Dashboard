@@ -434,6 +434,11 @@ export default function EntrepreneurshipPage() {
         {show(1) && (
         <section className="space-y-4">
           <SectionHeader title="Enterprise Portfolio" blurb="How large and healthy is the entrepreneurship portfolio?" />
+          <Panel title="Venture Growth & Funding" subtitle="Growth, income and AHC funding of ventures"
+            info="Venture growth and funding figures, as reported in the workbook.">
+            {/* "Jobs in ventures not crediting AHC" is left out for now (request, 8 Dec 2026). */}
+            <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all" && !/not crediting ahc/i.test(r.metric))} />
+          </Panel>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
             <Panel title="Enterprise Stage Distribution" subtitle="Enterprises per stage"
               info="Number of enterprises in each stage, sorted by magnitude.">
@@ -529,11 +534,6 @@ export default function EntrepreneurshipPage() {
               </ChartWithPlaceholder>
             </Panel>
           </div>
-          <Panel title="Venture Growth & Funding" subtitle="Growth, income and AHC funding of ventures"
-            info="Venture growth and funding figures, as reported in the workbook.">
-            {/* "Jobs in ventures not crediting AHC" is left out for now (request, 8 Dec 2026). */}
-            <TableFigures rows={tableRows(entRows, "Venture Growth & Funding").filter(r => r.segment === "all" && !/not crediting ahc/i.test(r.metric))} />
-          </Panel>
         </section>
         )}
 
