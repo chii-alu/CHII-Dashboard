@@ -139,24 +139,6 @@ export async function GET(request: Request) {
     });
     const institutionChart = Object.keys(institutionMap).length > 0 ? Object.values(institutionMap) : null;
 
-    const gradMap: Record<string, any> = {};
-    data?.forEach((row: any) => {
-      if (!isMetric(row.metric, "Health Mission Students Graduation Status") || row.segment !== "all" || !row.label) return;
-      if (!gradMap[row.label]) gradMap[row.label] = { name: row.label, Graduated: null, "Not graduated": null };
-      if (row.breakdown === "Graduated") gradMap[row.label].Graduated = row.value;
-      if (row.breakdown === "Not Graduated") gradMap[row.label]["Not graduated"] = row.value;
-    });
-    const graduationStatus = Object.values(gradMap);
-
-    const genderMap: Record<string, any> = {};
-    const SEGMENT_KEYS: Record<string, string> = { female: "Female", male: "Male", non_binary: "Non-binary" };
-    data?.forEach((row: any) => {
-      if (!isMetric(row.metric, "Gender Split By Academic Program") || !row.label || !SEGMENT_KEYS[row.segment]) return;
-      if (!genderMap[row.label]) genderMap[row.label] = { name: row.label, Female: null, Male: null, "Non-binary": null };
-      genderMap[row.label][SEGMENT_KEYS[row.segment]] = row.value;
-    });
-    const genderSplit = Object.values(genderMap);
-
     // Participant geographic distribution: one row per area type (Rural, Urban, Peri-urban, not reported), in workbook order.
     const geoMap = new Map<string, number>();
     data?.forEach((row: any) => {
@@ -173,8 +155,6 @@ export async function GET(request: Request) {
       byStatus: statusChart,
       completionByProgram: completionByProgramChart,
       byInstitution: institutionChart && institutionChart.length > 0 ? institutionChart : null,
-      graduationStatus: graduationStatus.length > 0 ? graduationStatus : null,
-      genderSplit: genderSplit.length > 0 ? genderSplit : null,
       geographicDistribution: geographicDistribution.length > 0 ? geographicDistribution : null,
       demographics,
       rawData: data || [],
